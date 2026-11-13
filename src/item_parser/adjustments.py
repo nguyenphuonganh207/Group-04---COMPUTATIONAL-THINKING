@@ -7,7 +7,7 @@ TAX_LINE = re.compile(r"\b(GST|TAX|VAT|SST)\b", re.IGNORECASE)
 DISCOUNT_LINE = re.compile(r"\bDISC(?:OUNT)?\b", re.IGNORECASE)
 ROUNDING_LINE = re.compile(r"\bROUND(?:ING)?\b", re.IGNORECASE)
 # Lines such as "SUBTOTAL (EXCL GST) 10.00" mention GST but are not tax lines.
-TOTAL_WORD = re.compile(r"\bTOTAL\b", re.IGNORECASE)
+TOTAL_WORD = re.compile(r"\b(?:SUB\s*)?TOTAL\b", re.IGNORECASE)
 
 
 def parse_adjustments(lines: list) -> dict:

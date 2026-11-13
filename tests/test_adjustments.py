@@ -39,3 +39,6 @@ def test_tax_line_without_price_is_ignored():
 def test_multiple_tax_lines_are_summed():
     lines = [_body("GST 6% 0.39"), {"region": "FOOTER", "text": "SST 6% 0.10"}]
     assert parse_adjustments(lines)["tax"] == 49
+
+def test_subtotal_line_mentioning_gst_is_not_tax():
+    assert parse_adjustments([_body("SUBTOTAL (EXCL GST) 10.00")])["tax"] == 0
