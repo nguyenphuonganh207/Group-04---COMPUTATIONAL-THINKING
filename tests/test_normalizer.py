@@ -1,9 +1,8 @@
 import pytest
 
-from smart_receipt.normalizer import fix_numeric_token, normalize_text, parse_money
+from src.normalizer import fix_numeric_token, normalize_text, parse_money
 
-
-# --- Tiêu chí hoàn thành của W1-01 -----------------------------------------
+# Requirements:
 def test_ocr_errors_become_money_ints():
     assert parse_money("2.6O") == 260
     assert parse_money("25.4S") == 2545

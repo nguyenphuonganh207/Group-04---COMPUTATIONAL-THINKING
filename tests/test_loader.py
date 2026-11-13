@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from smart_receipt.loader import load_ocr_file, parse_ocr_line, receipt_id_from_path
+from src.loader import load_ocr_file, parse_ocr_line, receipt_id_from_path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
