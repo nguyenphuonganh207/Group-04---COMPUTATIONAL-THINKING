@@ -14,12 +14,12 @@ BENCH_DIR.mkdir(parents=True, exist_ok=True)
 
 rng = random.Random(42)
 
-# 1. Chọn 200 hóa đơn cố định (140 dev / 60 test) để đảm bảo dư trên 240 item sạch
+# 1. Chọn 360 hóa đơn cố định (240 dev / 120 test — tỷ lệ 2:1) để dư trên 240 item sạch
 valid_ids = sorted({p.stem for p in RAW_BOX.glob("*.txt")} & {p.stem for p in RAW_ENT.glob("*.txt")})
-assert len(valid_ids) >= 200, f"Thiếu file trong raw/box và raw/entities (hiện có {len(valid_ids)} file)."
+assert len(valid_ids) >= 360, f"Thiếu file trong raw/box và raw/entities (hiện có {len(valid_ids)} file)."
 
-selected = rng.sample(valid_ids, 200)
-dev_ids, test_ids = sorted(selected[:140]), sorted(selected[140:])
+selected = rng.sample(valid_ids, 360)
+dev_ids, test_ids = sorted(selected[:240]), sorted(selected[240:])
 (SPLITS_DIR / "receipt_splits.json").write_text(
     json.dumps({"seed": 42, "dev": dev_ids, "test": test_ids}, indent=2),
     encoding="utf-8",
@@ -43,24 +43,29 @@ for split, ids in [("dev", dev_ids), ("test", test_ids)]:
     encoding="utf-8",
 )
 
-# 3. Từ khóa nhận diện FOOTER (chỉ kích hoạt SAU KHI đã vào vùng BODY có giá tiền)
+# 3. Bộ lọc nhận diện vùng FOOTER và loại bỏ dòng không phải tên sản phẩm
 FOOTER_START_KW = re.compile(
     r"\b(SUBTOTAL|SUB-TOTAL|SUB TOTAL|TOTAL|GRAND TOTAL|NETT TOTAL|AMOUNT DUE|BALANCE DUE|CASH|VISA|MASTERCARD|AMEX|DEBIT|CREDIT CARD|PAYMENT|PAID|CHANGE|TENDER|ROUND|ROUNDING|ROUND ADJ|GST SUMMARY|TAX SUMMARY)\b",
     re.I,
 )
 
-# Chặn các dòng thanh toán, thuế, phí phục vụ, làm tròn, giảm giá, thông tin hóa đơn
 NON_ITEM_KW = re.compile(
-    r"\b(TOTAL|SUBTOTAL|SUB-TOTAL|CASH|CHANGE|TENDER|VISA|MASTER|MASTERCARD|AMEX|DEBIT|CREDIT|PAYMENT|PAID|BALANCE|DUE|NETT|AMOUNT|AMT|GST|VAT|SST|TAX|ROUND|ROUNDING|ADJ|ADJUSTMENT|SERV|SERVICE|CHARGE|CHG|DISCOUNT|DISC|REBATE|PROMO|SAVINGS|VOUCHER|COUPON|POINTS|TEL|FAX|REG|DATE|SDN|BHD|INVOICE|RECEIPT|CASHIER|TERMINAL|APPROVAL|AUTH|BATCH|TRACE|EXEMPT|ZERO RATED|STANDARD RATED|UNIT PRICE|DESCRIPTION)\b",
+    r"\b(TOTAL|SUBTOTAL|SUB-TOTAL|CASH|CHANGE|TENDER|VISA|MASTER|MASTERCARD|AMEX|DEBIT|CREDIT|PAYMENT|PAID|BALANCE|DUE|NETT|AMOUNT|AMT|GST|VAT|SST|TAX|ROUND|ROUNDING|ADJ|ADJUSTMENT|SERV|SERVICE|CHARGE|CHG|DISCOUNT|DISC|REBATE|PROMO|SAVINGS|VOUCHER|COUPON|POINTS|TEL|FAX|REG|DATE|SDN|BHD|INVOICE|RECEIPT|CASHIER|TERMINAL|APPROVAL|AUTH|BATCH|TRACE|EXEMPT|ZERO RATED|STANDARD RATED|UNIT PRICE|DESCRIPTION|EDC|ZRL|DPT)\b",
     re.I,
 )
 
-# Khớp giá tiền cuối dòng kể cả khi dính chữ RM (vd 'RM12.50', '12. 50 SR', '5.90 *')
+NOISE_WORDS = {"RM", "SR", "ZR", "ZRL", "TX", "SVC", "PCS", "PC", "QTY", "UNIT", "PACK", "PKT", "BOX", "BTL", "CAN", "SET", "NO", "X"}
 PRICE_END_RE = re.compile(r"(?<!\d)\d{1,4}\s*[.,]\s*\d{2}\s*(?:\(?[A-Z]{1,3}\)?|\*)?$")
 DATE_OR_TIME_RE = re.compile(r"(\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b\d{1,2}:\d{2}\b)")
 
-pool = {"dev": [], "test": []}
 
+def has_real_product_name(txt: str) -> bool:
+    words = [w.upper() for w in re.findall(r"[A-Za-z]{3,}", txt)]
+    meaningful = [w for w in words if w not in NOISE_WORDS]
+    return len(meaningful) >= 1
+
+
+pool = {"dev": [], "test": []}
 for split, ids in [("dev", dev_ids), ("test", test_ids)]:
     for rid in ids:
         boxes = []
@@ -86,22 +91,18 @@ for split, ids in [("dev", dev_ids), ("test", test_ids)]:
         for l in lines:
             txt = " ".join(x[3] for x in sorted(l, key=lambda x: x[0])).strip()
             has_price = bool(PRICE_END_RE.search(txt))
-
             if in_body and FOOTER_START_KW.search(txt):
                 break
-
             if NON_ITEM_KW.search(txt) or DATE_OR_TIME_RE.search(txt):
                 continue
-
-            alpha_cnt = sum(ch.isalpha() for ch in txt)
-            if alpha_cnt >= 3 and has_price:
+            if has_price and has_real_product_name(txt):
                 in_body = True
                 pool[split].append({"receipt_id": rid, "split": split, "raw_line": txt})
 
-print(f"Số ứng viên item sạch tìm được: dev={len(pool['dev'])}, test={len(pool['test'])}")
-assert len(pool["dev"]) >= 160 and len(pool["test"]) >= 80, "Chưa đủ 160 dev / 80 test!"
+print(f"Item sạch có tên sản phẩm: dev={len(pool['dev'])}, test={len(pool['test'])}")
+assert len(pool["dev"]) >= 160 and len(pool["test"]) >= 80
 
-# 4. Bốc đúng 160 dev + 80 test = 240 items và chia đều 80 item/người
+# 4. Bốc đúng 160 dev + 80 test = 240 items & chia đều 80 item/người
 rng.shuffle(pool["dev"])
 rng.shuffle(pool["test"])
 master = pool["dev"][:160] + pool["test"][:80]
