@@ -5,3 +5,5 @@ neg_03_random_prose_notice.txt,"General office announcement / random prose text 
 neg_04_shipping_waybill.txt,"Courier delivery note / waybill with tracking number, weight, and date, but no monetary prices or total."
 neg_05_bank_atm_slip.txt,"ATM cash withdrawal slip with date, withdrawn amount and balance, but no TOTAL keyword, no tax keyword and no item lines."
 neg_06_product_catalog_flyer.txt,"Promotional discount flyer showing product names and prices with SST mention, but has no TOTAL line and no transaction date."
+neg_07_menu_with_date_and_sst.txt,"Hard negative: restaurant menu with right-aligned prices (+3), a promotion date (+1) and an SST mention (+1) = score 5 with item lines, but NO TOTAL line. Expected to leak: shows weights/total-keyword rule need tuning in week 2."
+neg_08_statement_of_account.txt,"Hard negative: statement of account with TOTAL DUE + amount, date, SST and aligned price lines; its 'NEW CHARGES' line looks like an item, so it may leak through the item check."

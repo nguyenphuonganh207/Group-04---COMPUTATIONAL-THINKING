@@ -1,180 +1,92 @@
-"""Receipt Guardrail module.
+"""Receipt Guardrail. Chấm điểm bằng chứng theo SMART-RECEIPT_SCHEMA.docx.
 
-Determines whether an OCR document is a valid receipt before downstream extraction.
-Follows SMART-RECEIPT_SCHEMA.docx (Group 04):
-- Evidence scoring (0 to 8):
-  * Has TOTAL keyword + monetary amount on the same line: +3
-  * Has transaction date: +1
-  * Price-ending lines with aligned right margins: +1 per line, up to +3
-  * Has tax keyword (GST, VAT, SST): +1
-- Threshold: score >= 5 AND at least 1 item line exists -> is_receipt = True.
-- Returns: {"is_receipt": bool, "score": int, "reasons": list[str]}
+Điểm (tối đa 8): TOTAL + số tiền cùng dòng +3 | ngày +1 | dòng kết thúc bằng giá thẳng lề phải
++1/dòng, tối đa +3 | từ khóa thuế GST/VAT/SST +1.  Chấp nhận khi điểm >= 5 VÀ có >= 1 dòng hàng.
+Trả về {"is_receipt": bool, "score": int, "reasons": list[str]} (reasons rỗng khi được chấp nhận).
 
-NOTE: all regexes are raw strings. Never type a word boundary as a plain "\\b"
-(it becomes a backspace character and the pattern silently never matches);
-test_regex_sources_have_no_control_chars guards against that.
+Trọng số là giả định, sẽ chỉnh trên dữ liệu dev ở tuần 2 -> chỉ cần sửa các hằng số W_* bên dưới.
+Lưu ý: regex luôn viết dạng raw string (r"\\b"); test_regex_sources_have_no_control_chars bảo vệ điều này.
 """
 from __future__ import annotations
 
 import re
 from typing import Any, Dict, List, Optional
 
-# "SUB TOTAL" / "SUBTOTAL" is not the payable total; blanked out before TOTAL matching.
-SUBTOTAL_RE = re.compile(r"\bSUB[\s-]*TOTAL\b", re.IGNORECASE)
+W_TOTAL, W_DATE, W_ALIGN_MAX, W_TAX = 3, 1, 3, 1  # trọng số giả định (chỉnh ở tuần 2)
 
+SUBTOTAL_RE = re.compile(r"\bSUB[\s-]*TOTAL\b", re.I)  # SUBTOTAL không phải tổng phải trả
 TOTAL_AMOUNT_RE = re.compile(
-    r"\b(?:GRAND\s+|NETT\s+)?TOTAL\b(?!\s*(?:QTY|QUANTITY|ITEMS?|PCS|UNITS?)\b)"
-    r".*?(?<!\d)\d{1,5}[.,]\d{2}\b",
-    re.IGNORECASE,
+    r"\b(?:GRAND\s+|NETT\s+)?TOTAL\b(?!\s*(?:QTY|QUANTITY|ITEMS?|PCS|UNITS?)\b).*?(?<!\d)\d{1,5}[.,]\d{2}\b",
+    re.I,
 )
-
 DATE_RE = re.compile(
-    r"(?<!\d)(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
-    r"|\d{4}[/-]\d{1,2}[/-]\d{1,2}"
+    r"(?<!\d)(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}"
     r"|\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+\d{2,4})(?!\d)",
-    re.IGNORECASE,
+    re.I,
 )
-
-# GST / VAT / SST as a standalone token; "GST6%" counts, "AGSTRA" does not.
-TAX_KW_RE = re.compile(r"(?<![A-Z])(?:GST|VAT|SST)(?![A-Z])", re.IGNORECASE)
-
-PRICE_END_RE = re.compile(
-    r"(?<!\d)\d{1,5}[.,]\d{2}\s*(?:\(?[A-Z]{1,3}\)?|\*)?$"
-)
-
-NON_ITEM_LINE_RE = re.compile(
-    r"\b(?:SUB[\s-]*TOTAL|TOTAL|GRAND\s+TOTAL|CASH|CHANGE|TENDER|VISA|MASTER(?:CARD)?|"
-    r"AMEX|DEBIT|CREDIT|PAYMENT|PAID|BALANCE|DUE|TAX|ROUND(?:ING)?|DISCOUNT)\b"
-    r"|(?<![A-Z])(?:GST|VAT|SST)(?![A-Z])",
-    re.IGNORECASE,
+TAX_KW_RE = re.compile(r"(?<![A-Z])(?:GST|VAT|SST)(?![A-Z])", re.I)
+PRICE_END_RE = re.compile(r"(?<!\d)\d{1,5}[.,]\d{2}\s*(?:\(?[A-Z]{1,3}\)?|\*)?$")
+NON_ITEM_RE = re.compile(
+    r"\b(?:SUB[\s-]*TOTAL|TOTAL|CASH|CHANGE|TENDER|VISA|MASTER(?:CARD)?|AMEX|DEBIT|CREDIT|PAYMENT|PAID"
+    r"|BALANCE|DUE|TAX|ROUND(?:ING)?|DISCOUNT)\b|(?<![A-Z])(?:GST|VAT|SST)(?![A-Z])",
+    re.I,
 )
 
 
 def _right_x(line: Dict[str, Any]) -> Optional[int]:
-    boxes = line.get("boxes") or []
-    xs = [
-        b["bbox"][2]
-        for b in boxes
-        if isinstance(b, dict) and isinstance(b.get("bbox"), (list, tuple)) and len(b["bbox"]) >= 4
-    ]
+    xs = [b["bbox"][2] for b in line.get("boxes") or []
+          if isinstance(b, dict) and isinstance(b.get("bbox"), (list, tuple)) and len(b["bbox"]) >= 4]
     return max(xs) if xs else None
 
 
-def _has_total_amount(text: str) -> bool:
-    return bool(TOTAL_AMOUNT_RE.search(SUBTOTAL_RE.sub(" ", text)))
-
-
-def _is_item_like_line(text: str) -> bool:
-    if not PRICE_END_RE.search(text):
+def _is_item_text(text: str) -> bool:
+    """Dòng kết thúc bằng giá (đã kiểm tra), không phải dòng tổng/thuế/thanh toán, có >= 2 chữ cái ở phần tên."""
+    if NON_ITEM_RE.search(text):
         return False
-    if NON_ITEM_LINE_RE.search(text):
-        return False
-    # Strip trailing price and tax codes to verify item description has letters
-    desc = PRICE_END_RE.sub("", text).strip()
-    alpha_count = sum(ch.isalpha() for ch in desc)
-    return alpha_count >= 2
+    return sum(c.isalpha() for c in PRICE_END_RE.sub("", text)) >= 2
 
 
-def check_receipt(
-    lines: List[Dict[str, Any]],
-    min_score: int = 5,
-    right_margin_tol: int = 25,
-) -> Dict[str, Any]:
-    """Evaluate SemanticLines and return the guardrail contract object."""
-    valid_lines = [l for l in (lines or []) if isinstance(l, dict)]
-    if not valid_lines:
-        return {
-            "is_receipt": False,
-            "score": 0,
-            "reasons": [
-                "Empty document: no OCR lines found",
-                "Missing TOTAL keyword with monetary amount (+3)",
-                "Missing transaction date (+1)",
-                "No aligned price-ending lines (+3)",
-                "Missing tax keyword (GST/VAT/SST) (+1)",
-                "No valid item line detected (minimum 1 required)",
-            ],
-        }
-
-    score = 0
-    reasons: List[str] = []
-
-    has_total_amount = False
-    has_date = False
-    has_tax = False
-    price_lines: List[Dict[str, Any]] = []
-    item_line_count = 0
-
-    for line in valid_lines:
+def check_receipt(lines: List[Dict[str, Any]], min_score: int = 5, right_margin_tol: int = 25) -> Dict[str, Any]:
+    total = date = tax = False
+    edges: List[int] = []
+    n_price = n_items = 0
+    for line in (l for l in (lines or []) if isinstance(l, dict)):
         text = str(line.get("text", "")).strip()
         if not text:
             continue
-
-        if _has_total_amount(text):
-            has_total_amount = True
-        if DATE_RE.search(text):
-            has_date = True
-        if TAX_KW_RE.search(text):
-            has_tax = True
+        total = total or bool(TOTAL_AMOUNT_RE.search(SUBTOTAL_RE.sub(" ", text)))
+        date = date or bool(DATE_RE.search(text))
+        tax = tax or bool(TAX_KW_RE.search(text))
         if PRICE_END_RE.search(text):
-            price_lines.append(line)
-        if _is_item_like_line(text):
-            item_line_count += 1
+            n_price += 1
+            x = _right_x(line)
+            if x is not None:
+                edges.append(x)
+            # Dòng hàng nằm ở BODY (cùng định nghĩa với bộ tách item của W1-05); thiếu region thì không loại.
+            if line.get("region", "BODY") == "BODY" and _is_item_text(text):
+                n_items += 1
 
-    # 1. Total + amount (+3)
-    if has_total_amount:
-        score += 3
-    else:
-        reasons.append("Missing TOTAL keyword with monetary amount (+3)")
-
-    # 2. Date (+1)
-    if has_date:
-        score += 1
-    else:
-        reasons.append("Missing transaction date (+1)")
-
-    # 3. Aligned right-margin price lines (+1 per aligned line, max +3)
-    aligned_count = 0
-    right_edges = [rx for rx in (_right_x(l) for l in price_lines) if rx is not None]
-    if right_edges:
-        best_cluster = 0
-        for anchor in right_edges:
-            cluster_size = sum(1 for rx in right_edges if abs(rx - anchor) <= right_margin_tol)
-            best_cluster = max(best_cluster, cluster_size)
-        aligned_count = min(3, best_cluster)
-    elif price_lines:
-        # Fallback when bounding boxes are omitted in lightweight unit tests
-        aligned_count = min(3, len(price_lines))
-
-    score += aligned_count
-    if aligned_count < 3:
-        reasons.append(
-            f"Only {aligned_count}/3 right-aligned price-ending lines detected (+{aligned_count}/3)"
-        )
-
-    # 4. Tax keyword (+1)
-    if has_tax:
-        score += 1
-    else:
-        reasons.append("Missing tax keyword (GST/VAT/SST) (+1)")
-
-    # 5. Mandatory item line check
-    has_item_line = item_line_count >= 1
-    if not has_item_line:
-        reasons.append("No valid item line detected (minimum 1 required)")
-
-    is_receipt = (score >= min_score) and has_item_line
+    # Số dòng giá thẳng lề phải = cụm lớn nhất có mép phải chênh <= right_margin_tol (không có bbox: tính mọi dòng giá).
+    aligned = min(W_ALIGN_MAX, max((sum(abs(e - a) <= right_margin_tol for e in edges) for a in edges), default=n_price))
+    score = (W_TOTAL if total else 0) + (W_DATE if date else 0) + aligned + (W_TAX if tax else 0)
+    has_item = n_items >= 1
+    is_receipt = score >= min_score and has_item
     if is_receipt:
-        reasons = []
-    elif score >= min_score and not has_item_line:
-        reasons.insert(
-            0,
-            f"Score {score}/8 meets threshold ({min_score}), but rejected because no item line was found",
-        )
-    else:
-        reasons.insert(
-            0,
-            f"Insufficient evidence score: {score}/8 (minimum {min_score} required)",
-        )
+        return {"is_receipt": True, "score": score, "reasons": []}
 
-    return {"is_receipt": is_receipt, "score": score, "reasons": reasons}
+    reasons = [
+        f"Score {score}/8 meets threshold ({min_score}), but rejected because no item line was found"
+        if score >= min_score
+        else f"Insufficient evidence score: {score}/8 (minimum {min_score} required)"
+    ]
+    if not total:
+        reasons.append(f"Missing TOTAL keyword with monetary amount (+{W_TOTAL})")
+    if not date:
+        reasons.append(f"Missing transaction date (+{W_DATE})")
+    if aligned < W_ALIGN_MAX:
+        reasons.append(f"Only {aligned}/{W_ALIGN_MAX} right-aligned price-ending lines detected (+{aligned}/{W_ALIGN_MAX})")
+    if not tax:
+        reasons.append(f"Missing tax keyword (GST/VAT/SST) (+{W_TAX})")
+    if not has_item:
+        reasons.append("No valid item line detected (minimum 1 required)")
+    return {"is_receipt": False, "score": score, "reasons": reasons}
