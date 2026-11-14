@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 from typing import List, NamedTuple, Optional, Tuple, Union
 
-from .normalizer import normalize_text
+from ..normalizer.normalizer import normalize_text
 
 logger = logging.getLogger(__name__)
 
