@@ -177,3 +177,31 @@ if __name__ == "__main__":
         evaluate(gt_m, Path("_mock/preds"), "dev")
     else:
         evaluate(args.gt, args.pred_dir, args.split, args.items_gt)
+
+def evaluate_negative_samples(neg_manifest: Path, neg_pred_dir: Path) -> str:
+    if not neg_manifest.exists() or not neg_pred_dir.exists():
+        return ""
+    with neg_manifest.open("r", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        return ""
+
+    evaluated = 0
+    rejected_ok = 0
+    for r in rows:
+        # Hỗ trợ cột sample_id hoặc filename trong manifest.csv
+        sid = Path(r.get("sample_id") or r.get("filename") or "").stem
+        p_file = neg_pred_dir / f"{sid}.json"
+        if not p_file.exists():
+            continue
+        evaluated += 1
+        pred = json.loads(p_file.read_text(encoding="utf-8"))
+        g_ok = (pred.get("guardrail") or {}).get("is_receipt") is False
+        v_ok = (pred.get("validation") or {}).get("status") == "REJECTED"
+        if g_ok or v_ok:
+            rejected_ok += 1
+
+    if evaluated == 0:
+        return ""
+    pct = round(rejected_ok / evaluated * 100, 1)
+    return f"| Guardrail: Chặn đúng mẫu âm (Negative) | {rejected_ok}/{evaluated} ({pct}%) | Trên bộ negative_samples |"

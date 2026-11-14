@@ -32,8 +32,8 @@ def normalize_label(val) -> str:
 
 def main():
     ap = argparse.ArgumentParser(description="Gộp và kiểm tra chéo nhãn COICOP 2018")
-    ap.add_argument("--thu", type=Path, default=Path("data/benchmark/Smart_Receipt_W1_08_Labeled.xlsx"))
-    ap.add_argument("--han", type=Path, default=Path("data/benchmark/Smart_Receipt_W1_Han_Labeled.xlsx"))
+    ap.add_argument("--thu", type=Path, default=Path("data/benchmark/assign_Thu_80.csv"))
+    ap.add_argument("--han", type=Path, default=Path("data/benchmark/assign_Han_80.csv"))
     ap.add_argument("--nguyen", type=Path, default=Path("data/benchmark/assign_Nguyen_80.csv"))
     ap.add_argument("--out", type=Path, default=Path("data/benchmark/items_240_master_labeled.csv"))
     ap.add_argument("--partial", action="store_true", help="Cho phép chạy kiểm tra trước khi đủ 3 file")
