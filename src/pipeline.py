@@ -54,17 +54,17 @@ class StageSpec:
 STAGES: Dict[str, StageSpec] = {
     s.name: s
     for s in (
-        StageSpec("splitter", "smart_receipt.semantic_splitter", "build_lines",
+        StageSpec("splitter", "src.semantic_splitter", "build_lines",
                   stubs.stub_build_lines, "Khôi (W1-03)"),
-        StageSpec("guardrail", "smart_receipt.guardrail", "check_receipt",
+        StageSpec("guardrail", "src.guardrail", "check_receipt",
                   stubs.stub_check_receipt, "Nguyên (W1-11)"),
-        StageSpec("header_footer", "smart_receipt.header_footer", "extract_header_footer",
+        StageSpec("header_footer", "src.header_footer", "extract_header_footer",
                   stubs.stub_extract_header_footer, "Khôi (W1-04)"),
-        StageSpec("item_parser", "smart_receipt.item_parser", "parse_items",
+        StageSpec("item_parser", "src.item_parser", "parse_items",
                   stubs.stub_parse_items, "Hà (W1-05)"),
-        StageSpec("categorizer", "smart_receipt.categorizer", "categorize",
+        StageSpec("categorizer", "src.categorizer", "categorize",
                   stubs.stub_categorize, "Thư (W1-07)"),
-        StageSpec("arithmetic", "smart_receipt.arithmetic", "check_arithmetic",
+        StageSpec("arithmetic", "src.arithmetic", "check_arithmetic",
                   stubs.stub_check_arithmetic, "Hà (W1-06)"),
     )
 }
