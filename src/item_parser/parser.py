@@ -1,5 +1,5 @@
 import re
-
+from decimal import Decimal
 from .money import to_cents
 
 # Price at the end of a line. It may follow the "RM" currency marker and may be
@@ -14,6 +14,74 @@ SKIP_LINE = re.compile(
     re.IGNORECASE,
 )
 
+# Tokens that can be a unit price inside an item line: "10.00" or "RM33.90".
+UNIT_TOKEN = re.compile(r"^(?:RM)?(\d+\.\d{2})$", re.IGNORECASE)
+# Tokens that can be a quantity: "2", "0.9", "1.250" (two decimals means a price).
+QTY_TOKEN = re.compile(r"^\d+(?:\.\d|\.\d{3})?$")
+QTY_X_BEFORE = re.compile(r"^[Xx](\d+)$")  # "X1"
+QTY_X_AFTER = re.compile(r"^(\d+)[Xx]$")  # "1X"
+QTY_STAR_PREFIX = re.compile(r"^(\d+(?:\.\d+)?)\*(.*)$")  # "15*BAG"
+# Leftover numbers and symbols at the end of a name after quantity and unit price are removed.
+TRAILING_JUNK = re.compile(r"^[\d.,@*/xX]+$")
+
+def _amount(quantity: Decimal, unit_price: int) -> int:
+    """quantity * unit_price rounded to a whole unit (cent)."""
+    return int((quantity * unit_price).to_integral_value())
+
+def _plain_number(value: Decimal):
+    """Return an int for whole quantities and a float otherwise."""
+    return int(value) if value == value.to_integral_value() else float(value)
+
+def _quantity_candidates(tokens: list):
+    """Yield (index, quantity, replacement_token) from right to left.
+
+    replacement_token is what remains of the token after the quantity is
+    taken out of it (e.g. "BAG" for "15*BAG"); None means drop the token.
+    """
+    for j in range(len(tokens) - 1, -1, -1):
+        token = tokens[j]
+        if QTY_TOKEN.match(token):
+            yield j, Decimal(token), None
+            continue
+        for pattern in (QTY_X_BEFORE, QTY_X_AFTER):
+            m = pattern.match(token)
+            if m:
+                yield j, Decimal(m.group(1)), None
+                break
+        else:
+            m = QTY_STAR_PREFIX.match(token)
+            if m:
+                yield j, Decimal(m.group(1)), (m.group(2) or None)
+
+def _split_qty_unit(tokens: list, line_total: int, explicit_qty=None):
+    """Find a quantity and unit price whose product equals line_total.
+
+    The arithmetic check keeps this safe: tokens are only taken out of the
+    name when quantity * unit_price equals the printed line total.
+    Return (quantity, unit_price, remaining_tokens) or None.
+    """
+    unit_indexes = [i for i, t in enumerate(tokens) if UNIT_TOKEN.match(t)]
+    for u in reversed(unit_indexes):
+        unit = to_cents(UNIT_TOKEN.match(tokens[u]).group(1))
+        without_unit = tokens[:u] + tokens[u + 1:]
+
+        if explicit_qty is not None:  # "2 x NAME 2.60 5.20"
+            if _amount(Decimal(explicit_qty), unit) == line_total:
+                return Decimal(explicit_qty), unit, without_unit
+            continue
+
+        for j, qty, replacement in _quantity_candidates(tokens):
+            if j == u or qty <= 0 or _amount(qty, unit) != line_total:
+                continue
+            remaining = list(tokens)
+            remaining[u] = None
+            remaining[j] = replacement
+            return qty, unit, [t for t in remaining if t]
+
+        if unit == line_total:  # "NAME 8.90 8.90": unit price printed twice
+            return Decimal(1), unit, without_unit
+    return None
+
 def parse_item(text: str):
     """Parse one BODY line. Return an item dict, or None if the line is not an item."""
     if SKIP_LINE.search(text):
@@ -27,21 +95,34 @@ def parse_item(text: str):
     rest = text[: m.start()]
 
     quantity = 1
+    explicit_qty = None
     q = QTY_AT_START.match(rest)
     if q:
-        quantity = int(q.group(1))
+        explicit_qty = int(q.group(1))
+        quantity = explicit_qty
         rest = rest[q.end():]
 
-    name = rest.strip()
+    unit_price = None
+    split = _split_qty_unit(rest.split(), line_total, explicit_qty)
+    if split:
+        qty, unit_price, tokens = split
+        quantity = _plain_number(qty)
+        while tokens and TRAILING_JUNK.match(tokens[-1]):
+            tokens.pop()
+        name = " ".join(tokens)
+    else:
+        name = rest.strip()
+
     if not name:
         return None
 
     return {
         "name": name,
         "quantity": quantity,
-        # OCR gives only one price per line, so it is stored as line_total.
-        # unit_price stays None to avoid multiplying by quantity twice.
-        "unit_price": None,
+        # unit_price is set only when quantity * unit_price equals line_total.
+        # With one price per line, it stays None so the quantity is never
+        # multiplied twice.
+        "unit_price": unit_price,
         "line_total": line_total,
     }
 
