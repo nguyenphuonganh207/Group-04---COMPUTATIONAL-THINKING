@@ -1,0 +1,241 @@
+﻿item_id,receipt_id,split,raw_line,coicop_label,rationale,annotator
+ITEM_001,X51006557208,dev,WHOLEMEAL 2.78 3 0 0 3 8.34,01,Bánh mì (Wholemeal) -> 01,Thu
+ITEM_002,X51005719855,dev,SUBTTL 155.70,Other,"Dòng tổng phụ hoặc tiền thối, không phải hàng hóa",Han
+ITEM_003,X51008164996,dev,1 D 5.00 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: nhà hàng hải sản ONE ONE THREE SEAFOOD RESTAURANT; nhãn cũ 11)",Nguyen
+ITEM_004,X51006329395,dev,1 FISHBALL NOODLE 7.00,11,Món mì ăn tại quán -> 11,Thu
+ITEM_005,X51006008197,dev,CAFE EXPRESSO 10.00 2 20.00,11,Cà phê/trà pha tại quán -> 11,Han
+ITEM_006,X51008128065,dev,483 CARLSBERG CAN 320ML (IC RM5.60 S,02,Bia Carlsberg lon 320ml (đồ uống có cồn),Nguyen
+ITEM_007,X51008145505,dev,15*BAG * 24.90 373.50 SR,05,Túi (Plastic bag/Trash bag) -> 05,Thu
+ITEM_008,X51007262315,dev,1 4NUGGETS 1P 0.00,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_009,X51008099100,dev,1 D27 MILO (I) E 5.19 S,11,Thức uống Milo phục vụ tại quán ăn/nhà hàng PAPPARICH BMC,Nguyen
+ITEM_010,X51005255805,dev,2 SS EZL A4 CYBER MIX COLOR PAPER 100'S8 008 1 X 8.90 8.90 S,09,Giấy A4 (Văn phòng phẩm) -> 09,Thu
+ITEM_011,X51007579725,dev,3 HERBAL TEA / BARLI MADU 6.00 SR,11,Cà phê/trà pha tại quán -> 11,Han
+ITEM_012,X51006856981,dev,"121066051 """"OPTICARE 500X3 13.78 S",06,Dung dịch nhỏ mắt/chăm sóc mắt Opticare mua tại nhà thuốc GUARDIAN,Nguyen
+ITEM_013,X51006556829,dev,WHOLEMEAL 2.78 5 0 0 5 13.90,01,Bánh mì -> 01,Thu
+ITEM_014,X51008099049,dev,1 B02 HALF BL EGG E 4.53 S,11,Món ăn/thức uống dùng tại quán -> 11,Han
+ITEM_015,X51006556821,dev,O.C JUMBO 2.97 2 0 0 2 5.94,01,Bánh mì sandwich O.C Jumbo của hãng bánh GARDENIA BAKERIES,Nguyen
+ITEM_016,X51008128065,dev,483 CARLSBERG CAN 320ML (IC RM5.60 S,02,Bia Carlsberg -> 02,Thu
+ITEM_017,X51006619567,dev,"FOMEC""S LUCKY BLESSINGS @101.89",01,Thực phẩm bổ sung (Nước yến/Cốt gà) -> 01,Han
+ITEM_018,X51006620181,dev,CHEESE SLICE 1 RM12.60,11,Bánh Cheese Slice phục vụ tại tiệm bánh/cafe NADEJE PLATINUM,Nguyen
+ITEM_019,X51005568827,dev,1 217 TAU HU DON THIT CHI 9.90 SR,11,Món ăn (Đậu hũ dồn thịt) tại quán -> 11,Thu
+ITEM_020,X51005568827,dev,1 605 TRA DA 1.50 SR,11,Món ăn/thức uống dùng tại quán -> 11,Han
+ITEM_021,X51007103649,dev,PERIOD OFFER -19% -8.00,Other,"Dòng khuyến mãi giảm giá 'PERIOD OFFER -19%', không phải hàng hóa cụ thể",Nguyen
+ITEM_022,X51006349085,dev,95550 5596 VIVID 2 11.50 23.00 SF,Other,Không đủ thông tin nhận diện sản phẩm,Thu
+ITEM_023,X51006620189,dev,5551 FERNLEAF FULL CRM MILK RM40.95 S,01,Sữa -> 01,Han
+ITEM_024,X51006619563,dev,@6 X RM 5.30,Other,Dòng chi tiết số lượng/đơn giá '@6 X RM 5.30' bị tách rời khỏi tên sản phẩm,Nguyen
+ITEM_025,X51006557508,dev,WHOLEMEAL 2.78 3 0 0 3 8.34,01,Bánh mì (Wholemeal) -> 01,Thu
+ITEM_026,X51007231346,dev,FUEL SAVE 95 RM 60.00 C,07,Xăng dầu -> 07,Han
+ITEM_027,X51006008197,dev,CAFE EXPRESSO 10.00 2 20.00,11,Cà phê Espresso phục vụ tại quán RELAIS TOTAL OULMES,Nguyen
+ITEM_028,X51006556829,dev,O.C. WHITE 2.13 5 0 0 5 10.65,01,Có thể là cà phê trắng (White coffee) mua về -> 01,Thu
+ITEM_029,X51009568881,dev,"0.9 3/4"" ALUMINIUM ROD 6.00 5.40 SR",05,Vật dụng/thiết bị gia đình (Thanh treo) -> 05,Han
+ITEM_030,X51007846268,dev,RM1.88 1 RM1.88,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: UNIHAKKA INTERNATIONAL; nhãn cũ 11)",Nguyen
+ITEM_031,X51006557164,dev,O.C. WHITE 2.13 3 0 0 3 6.39,01,Có thể là cà phê trắng (White coffee) mua về -> 01,Thu
+ITEM_032,X51005711445,dev,ROTI STEAM 2 X 2.20 4.40 SR,11,Món ăn/thức uống dùng tại quán -> 11,Han
+ITEM_033,X51008164420,dev,MAX HD-10K STAPLER 7.30 T,09,Dập ghim văn phòng phẩm MAX HD-10K STAPLER tại nhà sách POPULAR,Nguyen
+ITEM_034,X51008099073,dev,V-POWER 97 RM 100.00 K,07,Xăng dầu (V-Power 97) -> 07,Thu
+ITEM_035,X51006620189,dev,2394 MISTER POTATO CHIPS BB RM7.90 S,01,Bánh snack/kẹo -> 01,Han
+ITEM_036,X51006556738,dev,O.C JUMBO 2.97 3 2 0 1 2.97,01,Bánh mì sandwich O.C Jumbo của hãng bánh GARDENIA BAKERIES,Nguyen
+ITEM_037,X51005705784,dev,TOT QTY: 13 48.00,Other,"Dòng tổng số lượng, không phải hàng hóa",Thu
+ITEM_038,X51008114281,dev,620 CARNATION SUSU KRIMER S RM7.50 Z,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_039,X51005675099,dev,1 X 30.00 - 31.80 SR,Other,Dòng số lượng và giá '1 X 30.00 - 31.80 SR' thiếu tên mặt hàng cụ thể,Nguyen
+ITEM_040,X51005711456,dev,R9 UNAGI DON 1 X 19.80 19.80 SR,11,Món ăn (Unagi Don) tại nhà hàng -> 11,Thu
+ITEM_041,X51005447861,dev,PU EXPANDING FILE-TS 20.90 T,09,"Văn phòng phẩm (Bìa hồ sơ, v.v.) -> 09",Han
+ITEM_042,X51006620189,dev,265 LEE KUM KEE SOS TIRAM C RM22.80 S,01,Dầu hào Lee Kum Kee (gia vị/thực phẩm nấu ăn),Nguyen
+ITEM_043,X51006556829,dev,O.C JUMBO 2.97 6 0 0 6 17.82,Other,Không rõ sản phẩm (O.C JUMBO),Thu
+ITEM_044,X51007846305,dev,1X 000005457342 MS SWM ENZO RT 18.50SR,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_045,X51006556821,dev,O.C. WHITE 2.13 15 0 0 15 31.95,01,Bánh mì trắng O.C. White của hãng bánh GARDENIA BAKERIES,Nguyen
+ITEM_046,X51006008057,dev,10 IB-RDM 28.90 -28.90 260.10 SR,Other,Không rõ sản phẩm / Dòng hoàn tiền,Thu
+ITEM_047,X51005719823,dev,NOFLUX TABLET 940152 6 3.49 20.94 S,06,Thuốc/dược phẩm -> 06,Han
+ITEM_048,X51007339097,dev,3 X 2.9000 8.70 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: SANYU STATIONERY SHOP; nhãn cũ 09)",Nguyen
+ITEM_049,X51006619507,dev,1 S CAPPUCINO 4.70,11,Cà phê pha tại quán -> 11,Thu
+ITEM_050,X51007846282,dev,WALNUT MULTIGRAIN *# 1 RM3.95 ST,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_051,X51006414519,dev,FUELSAVE 95 22.73 LITRE PUMP # 02 RM 50.00 C,07,Xăng nhiên liệu FUELSAVE 95 (22.73 lít) tại trạm xăng HASHA PETROKIOSK,Nguyen
+ITEM_052,X51006619550,dev,HERBY PIPA GAO CONCENTRATE-TCM 47.70,06,Thuốc ho (Pei Pa Koa) -> 06,Thu
+ITEM_053,X51006620189,dev,265 LEE KUM KEE SOS TIRAM C RM22.80 S,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_054,X51005663307,dev,1 PCS * 5.30 0.00 5.30 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: cửa hàng LA STATIONERY SDN BHD; nhãn cũ 09)",Nguyen
+ITEM_055,X51007846282,dev,TOAST (B) - CHEESE *# 1 RM9.45 ST,11,Món ăn (Toast) tại quán -> 11,Thu
+ITEM_056,X51008030560,dev,SR: COFFEE (T.AWAY) 2 2.40 4.80,11,Cà phê/trà pha tại quán -> 11,Han
+ITEM_057,X51005301667,dev,2 * RM 18.77 UNI ( 2.25)=RM 37.55,Other,Dòng đơn giá/số lượng tại LIGHTROOM GALLERY thiếu tên mặt hàng cụ thể,Nguyen
+ITEM_058,X51006556861,dev,O.C. WHITE 2.13 3 1 0 2 4.26,01,Cà phê trắng -> 01,Thu
+ITEM_059,X51005568891,dev,"4 3/4""TOWEL ROD 5.50 22.00 SR",05,Vật dụng/thiết bị gia đình (Thanh treo) -> 05,Han
+ITEM_060,X51006620189,dev,886 DOVE CREAM BAR SOAP 100 RM26.50 S,13,Xà phòng tắm Dove Cream Bar Soap (chăm sóc cá nhân),Nguyen
+ITEM_061,X51006620437,dev,559 TIGER BEER BOTTLE 660ML RM14.20 S,02,Bia Tiger -> 02,Thu
+ITEM_062,X51006556808,dev,WHOLEMEAL 2.78 3 2 0 1 2.78,01,Bánh mì -> 01,Han
+ITEM_063,X51008164996,dev,1 D 15.00 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: nhà hàng hải sản ONE ONE THREE SEAFOOD RESTAURANT; nhãn cũ 11)",Nguyen
+ITEM_064,X51006619784,dev,TIMI EC-110 CHEQUE 1.00 399.00 SR,09,Máy đóng dấu/in séc (Văn phòng phẩm/Thiết bị nhỏ) -> 09,Thu
+ITEM_065,X51005711456,dev,N8 SHIRO RAMEN 1 X 12.80 12.80 SR,11,Món mì ăn tại quán -> 11,Han
+ITEM_066,X51007579725,dev,1 SET C RM49.90 49.90 SR,11,Combo/Set ăn uống (1 SET C) tại nhà hàng THONG RECIPE,Nguyen
+ITEM_067,X51007103649,dev,PERIOD OFFER -19% -8.00,Other,"Dòng giảm giá, không phải hàng hóa",Thu
+ITEM_068,X51006466778,dev,WALNUT RAISIN RM8.60 S,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_069,X51005663307,dev,1 BTL * 7.42 0.00 7.42 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: cửa hàng văn phòng phẩm LA STATIONERY; nhãn cũ 09)",Nguyen
+ITEM_070,X51006619496,dev,5422 MI SEDAAP MI GORENG AS RM3.79 S,01,Mì gói (Mi Sedaap) -> 01,Thu
+ITEM_071,X51006556656,dev,O.C JUMBO 2.97 4 3 0 1 2.97,01,Bánh mì -> 01,Han
+ITEM_072,X51008042792,dev,1 X 2.80 2.80 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán ăn RESTORAN WAN SHENG; nhãn cũ 11)",Nguyen
+ITEM_073,X51006620189,dev,2216 NUTELLA FERRERO HAZELN RM14.65 S,01,Bơ hạt dẻ (Nutella) -> 01,Thu
+ITEM_074,X51006619496,dev,183 PLANTA MARJERIN 240G RM5.20 S,01,Bơ thực vật -> 01,Han
+ITEM_075,X51005722699,dev,H/C A4 400'S 9.90 T,09,Giấy in/văn phòng phẩm khổ A4 tại nhà sách POPULAR BOOK CO.,Nguyen
+ITEM_076,X51007262315,dev,1 L NASI LEMAK BURGER 18.55,11,Món ăn (Nasi Lemak Burger) tại quán -> 11,Thu
+ITEM_077,X51008123450,dev,010100 PAY PARKING TICKET 1.50 RM,07,Vé gửi xe -> 07,Han
+ITEM_078,X51007846268,dev,RM4.15 1 RM4.15,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán cơm UNIHAKKA INTERNATIONAL; nhãn cũ 11)",Nguyen
+ITEM_079,X51006856981,dev,"121066051 """"OPTICARE 500X3 13.78 S",06,Dung dịch rửa kính áp tròng (Opticare) -> 06,Thu
+ITEM_080,X51006556821,dev,O.C. WHITE 2.13 15 0 0 15 31.95,01,Bánh mì -> 01,Han
+ITEM_081,X51007846305,dev,1X 000000135412 15.00SR,Other,"Chỉ có mã vạch sản phẩm '000000135412' tại siêu thị AEON, không rõ tên hàng",Nguyen
+ITEM_082,X51006556826,dev,O.C. WHITE 2.13 3 0 0 3 6.39,01,Có thể là cà phê trắng (White coffee) mua về -> 01,Thu
+ITEM_083,X51006008197,dev,CAFE CREME 12.00 2 24.00,11,Cà phê/trà pha tại quán -> 11,Han
+ITEM_084,X51006556829,dev,O.C. WHITE 2.13 5 0 0 5 10.65,01,Bánh mì trắng O.C. White của hãng bánh GARDENIA BAKERIES,Nguyen
+ITEM_085,X51008164420,dev,MAX HD-10K STAPLER 7.30 T,09,Đồ bấm kim (Stapler) -> 09,Thu
+ITEM_086,X51005568827,dev,1 205 SUONG NON RAM CHUA 9.90 SR,11,Món ăn/thức uống dùng tại quán -> 11,Han
+ITEM_087,X51006647933,dev,MEAT S RM22.00,11,Món thịt (MEAT) phục vụ tại nhà hàng RESTORAN HOETIM,Nguyen
+ITEM_088,X51006556656,dev,O.C. WHITE 2.13 5 2 0 3 6.39,01,Cà phê trắng -> 01,Thu
+ITEM_089,X51005719917,dev,"1 9""NYC (CP) 2 2P2C-R-2 30.30",01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_090,X51008164996,dev,1 D 15.00 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: nhà hàng hải sản ONE ONE THREE SEAFOOD RESTAURANT; nhãn cũ 11)",Nguyen
+ITEM_091,X51006556656,dev,WHOLEMEAL 2.78 1 1 0 0 0.00,01,Bánh mì -> 01,Thu
+ITEM_092,X51005719912,dev,121095079 GDN MC H/W ENC ROM 5.90 S,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_093,X51006733494,dev,LIQUID MEDICINE RM33.90 X1 RM33.90,06,Thuốc dạng lỏng (LIQUID MEDICINE) mua tại tiệm thuốc KEDAI UBAT CHONG HWA,Nguyen
+ITEM_094,X51006556728,dev,O.C JUMBO 2.97 5 0 0 5 14.85,Other,Không rõ sản phẩm,Thu
+ITEM_095,X51006554841,dev,"GS KIWI KNIFE 474 4"" @4.50",05,Dao (Dụng cụ nhà bếp) -> 05,Han
+ITEM_096,X51007846305,dev,1X CN PEAR 000004023432 14.00SR,01,Quả lê Trung Quốc (CN PEAR - trái cây tươi) tại siêu thị AEON,Nguyen
+ITEM_097,X51005663310,dev,12.00 NOS X 0.70 8.40 SR,Other,Không có tên sản phẩm,Thu
+ITEM_098,X51005711444,dev,TAKE AWAY 2 X 0.20 0.40 SR,11,Phí đóng gói mang về -> 11,Han
+ITEM_099,X51007339156,dev,3 X 2.9000 8.70 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: SANYU STATIONERY SHOP; nhãn cũ 09)",Nguyen
+ITEM_100,X51005587261,dev,V-POWER 97 11.54 LITRE PUMP #01 RM 30.00 A,07,Xăng dầu -> 07,Thu
+ITEM_101,X51006388068,dev,SALAD BULAT 0.38 X 6.00 POSTED 2.28 Z,01,Trái cây/rau củ mua về -> 01,Han
+ITEM_102,X51007846268,dev,RM2.83 1 RM2.83,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán cơm UNIHAKKA INTERNATIONAL; nhãn cũ 11)",Nguyen
+ITEM_103,X51006556840,dev,O.C WHITE 2.13 9 2 0 7 14.91,01,Cà phê trắng -> 01,Thu
+ITEM_104,X51006828201,dev,1 ICED CAFE LATTE -R 12.08 T,11,Cà phê/trà pha tại quán -> 11,Han
+ITEM_105,X51006647933,dev,SQUID S RM25.00,11,Món mực (SQUID) phục vụ tại nhà hàng RESTORAN HOETIM,Nguyen
+ITEM_106,X51007103639,dev,9555221303467 PLASTIC BAGS 1 X 3.90 3.90,05,Túi nilon/Túi rác -> 05,Thu
+ITEM_107,X51005711445,dev,KATE AWAY 2 X 1.10 2.20 SR,11,Phí đóng gói mang về -> 11,Han
+ITEM_108,X51007339134,dev,3 X 2.9000 8.70 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: SANYU STATIONERY SHOP; nhãn cũ 09)",Nguyen
+ITEM_109,X51006557202,dev,O.C. WHITE 2.13 9 2 0 7 14.91,01,Cà phê trắng -> 01,Thu
+ITEM_110,X51007846305,dev,1X VALENCIA ORANGE 000000812627 10.00SR,01,Trái cây/rau củ mua về -> 01,Han
+ITEM_111,X51005447842,dev,1 WALK 0.90 0.90 0.90 ZRL,Other,Dòng '1 WALK 0.90' tại siêu thị PASARAYA BORONG PINTAR không rõ loại hàng,Nguyen
+ITEM_112,X51006557193,dev,WHOLEMEAL 2.78 3 0 0 3 8.34,01,Bánh mì (Wholemeal) -> 01,Thu
+ITEM_113,X51007846305,dev,1X CN PEAR 000004023432 14.00SR,01,Trái cây/rau củ mua về -> 01,Han
+ITEM_114,X51005806718,dev,HD 32 X40 1KG 2 PKT 10.38 20.75 22.00 SR,05,Túi nilon/túi đựng rác nhựa HD 32x40 1KG (vật dụng tiêu hao gia đình),Nguyen
+ITEM_115,X51006556738,dev,O.C JUMBO 2.97 3 2 0 1 2.97,Other,Không rõ sản phẩm,Thu
+ITEM_116,X51005711456,dev,F8 TORI KARAAGE 1 X 8.80 8.80 SR,11,Món ăn/thức uống dùng tại quán -> 11,Han
+ITEM_117,X51005453801,dev,6.00 BOXS X 17.00 102.00 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: GL HANDICRAFT & TAILORING; nhãn cũ 09)",Nguyen
+ITEM_118,X51007579726,dev,TNG RELOAD RM 30 1 RM 29.50 ES,07,Nạp thẻ giao thông (Touch 'n Go) -> 07,Thu
+ITEM_119,X51006556657,dev,O.C. WHITE 2.13 5 2 0 3 6.39,01,Bánh mì -> 01,Han
+ITEM_120,X51008042779,dev,2 X 2.20 4.40 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán ăn RESTORAN WAN SHENG; nhãn cũ 11)",Nguyen
+ITEM_121,X51006828201,dev,BLACKFOREST CHZ 10.84 T,11,Bánh ngọt (Blackforest Cheese) tại tiệm/quán -> 11,Thu
+ITEM_122,X51005663280,dev,1 CHP_BWL CK 29.95 S,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_123,X51005444044,dev,104 SUNQUICK OREN 330ML RM5.35 S,01,Nước cam cô đặc Sunquick Orange 330ml (đồ uống không cồn),Nguyen
+ITEM_124,X51006619496,dev,507 COKE 1.5L RM5.98 S,01,Nước ngọt (Coke) mua về -> 01,Thu
+ITEM_125,X51006619496,dev,0155 TWISTIES CHIPSTER ORIG RM2.85 S,01,Bánh snack/kẹo -> 01,Han
+ITEM_126,X51005675099,dev,1 X 3.00 - 3.18 SR,Other,Dòng số lượng/giá '1 X 3.00 - 3.18 SR' thiếu tên sản phẩm cụ thể,Nguyen
+ITEM_127,X51006556657,dev,BONZ SAVER 2.97 8 0 0 8 23.76,Other,Không rõ sản phẩm,Thu
+ITEM_128,X51006557164,dev,WHOLEMEAL 2.78 3 2 0 1 2.78,01,Bánh mì -> 01,Han
+ITEM_129,X51005711445,dev,KATE AWAY 2 X 1.10 2.20 SR,11,Phí hộp mang về / suất ăn mang đi (TAKE AWAY) tại quán ăn RESTORAN WAN SHENG,Nguyen
+ITEM_130,X51006557164,dev,O.C JUMBO 2.97 4 1 0 3 8.91,Other,Không rõ sản phẩm,Thu
+ITEM_131,X51005441402,dev,1 HH GUINESS 12 GLASSES 150.00 SVC,02,Bia/Đồ uống có cồn -> 02,Han
+ITEM_132,X51006557193,dev,O.C JUMBO 2.97 3 1 0 2 5.94,01,Bánh mì sandwich O.C Jumbo của hãng bánh GARDENIA BAKERIES,Nguyen
+ITEM_133,X51005711449,dev,TEH (B) 2 X 2.20 4.40 SR,11,Trà (Teh) tại quán -> 11,Thu
+ITEM_134,X51007846451,dev,UMS 13A PLUG(SINGLE) @4.00,05,Phích cắm điện -> 05,Han
+ITEM_135,X51007339127,dev,1 X 3.0000 3.00 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: SANYU STATIONERY SHOP; nhãn cũ 09)",Nguyen
+ITEM_136,X51006647933,dev,RICE S RM4.50,11,Cơm thêm tại quán -> 11,Thu
+ITEM_137,X51006556728,dev,O.C. WHITE 2.13 5 0 0 5 10.65,01,Bánh mì -> 01,Han
+ITEM_138,X51006556840,dev,O.C WHITE 2.13 9 2 0 7 14.91,01,Bánh mì trắng O.C White của hãng bánh GARDENIA BAKERIES,Nguyen
+ITEM_139,X51007846361,dev,1X SALTED 5.00 5.00,Other,Không rõ sản phẩm (chỉ ghi Salted),Thu
+ITEM_140,X51008145505,dev,4BOTOL * 15.95 63.80 SR,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_141,X51005568890,dev,5 PVC WALLPLUG 1.00 5.00 SR,05,Tắc kê nhựa (PVC WALLPLUG) sửa chữa nhà cửa tại cửa hàng kim khí HON HWA,Nguyen
+ITEM_142,X51006466778,dev,BACON RM4.90 S,01,Thịt xông khói -> 01,Thu
+ITEM_143,X51008145505,dev,2PETI * 26.00 52.00 SR,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_144,X51007846305,dev,1X US RED GLOBE 000006454333 10.50SR,01,Nho đỏ Mỹ (US RED GLOBE - trái cây tươi) tại siêu thị AEON,Nguyen
+ITEM_145,X51006311758,dev,DIS10 1 * 0.00 0.00,Other,Dòng giảm giá,Thu
+ITEM_146,X51008128065,dev,2249 CARLSBERG SMOOTH DRAUG RM14.30 S,02,Bia/Đồ uống có cồn -> 02,Han
+ITEM_147,X51008114281,dev,620 CARNATION SUSU KRIMER S RM7.50 Z,01,Sữa đặc có đường Carnation (Susu Krimer) mua tại siêu thị 99 SPEED MART,Nguyen
+ITEM_148,X51006556738,dev,WHOLEMEAL 2.78 5 2 0 3 8.34,01,Bánh mì -> 01,Thu
+ITEM_149,X51005711401,dev,MILO (B) 2 X 2.80 5.60 SR,01,Nước suối/nước ép mua về -> 01,Han
+ITEM_150,X51006556840,dev,WHOLEMEAI 2.78 6 1 0 5 13.90,01,Bánh mì nguyên cám (WHOLEMEAL) của hãng bánh GARDENIA BAKERIES,Nguyen
+ITEM_151,X51008164525,dev,1 SRO 9555544201075 4 4.35 17.40,Other,"Chỉ có mã vạch, không có tên",Thu
+ITEM_152,X51007262315,dev,1 AYAMGRGSPICY(TA) 9.90,11,Món ăn/thức uống dùng tại quán -> 11,Han
+ITEM_153,X51007846305,dev,1X 0000007802317 18.90SR,Other,"Chỉ có mã vạch sản phẩm '0000007802317' tại siêu thị AEON, không rõ tên hàng",Nguyen
+ITEM_154,X51007262315,dev,1 NASI MCD AGSPI &TELUR SET 14.95,11,Món ăn (Nasi McD) tại quán ăn nhanh -> 11,Thu
+ITEM_155,X51005711401,dev,TAKE AWAY 2 X 0.20 0.40 SR,11,Phí đóng gói mang về -> 11,Han
+ITEM_156,X51005705784,dev,TOT QTY: 13 48.00,Other,Dòng tổng số lượng 'TOT QTY: 13 48.00' bị lọt vào danh sách item,Nguyen
+ITEM_157,X51005663278,dev,599937000 IKEA DRINK 1.00 SR,11,Nước uống tại quầy ẩm thực IKEA -> 11,Thu
+ITEM_158,X51006912974,dev,SR I00100000035- 1 MEAT + 3 VEGE $7.10 1 $7.10,11,Món ăn tại nhà hàng/quán ăn -> 11,Han
+ITEM_159,X51009008095,dev,TAPE @ 2.50 12 30.00 SR,09,Băng keo văn phòng phẩm (TAPE) tại BOON SENG PAPER SDN BHD,Nguyen
+ITEM_160,X51006556738,dev,O.C. WHITE 2.13 5 1 0 4 8.52,01,Cà phê trắng -> 01,Thu
+ITEM_161,X51006555819,test,O.C. WHITE 2.13 15 4 0 11 23.43,01,Bánh mì -> 01,Han
+ITEM_162,X51005444040,test,EVIAN MINERAL WATER 6X1.25L,01,Nước khoáng Evian 6x1.25L (đồ uống không cồn),Nguyen
+ITEM_163,X51007103597,test,33101 1 NORMAL KEY LONG 2 5.00 0.00 10.00,05,Đánh chìa khóa (Key) / Vật dụng gia đình -> 05,Thu
+ITEM_164,X51006557195,test,WHOLEMEAL 2.78 2 1 0 1 2.78,01,Bánh mì -> 01,Han
+ITEM_165,X51006389865,test,4 X 0.30 1.20 ZRL,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán ăn RESTORAN WAN SHENG; nhãn cũ 11)",Nguyen
+ITEM_166,X51006913059,test,SR I00100000169- VEGGIES $1.30 1 $1.30,11,Rau thêm (Veggies) tại quán ăn -> 11,Thu
+ITEM_167,X51006389893,test,CHANGES RM 50.00,Other,"Dòng tổng phụ hoặc tiền thối, không phải hàng hóa",Han
+ITEM_168,X51005719917,test,"1 9""HT (BQ) 2 2P2C-R-2 30.30",11,"Pizza đế kéo tay 9 inch (9""HT BBQ) tại chuỗi DOMMAL FOOD SERVICES (Domino's)",Nguyen
+ITEM_169,X51005442361,test,1 AUST RIB-EYE STEAK SR 74.90,11,Món bít tết (Rib-eye steak) tại nhà hàng -> 11,Thu
+ITEM_170,X51006555819,test,O.C JUMBO 2.97 5 7 0 -2 -5.94,01,Bánh mì -> 01,Han
+ITEM_171,X51006619783,test,1 CHOCOLATE MINT PIE 12.50 SR,11,Bánh Chocolate Mint Pie phục vụ tại nhà hàng/quán cafe FOUR QUARTERS,Nguyen
+ITEM_172,X51007231372,test,1 205 MEE MAMAK *G. COLESLAW 9.80 SR,11,Món mì (Mee Mamak) tại quán -> 11,Thu
+ITEM_173,X51007846321,test,LEMON TEA 1@5.80 5.80,11,Cà phê/trà pha tại quán -> 11,Han
+ITEM_174,X51007846451,test,RECEIVED 36.00,Other,Dòng tiền khách đưa 'RECEIVED 36.00' bị lọt vào danh sách item,Nguyen
+ITEM_175,X51006713996,test,2928MIX 13.00 ST,Other,Không rõ sản phẩm,Thu
+ITEM_176,X51005442338,test,1 FISH BALL / CAKE 1.20 SR,11,Món ăn tại nhà hàng/quán ăn -> 11,Han
+ITEM_177,X51005568827,test,1 205 SUONG NON RAM CHUA 9.90 SR,11,Món Sườn non ram chua (SUONG NON RAM CHUA) tại nhà hàng BANH MI CAFE,Nguyen
+ITEM_178,X51005719882,test,483 CARLSBERG CAN 4*6*320ML RM106.50 S,02,Bia Carlsberg -> 02,Thu
+ITEM_179,X51006619694,test,0092000 GDN WATER 500ML 4.40 S,01,Nước suối/nước ép mua về -> 01,Han
+ITEM_180,X51006414638,test,1 SEAFOOD 23.40 ZRL,01,Hải sản (SEAFOOD) mua tại cửa hàng thực phẩm/siêu thị mini PASAR MINI JIN SENG,Nguyen
+ITEM_181,X51005806716,test,"CBE-S217 CBE 7"" SCISSORS (2.0MM 1 A27269 6.20 SR 6.20",09,Kéo (Scissors) -> 09,Thu
+ITEM_182,X51006679222,test,1 CAPPUCINO 13.00 SR,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_183,X51006389865,test,4 X 15.40 61.60 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán ăn RESTORAN WAN SHENG; nhãn cũ 11)",Nguyen
+ITEM_184,X51008145450,test,2 BEH TEH SAW 8PCS @8.00 16.00 SR,01,Bánh nướng (Beh Teh Saw) -> 01,Thu
+ITEM_185,X51005442361,test,1 FRUITY GARDEN SALAD SR 21.90,01,Trái cây/rau củ mua về -> 01,Han
+ITEM_186,X51007339117,test,5 X 4.5000 22.50 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: SANYU STATIONERY SHOP; nhãn cũ 09)",Nguyen
+ITEM_187,X51007846321,test,MOJITO 1@0.00 0.00,11,Đồ uống (Mojito) tại quán -> 11,Thu
+ITEM_188,X51006414713,test,CHIKUWA TEMPURA FG-H00030 1 3.80 3.80 SR,11,Món ăn/thức uống dùng tại quán -> 11,Han
+ITEM_189,X51005447861,test,PU EXPANDING FILE-TS 20.90 T,09,Bìa hồ sơ nhiều ngăn (PU EXPANDING FILE) tại nhà sách POPULAR BOOK CO.,Nguyen
+ITEM_190,X51006334766,test,1 STEAMED GINGER CHICKEN 15.00 SR,11,Món ăn gà hấp tại nhà hàng -> 11,Thu
+ITEM_191,X51006414636,test,3 SIO @ 90.00 270.00 SR,11,Món ăn/thức uống dùng tại quán -> 11,Han
+ITEM_192,X51006619496,test,507 COKE 1.5L RM5.98 S,01,Nước ngọt Coca-Cola 1.5L (đồ uống không cồn),Nguyen
+ITEM_193,X51005717526,test,1 AYAMGORENG(TA) 9.90,11,Gà rán (Ayam Goreng) Takeaway -> 11,Thu
+ITEM_194,X51005711452,test,1 MCCHICKEN 5.00,11,Thức ăn nhanh tại quán -> 11,Han
+ITEM_195,X51007846451,test,UMS 13A PLUG(SINGLE) @4.00,05,Ổ cắm điện đơn UMS 13A PLUG (thiết bị điện gia dụng) tại cửa hàng kim khí PASIR EMAS,Nguyen
+ITEM_196,X51006857660,test,CUSTOMER SAVING FROM RRP 27.30,Other,"Dòng giảm giá/tiết kiệm, không phải hàng hóa",Thu
+ITEM_197,X51006913055,test,2 HOTDOG BUN 5.60 T,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_198,X51006466778,test,WALNUT RAISIN RM8.60 S,01,Bánh mì óc chó nho khô (WALNUT RAISIN) tại tiệm bánh THE ROTI MAN BAKERY,Nguyen
+ITEM_199,X51006556839,test,O.C JUMBO 2.97 2 0 0 2 5.94,Other,Không rõ sản phẩm,Thu
+ITEM_200,X51006334766,test,3 WATER / TEA @0.50 1.50 SR,11,Cà phê/trà pha tại quán -> 11,Han
+ITEM_201,X51007339135,test,3 X 2.9000 8.70 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: SANYU STATIONERY SHOP; nhãn cũ 09)",Nguyen
+ITEM_202,X51005444045,test,103 SUNQUICK OREN 840ML RM11.40 S,01,Nước ép cô đặc (Sunquick) -> 01,Thu
+ITEM_203,X51006334766,test,1 TALAPIA - JIU PAI STEAM (S) 25.00 SR,11,Món ăn tại nhà hàng/quán ăn -> 11,Han
+ITEM_204,X51005568827,test,1 605 TRA DA 1.50 SR,11,Đồ uống Trà đá (TRA DA) tại nhà hàng BANH MI CAFE,Nguyen
+ITEM_205,X51006557507,test,O.C JUMBO 2.97 4 0 0 4 11.88,Other,Không rõ sản phẩm,Thu
+ITEM_206,X51006913055,test,2 SPICY CHICKEN FLOSS 5.80 T,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_207,X51006619496,test,5725 CAP TAKRAW BERAS SUPER RM24.95 Z,01,Gạo trắng Cap Takraw (BERAS SUPER - lương thực) tại 99 SPEED MART,Nguyen
+ITEM_208,X51008145450,test,2 DB TAU SAR PNEAH (S) 12PCS @7.60 15.20 SR,01,Bánh đậu xanh (Tau Sar Pneah) -> 01,Thu
+ITEM_209,X51008114266,test,5596 HYGIENIC 7.5 INCH COLO RM6.06 S,05,Vật dụng gia đình -> 05,Han
+ITEM_210,X51006557202,test,O.C. WHITE 2.13 9 2 0 7 14.91,01,Bánh mì trắng O.C. White của hãng bánh GARDENIA BAKERIES,Nguyen
+ITEM_211,X51006619842,test,9555112913331 STORAGE BOX(SM 10.90 S,05,Hộp đựng đồ (Storage Box) -> 05,Thu
+ITEM_212,X51006556809,test,WHOLEMEAL 2.78 2 0 0 2 5.56,01,Bánh mì -> 01,Han
+ITEM_213,X51008099048,test,2 X 0.20 0.40 ZRL,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán ăn RESTORAN WAN SHENG; nhãn cũ 11)",Nguyen
+ITEM_214,X51006414713,test,FG-Y00133 KARAAGE 1 16.80 16.80 SR,11,Món gà Karaage tại quán -> 11,Thu
+ITEM_215,X51007846393,test,T-SAHA BREAD *# 1 RM4.60 ST,01,Bánh mì -> 01,Han
+ITEM_216,X51005663280,test,1 TOSTADA CHIPS 16.95 S,11,Món khai vị Tostada Chips phục vụ tại nhà hàng/khu giải trí T.A.S LEISURE,Nguyen
+ITEM_217,X51007846410,test,A1 LO BAK RICE - SET 1 12.00 12.00 SR,11,Cơm phần (Lo Bak Rice set) tại nhà hàng -> 11,Thu
+ITEM_218,X51006556827,test,O.C JUMBO 2.97 2 2 0 0 0.00,01,Bánh mì -> 01,Han
+ITEM_219,X51006619783,test,1 THE MASHACRE + SODA 20.90 SR,11,Combo đồ ăn kèm nước ngọt (THE MASHACRE + SODA) tại nhà hàng FOUR QUARTERS,Nguyen
+ITEM_220,X51005717526,test,1 6NUGGETS 1 L FRIES 7.50,11,Thức ăn nhanh (Nuggets & Fries) -> 11,Thu
+ITEM_221,X51005719874,test,ORIGINAL SLICE 2 RM26.00,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_222,X51006619496,test,@2 X RM 2.45,Other,Dòng chi tiết số lượng/đơn giá '@2 X RM 2.45' bị tách rời khỏi tên sản phẩm,Nguyen
+ITEM_223,X51005442361,test,2 HH ASAHI 1+1/2 SR 77.80,02,Bia Asahi -> 02,Thu
+ITEM_224,X51005442361,test,1 NAUGHTY SPARE RIB - FULL SR 106.90,11,Món ăn tại nhà hàng/quán ăn -> 11,Han
+ITEM_225,X51008099081,test,2 X 0.20 0.40 ZRL,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán ăn RESTORAN WAN SHENG; nhãn cũ 11)",Nguyen
+ITEM_226,X51007103691,test,TOPVALU BESTPRI @6.20,Other,"Thương hiệu Topvalu, không rõ tên sản phẩm cụ thể",Thu
+ITEM_227,X51006557188,test,O.C. WHITE 2.13 4 1 0 3 6.39,01,Bánh mì -> 01,Han
+ITEM_228,X51005719888,test,AA00007 PLASTIC PLATE 1.00 SR,05,Đĩa nhựa (PLASTIC PLATE - đồ dùng gia đình) tại POTTERS GARDEN,Nguyen
+ITEM_229,X51006414713,test,FG-Y00229 MISO SOUP 1 18.80 18.80 SR,11,Súp Miso tại quán -> 11,Thu
+ITEM_230,X51005442361,test,1 APPLE - 350ML SR 13.90,01,Trái cây/rau củ mua về -> 01,Han
+ITEM_231,X51007339105,test,1 X 3.3000 3.30 SR,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: SANYU STATIONERY SHOP; nhãn cũ 09)",Nguyen
+ITEM_232,X51006556839,test,WHOLEMEAL 2.78 0 1 0 -1 -2.78,01,Bánh mì -> 01,Thu
+ITEM_233,X51008142038,test,5581 SPRITZER MINERAL WATER RM23.50 S,01,Nước suối/nước ép mua về -> 01,Han
+ITEM_234,X51005663280,test,1 CHP_BWL CK 29.95 S,11,Món gà Chipotle Bowl (CHP_BWL CK) phục vụ tại nhà hàng T.A.S LEISURE,Nguyen
+ITEM_235,X51005711442,test,CHAM (B) 2 X 2.20 4.40 SR,11,Thức uống (Cham) tại tiệm/quán -> 11,Thu
+ITEM_236,X51007231372,test,1 602 GREEN APPLE JUICE (S) 6.80 SR,01,Nước suối/nước ép mua về -> 01,Han
+ITEM_237,X51008099087,test,1 X 2.80 2.80 ZRL,Other,"Không có tên sản phẩm, chỉ có số lượng/đơn giá -> Other (cửa hàng: quán ăn RESTORAN WAN SHENG; nhãn cũ 11)",Nguyen
+ITEM_238,X51006556812,test,O.C JUMBO 2.97 4 3 0 1 2.97,Other,Không rõ sản phẩm,Thu
+ITEM_239,X51008145450,test,4 TAU SAR PNEAH (S) 16PCS @9.00 36.00 SR,01,Thực phẩm mua về (Food) -> 01,Han
+ITEM_240,X51005719888,test,AA00016 PLANT 7.00 SR,09,Cây cảnh trang trí (PLANT - đồ làm vườn/cây cảnh) tại POTTERS GARDEN,Nguyen
