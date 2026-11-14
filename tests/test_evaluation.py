@@ -1,5 +1,11 @@
 import pytest
-from item_parser.evaluation import evaluate_fields, evaluate_items, field_accuracies
+from item_parser.evaluation import (
+    evaluate_fields,
+    evaluate_items,
+    field_accuracies,
+    tamper_detection,
+    validation_pass_counts,
+)
 
 def _it(name, quantity, line_total):
     return {"name": name, "quantity": quantity,
@@ -102,3 +108,34 @@ def test_field_accuracies_empty_does_not_divide_by_zero():
     counts = {"truth": 0, "name_matched": 0,
               "quantity_correct": 0, "price_correct": 0}
     assert field_accuracies(counts) == {"name": 0.0, "quantity": 0.0, "price": 0.0}
+
+def test_tamper_is_detected_for_every_item():
+    items = [_it("A", 1, 1000), _it("B", 1, 500)]
+    result = tamper_detection(items, 0, 0, 0, [1500])
+    assert result == {"tested": 2, "detected": 2}
+
+def test_tamper_skips_receipt_that_does_not_pass():
+    items = [_it("A", 1, 1000)]
+    result = tamper_detection(items, 0, 0, 0, [9999])
+    assert result == {"tested": 0, "detected": 0}
+
+def test_tamper_within_tolerance_is_not_detected():
+    items = [_it("A", 1, 1000)]
+    result = tamper_detection(items, 0, 0, 5, [1000], delta=3)
+    assert result == {"tested": 1, "detected": 0}
+
+def test_tamper_with_tax_and_discount():
+    items = [_it("A", 1, 1000)]
+    result = tamper_detection(items, 60, 100, 0, [960])
+    assert result == {"tested": 1, "detected": 1}
+
+def test_tamper_with_no_items():
+    assert tamper_detection([], 0, 0, 0, [1000]) == {"tested": 0, "detected": 0}
+
+def test_validation_pass_counts():
+    good = {"validation": {"status": "OK"}}
+    bad = {"validation": {"status": "NEEDS_REVIEW"}}
+    assert validation_pass_counts([good, good, bad]) == {"receipts": 3, "passed": 2}
+
+def test_validation_pass_counts_empty():
+    assert validation_pass_counts([]) == {"receipts": 0, "passed": 0}

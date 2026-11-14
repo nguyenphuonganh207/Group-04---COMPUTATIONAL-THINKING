@@ -1,6 +1,6 @@
 """Item-level evaluation (W2-06): precision, recall and F1 of parsed items."""
 from collections import Counter
-from .checker import line_amount
+from .checker import check_totals, line_amount
 
 def normalize_name(name) -> str:
     """Upper-case the name and collapse repeated spaces."""
@@ -104,3 +104,39 @@ def field_accuracies(counts: dict) -> dict:
         "quantity": _ratio(counts["quantity_correct"], counts["name_matched"]),
         "price": _ratio(counts["price_correct"], counts["name_matched"]),
     }
+
+def validation_pass_counts(results: list) -> dict:
+    """Count how many known-correct receipts pass the arithmetic check.
+
+    results: run() outputs of receipts whose items are known to be correct.
+    A receipt that does not pass is a false alarm.
+    """
+    passed = sum(1 for r in results if r["validation"]["status"] == "OK")
+    return {"receipts": len(results), "passed": passed}
+
+def tamper_detection(
+    items: list,
+    tax: int,
+    discount: int,
+    rounding: int,
+    total_candidates: list,
+    delta: int = 100,
+) -> dict:
+    """Raise the price of each item by delta and count how often it is flagged.
+
+    Only receipts that pass the check unchanged are used. A change smaller than
+    or equal to the tolerance cannot be detected, so delta should be larger than
+    the printed rounding. Returns counts so they can be summed across receipts.
+    """
+    baseline = check_totals(items, tax, discount, rounding, total_candidates)
+    if baseline["status"] != "OK":
+        return {"tested": 0, "detected": 0}
+
+    detected = 0
+    for index in range(len(items)):
+        changed = [dict(item) for item in items]
+        changed[index]["line_total"] = line_amount(items[index]) + delta
+        result = check_totals(changed, tax, discount, rounding, total_candidates)
+        if result["status"] != "OK":
+            detected += 1
+    return {"tested": len(items), "detected": detected}
