@@ -90,3 +90,14 @@ def check_receipt(lines: List[Dict[str, Any]], min_score: int = 5, right_margin_
     if not has_item:
         reasons.append("No valid item line detected (minimum 1 required)")
     return {"is_receipt": False, "score": score, "reasons": reasons}
+
+# Tên mà tests/test_guardrail.py đang dùng
+NON_ITEM_LINE_RE = NON_ITEM_RE
+
+
+def _has_total_amount(text: str) -> bool:
+    return bool(TOTAL_AMOUNT_RE.search(SUBTOTAL_RE.sub(" ", text)))
+
+
+def _is_item_like_line(text: str) -> bool:
+    return bool(PRICE_END_RE.search(text)) and _is_item_text(text)
