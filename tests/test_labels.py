@@ -62,3 +62,9 @@ def test_other_ratio_reported():
     ratio = sum(r["coicop_label"] == "Other" for r in rows) / len(rows)
     if ratio >= 0.15:
         warnings.warn(f"Other = {ratio:.1%} (mục tiêu < 15% cho toàn bộ 240 item) - chờ nhóm chốt")
+
+
+def test_no_coicop_1999_codes():
+    """COICOP 2018: ma 12 la bao hiem/tai chinh; cham soc ca nhan dung 13."""
+    for r in _rows():
+        assert r["coicop_label"] != "12", (r["item_id"], "dung 13 cho cham soc ca nhan")

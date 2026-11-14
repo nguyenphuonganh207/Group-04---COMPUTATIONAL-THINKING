@@ -1,7 +1,7 @@
 """Unit tests & negative sample evaluation for Receipt Guardrail (W1-11 & W1-12)."""
 import csv
 from pathlib import Path
-from smart_receipt.guardrail import check_receipt
+from guardrail import check_receipt
 
 NEG_DIR = Path(__file__).resolve().parent.parent / "data" / "negative_samples"
 
@@ -125,7 +125,7 @@ def test_all_negative_samples_rejected():
 
 def test_regex_sources_have_no_control_chars():
     """Guards against '\\b' being saved as a backspace char (regexes then never match)."""
-    from smart_receipt.guardrail import checker
+    from guardrail import checker
     for name in ("SUBTOTAL_RE", "TOTAL_AMOUNT_RE", "DATE_RE", "TAX_KW_RE", "PRICE_END_RE", "NON_ITEM_LINE_RE"):
         pat = getattr(checker, name).pattern
         assert not any(ord(c) < 32 for c in pat), f"{name} contains a control character"
@@ -140,27 +140,27 @@ def test_subtotal_alone_is_not_total():
 
 
 def test_gst_glued_to_percent_is_tax_not_item():
-    from smart_receipt.guardrail import checker
+    from guardrail import checker
     assert checker.TAX_KW_RE.search("GST6% 2.26")
     assert not checker._is_item_like_line("GST6% 2.26")
 
 
 def test_total_and_tax_lines_are_not_items():
-    from smart_receipt.guardrail import checker
+    from guardrail import checker
     for t in ("TOTAL 39.86", "GRAND TOTAL RM 39.86", "CASH 50.00", "CHANGE 10.14", "ROUNDING 0.02"):
         assert not checker._is_item_like_line(t), t
     assert checker._is_item_like_line("VITAMIN C 10.00")
 
 
 def test_date_formats():
-    from smart_receipt.guardrail import checker
+    from guardrail import checker
     for t in ("DATE: 03/04/18", "2018-03-12", "12 MAR 2018", "12-03-2018"):
         assert checker.DATE_RE.search(t), t
     assert not checker.DATE_RE.search("GST REG NO: 001928374650")
 
 
 def test_total_variants_with_amount():
-    from smart_receipt.guardrail import checker
+    from guardrail import checker
     for t in ("TOTAL 39.86", "Total: RM39.86", "TOTAL (RM) 39.86", "GRAND TOTAL 1,039.86"):
         assert checker._has_total_amount(t), t
     for t in ("TOTAL QTY 3", "TOTAL ITEMS 12 5.00", "TOTAL PACKAGES 3"):

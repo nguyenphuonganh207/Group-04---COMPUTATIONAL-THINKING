@@ -15,5 +15,5 @@
 | Pizza 9" (Hân ITEM_089 "9\"NYC (CP)" / Nguyên ITEM_168) | - | 01 | 11 | Hân sửa về 11 |
 
 ## Cần Thư chốt
-- ITEM_060 (xà phòng Dove) đang là "12" (cách đánh số COICOP 1999); COICOP 2018 là "13". Thư và Hân chưa có dòng nào thuộc nhóm này.
+- ITEM_060 (xà phòng Dove): đã đổi từ "12" (COICOP 1999) sang "13" (COICOP 2018, chăm sóc cá nhân). Nhóm thống nhất chỉ dùng COICOP 2018.
 - Tỷ lệ Other: sau khi đồng bộ, Nguyên 42,5%; toàn bộ 240 item khoảng 23%, vượt mục tiêu <15%. Có thể thay các dòng không tên bằng item có tên lấy từ sheet Backup_80_Items (cần Hân giữ đúng tỷ lệ dev/test).

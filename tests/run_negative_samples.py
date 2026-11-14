@@ -6,7 +6,7 @@ Writes data/negative_samples/guardrail_results.csv and prints a Markdown table.
 import csv
 from pathlib import Path
 
-from smart_receipt.guardrail import check_receipt
+from guardrail import check_receipt
 from tests.test_guardrail import NEG_DIR, _load_raw_ocr_as_lines
 
 
