@@ -56,3 +56,8 @@ def test_pipeline_import_paths():
 
     assert callable(parse_items)
     assert callable(src.arithmetic.check_arithmetic)
+
+def test_prices_include_tax():
+    result = check_arithmetic([_item(1000)], _totals(tax=60, total_candidates=[1000]))
+    assert result["status"] == "OK"
+    assert result["calculated_total"] == 1000

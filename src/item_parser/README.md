@@ -50,14 +50,18 @@ categorization module, not here.
 
 ## Arithmetic check
 
-```
-calculated_total = sum(item amounts) + tax - discount
-```
+Two formulas are tried for each total candidate, in this order:
+
+1. `calculated_total = sum(item amounts) + tax - discount`
+2. `calculated_total = sum(item amounts) - discount`, used when the item prices
+   already include the tax (common with GST-inclusive prices). A warning
+   `Prices appear to include tax (tax was not added)` is added.
 
 - Each total candidate is tried in order. The first one within tolerance becomes
-  `extracted_total` and the status is `OK`.
+  `extracted_total` and the status is `OK`. `calculated_total` is the value of the
+  formula that matched.
 - If none matches (or there are no items or no candidates), the status is
-  `NEEDS_REVIEW`.
+  `NEEDS_REVIEW` and `calculated_total` is the value of formula 1.
 - **Tolerance** = `max(abs(rounding), BASE_TOLERANCE)`. `BASE_TOLERANCE` is a
   named parameter in `checker.py` (currently `0`). It will be tuned on the dev
   set in week 2.
@@ -69,8 +73,8 @@ message is added to `validation.warnings`.
 
 ## Known limitations
 
-- If prices already include GST, adding `tax` can overstate the total and cause
-  a false `NEEDS_REVIEW`. To be checked on real SROIE receipts.
+- Accepting two formulas makes the check a little less strict: a mistake that
+  happens to be exactly the tax amount would not be detected.
 - If the same tax amount is printed twice (for example in a tax summary), it is
   counted twice.
 - Lines with two prices (unit price and line total) are not handled yet.

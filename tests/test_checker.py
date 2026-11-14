@@ -52,3 +52,30 @@ def test_tax_and_discount():
 def test_line_total_preferred_over_unit_price():
     # The pipeline derives unit_price = round(1000 / 3) = 333; 3 * 333 would be 999.
     assert line_amount(_item(line_total=1000, unit_price=333, quantity=3)) == 1000
+
+def test_prices_include_tax_is_ok():
+    # The items already include 0.60 GST, so the printed total is the plain sum.
+    result = check_totals([_item(line_total=1000)], 60, 0, 0, [1000])
+    assert result["status"] == "OK"
+    assert result["calculated_total"] == 1000
+    assert "Prices appear to include tax (tax was not added)" in result["warnings"]
+
+def test_prices_include_tax_with_discount():
+    result = check_totals([_item(line_total=1000)], 60, 100, 0, [900])
+    assert result["status"] == "OK"
+    assert result["calculated_total"] == 900
+
+def test_tax_added_is_preferred_when_it_matches():
+    result = check_totals([_item(line_total=1000)], 60, 0, 0, [1060])
+    assert result["status"] == "OK"
+    assert result["calculated_total"] == 1060
+    assert not any("include tax" in w for w in result["warnings"])
+
+def test_tax_included_uses_rounding_tolerance():
+    result = check_totals([_item(line_total=2030)], 120, 0, 2, [2032])
+    assert result["status"] == "OK"
+
+def test_mismatch_reports_the_tax_added_value():
+    result = check_totals([_item(line_total=1000)], 60, 0, 0, [5000])
+    assert result["status"] == "NEEDS_REVIEW"
+    assert result["calculated_total"] == 1060

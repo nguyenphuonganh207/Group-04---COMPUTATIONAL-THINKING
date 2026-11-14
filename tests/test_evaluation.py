@@ -139,3 +139,7 @@ def test_validation_pass_counts():
 
 def test_validation_pass_counts_empty():
     assert validation_pass_counts([]) == {"receipts": 0, "passed": 0}
+
+def test_tamper_still_detected_when_prices_include_tax():
+    items = [_it("A", 1, 1000), _it("B", 1, 500)]
+    assert tamper_detection(items, 90, 0, 0, [1500]) == {"tested": 2, "detected": 2}

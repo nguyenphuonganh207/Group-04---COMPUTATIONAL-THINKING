@@ -1,6 +1,7 @@
 # Extra tolerance (smallest currency unit) on top of the printed rounding.
 # Tuned on the dev set in week 2.
 BASE_TOLERANCE = 0
+TAX_INCLUDED_WARNING = "Prices appear to include tax (tax was not added)"
 
 def line_amount(item: dict) -> int:
     """Amount of one item in the smallest unit.
@@ -28,12 +29,20 @@ def check_totals(
 ) -> dict:
     """Compare the sum of the items with the total printed on the receipt.
 
-    CalculatedTotal = sum(line amounts) + tax - discount.
-    Each total candidate is tried in order; the first one within tolerance wins.
+    Two formulas are tried for each total candidate, in this order:
+      1. tax added:      sum(line amounts) + tax - discount
+      2. tax included:   sum(line amounts) - discount
+         (the item prices already include the tax, so adding it again would
+         count it twice; common on receipts with GST-inclusive prices)
+    Candidates are tried in order; the first one within tolerance wins.
     Tolerance comes from the printed rounding amount (plus base_tolerance).
+    calculated_total is the value of the formula that matched; when nothing
+    matches it is the value of formula 1.
     """
     warnings = []
-    calculated = sum(line_amount(i) for i in items) + tax - discount
+    subtotal = sum(line_amount(i) for i in items)
+    tax_added = subtotal + tax - discount
+    tax_included = subtotal - discount
     tolerance = max(abs(rounding), base_tolerance)
 
     if not items:
@@ -42,10 +51,17 @@ def check_totals(
         warnings.append("No total candidate was found")
 
     for index, candidate in enumerate(total_candidates):
-        difference = abs(calculated - candidate)
-        if difference <= tolerance and items:
+        for calculated, prices_include_tax in (
+            (tax_added, False),
+            (tax_included, True),
+        ):
+            difference = abs(calculated - candidate)
+            if difference > tolerance or not items:
+                continue
             if index > 0:
                 warnings.append(f"Total candidate #{index + 1} matched the items")
+            if prices_include_tax:
+                warnings.append(TAX_INCLUDED_WARNING)
             if difference > 0:
                 warnings.append(f"Rounding tolerance applied ({difference})")
             return {
@@ -57,7 +73,7 @@ def check_totals(
 
     return {
         "extracted_total": total_candidates[0] if total_candidates else None,
-        "calculated_total": calculated,
+        "calculated_total": tax_added,
         "status": "NEEDS_REVIEW",
         "warnings": warnings,
     }
