@@ -2,13 +2,16 @@ import re
 
 from .money import to_cents
 
-# Price at the end of a line, optionally followed by a 1-2 letter tax code (e.g. "2.60 S").
-PRICE_AT_END = re.compile(r"(-?\d+\.\d{2})\s*[A-Za-z]{0,2}\s*$")
+# Price at the end of a line. It may follow the "RM" currency marker and may be
+# followed by a tax or service code of up to 3 letters (e.g. "2.60 S", "150.00 SVC").
+PRICE_AT_END = re.compile(r"(?:\bRM\s*)?(-?\d+\.\d{2})\s*[A-Za-z]{0,3}\s*$")
 # Optional quantity at the start of a line (e.g. "2 x ").
 QTY_AT_START = re.compile(r"^\s*(\d+)\s*[xX]\s+")
-# Lines about tax, discount, rounding, cash or change are not items.
+# Lines about tax, discount, rounding, cash, change or totals are not items.
 SKIP_LINE = re.compile(
-    r"\b(GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE)\b", re.IGNORECASE
+    r"\b(?:GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE"
+    r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL))\b",
+    re.IGNORECASE,
 )
 
 def parse_item(text: str):

@@ -32,3 +32,23 @@ def test_price_without_name():
 
 def test_cashew_is_not_cash_line():
     assert parse_item("CASHEW NUTS 5.00")["line_total"] == 500
+
+def test_service_charge_code_suffix():
+    it = parse_item("1 HH GUINESS 12 GLASSES 150.00 SVC")
+    assert it["line_total"] == 15000
+
+def test_rm_prefix_is_not_part_of_name():
+    it = parse_item("CARLSBERG CAN 320ML RM5.60 S")
+    assert it["name"] == "CARLSBERG CAN 320ML"
+    assert it["line_total"] == 560
+
+def test_rm_inside_a_word_is_kept():
+    assert parse_item("FIRM TOFU 5.60")["name"] == "FIRM TOFU"
+
+@pytest.mark.parametrize(
+    "line",
+    ["SUBTTL 155.70", "SUB TOTAL 32.60", "SUB-TOTAL 32.60",
+     "TOTAL 32.60", "GRAND TOTAL 32.60", "TTL 10.00"],
+)
+def test_total_lines_are_not_items(line):
+    assert parse_item(line) is None
