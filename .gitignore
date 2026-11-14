@@ -1,3 +1,7 @@
 
 raw/
 *.zip
+
+__pycache__/
+*.py[cod]
+_mock/
