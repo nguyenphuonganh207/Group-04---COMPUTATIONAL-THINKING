@@ -38,3 +38,9 @@ def test_single_price_line_keeps_unit_price_empty():
 
 def test_zero_quantity_is_never_used():
     assert parse_item("FREE ITEM 0 5.00 0.00")["quantity"] == 1
+
+def test_line_with_only_codes_and_numbers_is_still_an_item():
+    # The real name is on the previous line, but the amount must not be lost.
+    it = parse_item("8970669 1 X 19.00 19.00")
+    assert it is not None
+    assert it["line_total"] == 1900

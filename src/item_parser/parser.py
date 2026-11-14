@@ -103,15 +103,16 @@ def parse_item(text: str):
         rest = rest[q.end():]
 
     unit_price = None
+    name = rest.strip()
     split = _split_qty_unit(rest.split(), line_total, explicit_qty)
     if split:
-        qty, unit_price, tokens = split
-        quantity = _plain_number(qty)
+        qty, split_unit, tokens = split
         while tokens and TRAILING_JUNK.match(tokens[-1]):
             tokens.pop()
-        name = " ".join(tokens)
-    else:
-        name = rest.strip()
+        if tokens:  # use the split only when a real name is left
+            quantity = _plain_number(qty)
+            unit_price = split_unit
+            name = " ".join(tokens)
 
     if not name:
         return None
