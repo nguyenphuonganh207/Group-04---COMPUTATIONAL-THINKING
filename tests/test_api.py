@@ -58,3 +58,9 @@ def test_output_matches_schema_keys():
         "extracted_total", "total_candidates", "calculated_total",
     }
     assert set(result["validation"]) == {"status", "warnings"}
+
+def test_package_exports_pipeline_names():
+    import item_parser
+
+    assert callable(item_parser.parse_items)
+    assert callable(item_parser.run)

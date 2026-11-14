@@ -1,6 +1,6 @@
 from .adjustments import parse_adjustments
 from .checker import check_totals
-from .parser import parse_body
+from .parser import parse_items
 
 
 def run(lines: list, total_candidates: list = None) -> dict:
@@ -28,7 +28,7 @@ def run(lines: list, total_candidates: list = None) -> dict:
     if len(candidates) != len(raw_candidates):
         warnings.append("Some total candidates skipped: not integers")
 
-    items = parse_body(clean_lines)
+    items = parse_items(clean_lines)
     adjustments = parse_adjustments(clean_lines)
     check = check_totals(
         items,

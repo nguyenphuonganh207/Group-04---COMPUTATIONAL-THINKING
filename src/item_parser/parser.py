@@ -69,7 +69,7 @@ def _text_with_price_last(line: dict):
     return " ".join([b.get("text", "") for b in left_boxes] + [price_box["text"]])
 
 
-def parse_body(lines: list):
+def parse_items(lines: list):
     """Parse all BODY lines into a list of item dicts.
 
     Each line is a dict: {"line_index", "region", "text", "boxes"}.

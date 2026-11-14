@@ -1,4 +1,4 @@
-from item_parser.parser import parse_body
+from item_parser.parser import parse_items
 
 
 def test_only_body_lines_are_parsed():
@@ -7,7 +7,7 @@ def test_only_body_lines_are_parsed():
         {"line_index": 1, "region": "BODY", "text": "COLA 2.60"},
         {"line_index": 2, "region": "FOOTER", "text": "TOTAL 2.60"},
     ]
-    items = parse_body(lines)
+    items = parse_items(lines)
     assert [i["name"] for i in items] == ["COLA"]
 
 
@@ -17,7 +17,7 @@ def test_tax_and_cash_lines_are_not_items():
         {"region": "BODY", "text": "GST 6% 0.16"},
         {"region": "BODY", "text": "CASH 5.00"},
     ]
-    assert len(parse_body(lines)) == 1
+    assert len(parse_items(lines)) == 1
 
 
 def test_price_found_from_separate_box():
@@ -33,12 +33,12 @@ def test_price_found_from_separate_box():
             ],
         }
     ]
-    items = parse_body(lines)
+    items = parse_items(lines)
     assert len(items) == 1
     assert items[0]["name"] == "COLA" and items[0]["line_total"] == 260
 
 
 def test_missing_boxes_key_does_not_crash():
     lines = [{"region": "BODY", "text": "2 x MILK 6.50"}]
-    items = parse_body(lines)
+    items = parse_items(lines)
     assert items[0]["quantity"] == 2 and items[0]["line_total"] == 650
