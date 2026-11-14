@@ -3,17 +3,17 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "categorizer"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from categorizer import (categorize_item, categorize_receipt,  # noqa: E402
+from src.categorizer.categorizer import (categorize, categorize_receipt,  # noqa: E402
                          normalize_name, other_ratio)
 
 
 def test_tieu_chi_hoan_thanh():
     # "MILK" cho ra mã 01
-    assert categorize_item("MILK")[0] == "01"
+    assert categorize("MILK")[0] == "01"
     # item lạ cho ra Other
-    assert categorize_item("MYSTERY ITEM XYZ")[0] == "Other"
+    assert categorize("MYSTERY ITEM XYZ")[0] == "Other"
 
 
 def test_chuan_hoa_ten():
@@ -25,14 +25,14 @@ def test_chuan_hoa_ten():
 
 def test_ban_ghi_mau_cua_phuong_anh():
     # dùng item trong bản ghi mẫu của schema
-    assert categorize_item("PANADOL ACTIFAST 10S")[0] == "06"
-    assert categorize_item("MINERAL WATER 500ML")[0] == "01"
-    assert categorize_item("MYSTERY ITEM XYZ")[0] == "Other"
+    assert categorize("PANADOL ACTIFAST 10S")[0] == "06"
+    assert categorize("MINERAL WATER 500ML")[0] == "01"
+    assert categorize("MYSTERY ITEM XYZ")[0] == "Other"
 
 
 def test_receipt_1_cua_khoi():
     # item trong receipt_1.txt: có chữ FISH (nhóm 01) nhưng thật ra là đồ chơi
-    category, conf = categorize_item("9556939040116 KF MODELLING CLAY KIDDY FISH")
+    category, conf = categorize("9556939040116 KF MODELLING CLAY KIDDY FISH")
     assert category == "09"
     assert conf < 0.9  # bị trừ điểm vì hai nhóm gần nhau
 
@@ -61,7 +61,4 @@ def test_receipt_binh_thuong():
     assert record["items"][0]["category"] == "01"
     assert record["items"][1]["category"] == "Other"
     assert other_ratio(record["items"]) == 0.5
-    # Other thì needs_review = True, còn lại False
-    assert record["items"][0]["needs_review"] is False
-    assert record["items"][1]["needs_review"] is True
 

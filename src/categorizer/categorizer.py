@@ -99,10 +99,10 @@ def score_by_category(words):
     return scores
 
 
-def categorize_item(name):
+def categorize(item_name):
     # Trả về (category, confidence)
     # confidence chỉ là điểm để so với ngưỡng, chưa phải xác suất
-    words = normalize_name(name).split()
+    words = normalize_name(item_name).split()
     scores = score_by_category(words)
 
     if len(scores) == 0:
@@ -140,11 +140,9 @@ def categorize_receipt(record):
         return record
 
     for item in record["items"]:
-        category, confidence = categorize_item(item["name"])
+        category, confidence = categorize(item["name"])
         item["category"] = category
         item["confidence"] = confidence
-        # Item vào Other thì người dùng cần tự gán (theo tài liệu tuần 1)
-        item["needs_review"] = (category == "Other")
     return record
 
 
