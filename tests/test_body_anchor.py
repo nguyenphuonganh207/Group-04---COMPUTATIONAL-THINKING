@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from smart_receipt.semantic_splitter import (
+from semantic_splitter import (
     BodyStartMethod,
     FooterStartMethod,
     Line,
@@ -12,7 +12,7 @@ from smart_receipt.semantic_splitter import (
     detect_body_boundary,
     split_regions,
 )
-from smart_receipt.semantic_splitter.body_anchor import (
+from semantic_splitter.body_anchor import (
     ends_with_price,
     is_footer_start,
     is_table_header,

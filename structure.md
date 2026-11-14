@@ -9,19 +9,22 @@ Tài liệu này mô tả cấu trúc thư mục chuẩn hóa của dự án tr�
 ```text
 Group-04---COMPUTATIONAL-THINKING/
 ├── src/
-│   └── smart_receipt/
-│       ├── __init__.py
-│       ├── semantic_splitter/          # [W1-03] Module 4: Layout Analyzer (Gom dòng & Chia vùng)
-│       │   ├── __init__.py             # Export API của semantic_splitter (bao gồm build_lines)
-│       │   ├── models.py               # Định nghĩa BoundingBox, Line
-│       │   ├── parser.py               # Đọc & parse file OCR .txt (4 hoặc 8 tọa độ)
-│       │   ├── line_clustering.py      # Gom cụm các BoundingBox thành Line theo y_center & median height
-│       │   └── body_anchor.py          # Pha 1: Spatial Body Anchoring ([body_start_idx, footer_start_idx))
-│       └── header_footer/              # [W1-04] Module 5: Field Extractor (Store, Date, Totals)
-│           └── __init__.py             # Export API của header_footer (extract_header_footer)
+│   ├── __init__.py
+│   ├── semantic_splitter/              # [W1-03] Module 4: Layout Analyzer (Gom dòng & Chia vùng)
+│   │   ├── __init__.py                 # Export API của semantic_splitter (bao gồm build_lines)
+│   │   ├── models.py                   # Định nghĩa BoundingBox, Line
+│   │   ├── parser.py                   # Đọc & parse file OCR .txt (4 hoặc 8 tọa độ)
+│   │   ├── line_clustering.py          # Gom cụm các BoundingBox thành Line theo y_center & median height
+│   │   ├── body_anchor.py              # Pha 1: Spatial Body Anchoring ([body_start_idx, footer_start_idx))
+│   │   └── semantic_routing.py         # Pha 2: Semantic Re-routing & hàm hợp đồng build_lines(boxes)
+│   └── header_footer/                  # [W1-04] Module 5: Field Extractor (Store, Date, Totals)
+│       ├── __init__.py                 # Export API của header_footer (extract_header_footer)
+│       └── extractor.py                # Trích xuất store, date, date_ambiguous, subtotal, tax, discount, rounding, extracted_total, total_candidates
 ├── tests/                              # Unit tests cho toàn bộ các module
 │   ├── __init__.py
-│   └── test_body_anchor.py             # Bộ unit test kiểm thử Pha 1 (Spatial Body Anchoring)
+│   ├── test_body_anchor.py             # Bộ unit test kiểm thử Pha 1 (Spatial Body Anchoring)
+│   ├── test_build_lines.py             # Bộ unit test kiểm thử Pha 2 & hợp đồng build_lines(boxes)
+│   └── test_header_footer.py           # Bộ unit test kiểm thử W1-04 extract_header_footer(lines)
 ├── main.py                             # Script chạy thử nghiệm trên tập data/*.txt -> xuất ra result/
 ├── pyproject.toml                      # Cấu hình project Python & pytest pythonpath = ["src"]
 ├── pytest.ini                          # Cấu hình đường dẫn pythonpath = src cho pytest
