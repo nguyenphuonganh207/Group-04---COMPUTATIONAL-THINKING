@@ -9,7 +9,6 @@ ROUNDING_LINE = re.compile(r"\bROUND(?:ING)?\b", re.IGNORECASE)
 # Lines such as "SUBTOTAL (EXCL GST) 10.00" mention GST but are not tax lines.
 TOTAL_WORD = re.compile(r"\b(?:SUB\s*)?TOTAL\b", re.IGNORECASE)
 
-
 def parse_adjustments(lines: list) -> dict:
     """Collect tax, discount and rounding amounts (integers, smallest unit).
 

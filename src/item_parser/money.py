@@ -2,7 +2,6 @@ import re
 
 _PRICE = re.compile(r"^(-?)(\d+)\.(\d{2})$")
 
-
 def to_cents(s: str) -> int:
     """Convert a string '2.60' to an integer 260 (smallest unit)."""
     m = _PRICE.match(s.strip())

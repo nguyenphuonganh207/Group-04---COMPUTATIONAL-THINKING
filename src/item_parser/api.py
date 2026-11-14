@@ -2,7 +2,6 @@ from .adjustments import parse_adjustments
 from .checker import check_totals
 from .parser import parse_items
 
-
 def run(lines: list, total_candidates: list = None) -> dict:
     """Entry point of the item parser and arithmetic check module.
 

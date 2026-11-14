@@ -11,7 +11,6 @@ SKIP_LINE = re.compile(
     r"\b(GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE)\b", re.IGNORECASE
 )
 
-
 def parse_item(text: str):
     """Parse one BODY line. Return an item dict, or None if the line is not an item."""
     if SKIP_LINE.search(text):
@@ -67,7 +66,6 @@ def _text_with_price_last(line: dict):
         key=lambda b: b.get("bbox", [0])[0],
     )
     return " ".join([b.get("text", "") for b in left_boxes] + [price_box["text"]])
-
 
 def parse_items(lines: list):
     """Parse all BODY lines into a list of item dicts.

@@ -2,18 +2,21 @@
 # Tuned on the dev set in week 2.
 BASE_TOLERANCE = 0
 
-
 def line_amount(item: dict) -> int:
     """Amount of one item in the smallest unit.
 
-    If unit_price is missing (OCR gave only the line total), use line_total
-    as is, so the quantity is never multiplied twice.
+    line_total is the number printed on the receipt, so it is preferred.
+    The pipeline may derive unit_price from line_total (rounded), so
+    quantity * unit_price can be off by a cent. It is used only when
+    line_total is missing.
     """
+    line_total = item.get("line_total")
+    if line_total is not None:
+        return line_total
     unit_price = item.get("unit_price")
     if unit_price is not None:
         return round(item.get("quantity", 1) * unit_price)
-    return item.get("line_total") or 0
-
+    return 0
 
 def check_totals(
     items: list,
