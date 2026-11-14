@@ -11,8 +11,8 @@ Khi có code thật ``module.function`` thì pipeline tự dùng bản thật.
 
 Chạy::
 
-    python -m smart_receipt data/sample_receipt.txt
-    python -m smart_receipt data/ -o output/
+    python -m data/sample_receipt.txt
+    python -m data/ -o output/
 """
 from __future__ import annotations
 
@@ -26,9 +26,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
-from . import stubs
-from .loader import PathLike, load_ocr_file, receipt_id_from_path
-from .schema import (
+from ..schema import stubs
+from ..loader.loader import PathLike, load_ocr_file, receipt_id_from_path
+from ..schema.schema import (
     CATEGORY_OTHER,
     STATUS_NEEDS_REVIEW,
     STATUS_OK,
@@ -56,13 +56,13 @@ STAGES: Dict[str, StageSpec] = {
     for s in (
         StageSpec("splitter", "src.semantic_splitter", "build_lines",
                   stubs.stub_build_lines, "Khôi (W1-03)"),
-        StageSpec("guardrail", "src.guardrail", "check_receipt",
+        StageSpec("guardrail", "src.guardrail.checker", "check_receipt",
                   stubs.stub_check_receipt, "Nguyên (W1-11)"),
         StageSpec("header_footer", "src.header_footer", "extract_header_footer",
                   stubs.stub_extract_header_footer, "Khôi (W1-04)"),
-        StageSpec("item_parser", "src.item_parser", "parse_items",
+        StageSpec("item_parser", "src.item_parser.parser", "parse_items",
                   stubs.stub_parse_items, "Hà (W1-05)"),
-        StageSpec("categorizer", "src.categorizer", "categorize",
+        StageSpec("categorizer", "src.categorizer.categorizer", "categorize",
                   stubs.stub_categorize, "Thư (W1-07)"),
         StageSpec("arithmetic", "src.arithmetic", "check_arithmetic",
                   stubs.stub_check_arithmetic, "Hà (W1-06)"),
