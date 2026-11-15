@@ -78,3 +78,10 @@ def test_header_lines_are_never_used_as_names():
 def test_total_lines_are_never_used_as_names():
     items = parse_items([_body("TOTAL ITEMS"), _body("1X 000006697655 4.90SR")])
     assert items[0]["name"] != "TOTAL ITEMS"
+
+def test_label_word_name_is_replaced_by_the_previous_line():
+    lines = [
+        _body("CYLINDER LOCK AGASS-587AB"),
+        _body("LG12 - 24 1 X 13.90 QTY(S) : 2 13.90"),
+    ]
+    assert parse_items(lines)[0]["name"] == "CYLINDER LOCK AGASS-587AB"

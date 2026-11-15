@@ -75,3 +75,16 @@ def test_product_named_pump_is_still_an_item():
 def test_discount_line_with_a_negative_amount_is_still_an_item():
     # It lowers the total, so the arithmetic check needs it.
     assert parse_item("DISC 10.00% -5.59")["line_total"] == -559
+
+def test_barcode_before_x_is_not_a_quantity():
+    it = parse_item("9555339300051 X 1 45.00 S")
+    assert it["quantity"] == 1 and it["line_total"] == 4500
+
+@pytest.mark.parametrize("line", ["QTY 1 7.50", "QTY: 3 12.00"])
+def test_quantity_summary_lines_are_skipped(line):
+    assert parse_item(line) is None
+
+def test_confirmed_quantity_is_kept_when_the_name_is_only_numbers():
+    it = parse_item("4 3.50 14.00")
+    assert it["quantity"] == 4 and it["unit_price"] == 350
+    assert it["line_total"] == 1400

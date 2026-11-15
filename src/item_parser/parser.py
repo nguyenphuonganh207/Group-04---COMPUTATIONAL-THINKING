@@ -5,15 +5,18 @@ from .money import to_cents
 # Price at the end of a line. It may follow the "RM" currency marker and may be
 # followed by a tax or service code of up to 3 letters (e.g. "2.60 S", "150.00 SVC").
 PRICE_AT_END = re.compile(r"(?:\bRM\s*)?(-?\d+\.\d{2})\s*[A-Za-z]{0,3}\s*$")
-# Optional quantity at the start of a line (e.g. "2 x ").
-QTY_AT_START = re.compile(r"^\s*(\d+)\s*[xX]\s+")
+# Optional quantity at the start of a line (e.g. "2 x "). At most 3 digits, so a
+# barcode followed by an X is not read as a quantity.
+QTY_AT_START = re.compile(r"^\s*(\d{1,3})\s*[xX]\s+")
 # Lines about tax, discount, rounding, cash, change or totals are not items.
 # Also skipped: count lines ("TOT QTY: 9", "ITEM COUNT: 3"), discount code lines
-# ("DIS10") and fuel pump lines ("39.54 LITRE PUMP # 07"). Their numbers are not prices.
+# ("DIS10"), fuel pump lines ("39.54 LITRE PUMP # 07") and summary lines that
+# start with QTY ("QTY 1 7.50"). Their numbers are not prices.
 SKIP_LINE = re.compile(
     r"\b(?:GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE"
     r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL)"
-    r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY)|DIS\d+|PUMP\s*#\s*\d+)\b",
+    r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY)|DIS\d+|PUMP\s*#\s*\d+)\b"
+    r"|^\s*QTY\s*:?\s*\d",
     re.IGNORECASE,
 )
 
@@ -109,12 +112,11 @@ def parse_item(text: str):
     name = rest.strip()
     split = _split_qty_unit(rest.split(), line_total, explicit_qty)
     if split:
-        qty, split_unit, tokens = split
+        qty, unit_price, tokens = split
+        quantity = _plain_number(qty)  # confirmed by arithmetic, always kept
         while tokens and TRAILING_JUNK.match(tokens[-1]):
             tokens.pop()
-        if tokens:  # use the split only when a real name is left
-            quantity = _plain_number(qty)
-            unit_price = split_unit
+        if tokens:  # the name is replaced only when a real name is left
             name = " ".join(tokens)
 
     if not name:
@@ -155,9 +157,17 @@ def _text_with_price_last(line: dict):
     )
     return " ".join([b.get("text", "") for b in left_boxes] + [price_box["text"]])
 
+# Label words that are not product names (e.g. "LG12 - 24 X QTY(S) :").
+NOISE_WORDS = {"QTY", "PCS", "PKT", "SVC"}
+
+
 def _is_weak_name(name: str) -> bool:
-    """True when a name has fewer than 3 letters, e.g. "8970669 1 X" or "$4.40 1"."""
-    return sum(ch.isalpha() for ch in name) < 3
+    """True when a name has no real word (3 or more letters, not a label word).
+
+    Examples: "8970669 1 X", "$4.40 1", "LG12 - 24 X QTY(S) :".
+    """
+    words = re.findall(r"[A-Za-z]{3,}", name)
+    return not any(w.upper() not in NOISE_WORDS for w in words)
 
 
 def parse_items(lines: list):
