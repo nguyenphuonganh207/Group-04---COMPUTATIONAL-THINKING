@@ -11,7 +11,7 @@ Khi có code thật ``module.function`` thì pipeline tự dùng bản thật.
 
 Chạy::
 
-    python -m data/sample_receipt.txt
+    python -m src data/sample_receipt.txt
     python -m data/ -o output/
 """
 from __future__ import annotations
