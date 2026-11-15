@@ -38,7 +38,9 @@ KEYWORDS = {
            "YOGURT", "COLA", "COFFEE", "TEA", "JUICE", "WATER", "MINERAL",
            "DRINK", "SODA", "CEREAL", "SAUCE", "JAM", "WHOLEMEAL", "BUN", "BUNS",
            # [v2] thêm từ khóa tổng quát (nước ngọt, thịt nguội)
-           "COKE", "PEPSI", "SPRITE", "MILO", "BACON", "HAM"],
+           "COKE", "PEPSI", "SPRITE", "MILO", "BACON", "HAM",
+           # [v3] bổ sung từ dev: kem hạt phỉ, mì gói Mi Sedaap
+           "NUTELLA", "SEDAAP"],
     "02": ["BEER", "WINE", "WHISKY", "VODKA", "BRANDY", "STOUT", "CIGARETTE",
            "TOBACCO",
            # [v2] nhãn bia phổ biến
@@ -51,7 +53,9 @@ KEYWORDS = {
            "BLANKET", "CLEANER", "SOFTENER"],
     "06": ["PANADOL", "PARACETAMOL", "TABLET", "CAPSULE", "VITAMIN", "MEDICINE",
            "SYRUP", "PLASTER", "BANDAGE", "MASK", "THERMOMETER", "ANTISEPTIC",
-           "OINTMENT", "COUGH", "FLU"],
+           "OINTMENT", "COUGH", "FLU",
+           # [v3] bổ sung từ dev: thuốc nhỏ mắt
+           "OPTICARE"],
     "07": ["PETROL", "DIESEL", "RON95", "RON97", "FUEL", "PARKING", "LITRE", "PUMP",
            "VPOWER", "UNLEADED"],  # [v2] V-POWER được nối thành VPOWER ở normalize_name
     "09": ["TOY", "GAME", "PUZZLE", "DOLL", "CLAY", "MODELLING", "BOOK",
