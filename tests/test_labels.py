@@ -8,7 +8,7 @@ import csv
 import warnings
 from pathlib import Path
 
-LABELS = Path(__file__).resolve().parent.parent / "data" / "labels" / "assign_Nguyen_80.csv"
+LABELS = Path(__file__).resolve().parent.parent / "data" / "benchmark" / "assign_Nguyen_80.csv"
 COLUMNS = ["item_id", "receipt_id", "split", "raw_line", "coicop_label", "rationale"]
 VALID = {"01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "Other"}
 
@@ -50,7 +50,7 @@ def test_lines_without_product_name_are_other():
     """Quy tắc chung đã thống nhất: dòng không có tên hàng (chỉ số lượng/đơn giá) -> Other."""
     import re
     junk = re.compile(r"\b(RM|SR|ZRL|PCS|BTL|BOXS|SET|X|S|T|Z|C|D|UNI)\b|RM(?=\d)", re.I)
-    allowed = {"ITEM_129", "ITEM_066", "ITEM_075"}  # vẫn có mô tả hàng
+    allowed = set()  # danh sách mới: không có ngoại lệ
     for r in _rows():
         s = re.sub(r"[\d@*()=.,\-:#]", " ", junk.sub(" ", r["raw_line"]))
         if not re.search(r"[A-Za-z]{2,}", s) and r["item_id"] not in allowed:
