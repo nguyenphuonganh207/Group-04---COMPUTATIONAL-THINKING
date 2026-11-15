@@ -40,7 +40,9 @@ KEYWORDS = {
            # [v2] thêm từ khóa tổng quát (nước ngọt, thịt nguội)
            "COKE", "PEPSI", "SPRITE", "MILO", "BACON", "HAM",
            # [v3] bổ sung từ dev: kem hạt phỉ, mì gói Mi Sedaap
-           "NUTELLA", "SEDAAP"],
+           "NUTELLA", "SEDAAP",
+           # [v3] O.C (bánh mì Gardenia: O.C WHITE, O.C JUMBO); O.C được nối thành OC ở normalize_name
+           "OC"],
     "02": ["BEER", "WINE", "WHISKY", "VODKA", "BRANDY", "STOUT", "CIGARETTE",
            "TOBACCO",
            # [v2] nhãn bia phổ biến
@@ -82,6 +84,8 @@ def normalize_name(name):
     name = re.sub(r"[^A-Z0-9]", " ", name)
     # [v2] V-POWER bị tách thành "V POWER", nối lại để khớp từ khóa VPOWER
     name = re.sub(r"\bV POWER\b", "VPOWER", name)
+    # [v3] O.C bị tách thành "O C", nối lại để khớp từ khóa OC (bánh mì Gardenia, nhãn 01 do Hân và Nguyên cùng gán)
+    name = re.sub(r"\bO C\b", "OC", name)
     words = name.split()
     kept = []
     for w in words:
