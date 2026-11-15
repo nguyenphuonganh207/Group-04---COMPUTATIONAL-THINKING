@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 import pandas as pd
+import io
 
 VALID_COICOP = {
     "01", "02", "03", "04", "05", "06", "07",
@@ -11,11 +12,42 @@ VALID_COICOP = {
 def load_label_file(path: Path) -> pd.DataFrame:
     if not path.exists():
         raise FileNotFoundError(f"Không tìm thấy file: {path}")
-    if path.suffix.lower() in {".xlsx", ".xls"}:
-        df = pd.read_excel(path, sheet_name=0, dtype={"coicop_label": str})
+
+    raw_bytes = path.read_bytes()
+
+    # 1. Hỗ trợ cả file .xlsx thật hoặc file .xlsx bị đổi đuôi thành .csv
+    if path.suffix.lower() in {".xlsx", ".xls"} or raw_bytes.startswith(b"PK\x03\x04"):
+        df = pd.read_excel(io.BytesIO(raw_bytes), sheet_name=0, dtype=str)
     else:
-        df = pd.read_csv(path, dtype={"coicop_label": str})
-    df.columns = [c.strip() for c in df.columns]
+        text = None
+        for enc in ("utf-8-sig", "utf-16", "cp1258", "latin1"):
+            try:
+                text = raw_bytes.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        if text is None:
+            raise ValueError(f"Không đọc được bảng mã của file: {path}")
+        # Tự động nhận diện dấu phân cách ',' hoặc ';' hoặc tab
+        df = pd.read_csv(io.StringIO(text), sep=None, engine="python", dtype=str)
+
+    df.columns = [str(c).replace("\ufeff", "").strip() for c in df.columns]
+
+    # 2. Nếu dòng 1 bị trống hoặc có tiêu đề phụ khiến 'item_id' tụt xuống dòng dưới
+    if "item_id" not in df.columns:
+        for idx in range(min(5, len(df))):
+            row_vals = [str(v).replace("\ufeff", "").strip() for v in df.iloc[idx].tolist()]
+            if "item_id" in row_vals:
+                df.columns = row_vals
+                df = df.iloc[idx + 1 :].reset_index(drop=True)
+                break
+
+    if "item_id" not in df.columns:
+        raise KeyError(f"File {path} thiếu cột 'item_id'. Các cột đọc được: {list(df.columns)}")
+
+    # 3. Loại bỏ các dòng trống ở cuối file
+    df = df.dropna(subset=["item_id"])
+    df = df[df["item_id"].str.strip() != ""]
     return df
 
 
