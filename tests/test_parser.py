@@ -88,3 +88,34 @@ def test_confirmed_quantity_is_kept_when_the_name_is_only_numbers():
     it = parse_item("4 3.50 14.00")
     assert it["quantity"] == 4 and it["unit_price"] == 350
     assert it["line_total"] == 1400
+
+@pytest.mark.parametrize(
+    "line,total",
+    [
+        ("FUELSAVE 95 22.73 LITRE PUMP # 02 RM 50.00 C", 5000),
+        ("V-POWER 97 11.54 LITRE PUMP #01 RM 30.00 A", 3000),
+    ],
+)
+def test_fuel_item_line_with_pump_text_is_an_item(line, total):
+    assert parse_item(line)["line_total"] == total
+
+
+def test_leading_product_code_is_removed_from_the_name():
+    it = parse_item("5551 FERNLEAF FULL CRM MILK RM40.95 S")
+    assert it["name"] == "FERNLEAF FULL CRM MILK" and it["quantity"] == 1
+
+
+def test_leading_number_is_the_quantity_when_nothing_else_says_so():
+    it = parse_item("3 HERBAL TEA / BARLI MADU 6.00 SR")
+    assert it["name"] == "HERBAL TEA / BARLI MADU" and it["quantity"] == 3
+
+def test_leading_quantity_and_product_code_are_both_removed():
+    it = parse_item("1 217 TAU HU DON THIT CHI 9.90 SR")
+    assert it["name"] == "TAU HU DON THIT CHI" and it["quantity"] == 1
+
+def test_name_that_is_a_number_and_a_short_word_is_kept():
+    assert parse_item("7 UP 2.50")["name"] == "7 UP"
+
+def test_confirmed_quantity_wins_over_the_leading_number():
+    it = parse_item("2 SS EZL A4 CYBER MIX COLOR PAPER 100'S8 008 1 X 8.90 8.90 S")
+    assert it["quantity"] == 1 and it["name"].startswith("SS EZL")

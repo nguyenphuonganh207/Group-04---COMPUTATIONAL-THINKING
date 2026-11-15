@@ -8,7 +8,7 @@ from item_parser.parser import parse_item
         ("TAPE @ 2.50 12 30.00 SR", "TAPE", 12, 250, 3000),
         ("WHOLEMEAL 2.78 3 0 0 3 8.34", "WHOLEMEAL", 3, 278, 834),
         ("15*BAG * 24.90 373.50 SR", "BAG", 15, 2490, 37350),
-        ("95550 5596 VIVID 2 11.50 23.00 SF", "95550 5596 VIVID", 2, 1150, 2300),
+        ("95550 5596 VIVID 2 11.50 23.00 SF", "VIVID", 2, 1150, 2300),
         ("LIQUID MEDICINE RM33.90 X1 RM33.90", "LIQUID MEDICINE", 1, 3390, 3390),
         ("0.9 3/4\" ALUMINIUM ROD 6.00 5.40 SR", "3/4\" ALUMINIUM ROD", 0.9, 600, 540),
         ("COLA 5.20 5.20", "COLA", 1, 520, 520),

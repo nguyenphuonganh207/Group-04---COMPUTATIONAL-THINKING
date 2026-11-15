@@ -10,13 +10,15 @@ PRICE_AT_END = re.compile(r"(?:\bRM\s*)?(-?\d+\.\d{2})\s*[A-Za-z]{0,3}\s*$")
 QTY_AT_START = re.compile(r"^\s*(\d{1,3})\s*[xX]\s+")
 # Lines about tax, discount, rounding, cash, change or totals are not items.
 # Also skipped: count lines ("TOT QTY: 9", "ITEM COUNT: 3"), discount code lines
-# ("DIS10"), fuel pump lines ("39.54 LITRE PUMP # 07") and summary lines that
-# start with QTY ("QTY 1 7.50"). Their numbers are not prices.
+# ("DIS10"), pump lines that start with the litres ("39.54 LITRE PUMP # 07") and
+# summary lines that start with QTY ("QTY 1 7.50"). Their numbers are not prices.
+# A fuel item line such as "FUELSAVE 95 22.73 LITRE PUMP # 02 RM 50.00 C" is kept.
 SKIP_LINE = re.compile(
     r"\b(?:GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE"
     r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL)"
-    r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY)|DIS\d+|PUMP\s*#\s*\d+)\b"
-    r"|^\s*QTY\s*:?\s*\d",
+    r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY)|DIS\d+)\b"
+    r"|^\s*QTY\s*:?\s*\d"
+    r"|^\s*[\d.]+\s+LITRES?\s+PUMP\b",
     re.IGNORECASE,
 )
 
@@ -88,6 +90,23 @@ def _split_qty_unit(tokens: list, line_total: int, explicit_qty=None):
             return Decimal(1), unit, without_unit
     return None
 
+def _strip_leading_numbers(name: str):
+    """Remove leading digit-only tokens (menu numbers, product codes) from a name.
+
+    Return (clean_name, leading_quantity). leading_quantity is the first removed
+    token when it has 1 or 2 digits (e.g. the 3 in "3 HERBAL TEA"), else None.
+    Nothing is removed when no real word would be left (e.g. "7 UP").
+    """
+    tokens = name.split()
+    removed = []
+    while len(tokens) > 1 and tokens[0].isdigit():
+        removed.append(tokens.pop(0))
+    if not removed or _is_weak_name(" ".join(tokens)):
+        return name, None
+    first = removed[0]
+    quantity = int(first) if len(first) <= 2 and int(first) > 0 else None
+    return " ".join(tokens), quantity
+
 def parse_item(text: str):
     """Parse one BODY line. Return an item dict, or None if the line is not an item."""
     if SKIP_LINE.search(text):
@@ -118,6 +137,10 @@ def parse_item(text: str):
             tokens.pop()
         if tokens:  # the name is replaced only when a real name is left
             name = " ".join(tokens)
+
+    name, leading_quantity = _strip_leading_numbers(name)
+    if leading_quantity is not None and explicit_qty is None and split is None:
+        quantity = leading_quantity  # nothing else says how many: use the leading number
 
     if not name:
         return None
@@ -160,7 +183,6 @@ def _text_with_price_last(line: dict):
 # Label words that are not product names (e.g. "LG12 - 24 X QTY(S) :").
 NOISE_WORDS = {"QTY", "PCS", "PKT", "SVC"}
 
-
 def _is_weak_name(name: str) -> bool:
     """True when a name has no real word (3 or more letters, not a label word).
 
@@ -168,7 +190,6 @@ def _is_weak_name(name: str) -> bool:
     """
     words = re.findall(r"[A-Za-z]{3,}", name)
     return not any(w.upper() not in NOISE_WORDS for w in words)
-
 
 def parse_items(lines: list):
     """Parse all BODY lines into a list of item dicts.
