@@ -1,6 +1,6 @@
 import pytest
 
-from src.normalizer import fix_numeric_token, normalize_text, parse_money
+from src.normalizer.normalizer import fix_numeric_token, normalize_text, parse_money
 
 # Requirements:
 def test_ocr_errors_become_money_ints():
