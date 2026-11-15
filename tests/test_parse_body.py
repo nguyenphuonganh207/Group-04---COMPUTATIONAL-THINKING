@@ -38,3 +38,43 @@ def test_missing_boxes_key_does_not_crash():
     lines = [{"region": "BODY", "text": "2 x MILK 6.50"}]
     items = parse_items(lines)
     assert items[0]["quantity"] == 2 and items[0]["line_total"] == 650
+
+def _body(text):
+    return {"region": "BODY", "text": text}
+
+def test_name_taken_from_previous_line():
+    items = parse_items([_body("LIDI BROOM W/P"), _body("1X 000006697655 4.90SR")])
+    assert len(items) == 1
+    assert items[0]["name"] == "LIDI BROOM W/P"
+    assert items[0]["line_total"] == 490
+
+def test_last_line_with_a_real_name_is_used():
+    lines = [
+        _body("KEY HOLDER (GRID)#*VS *S"),
+        _body("0100 - 12/480"),
+        _body("9045734 1 X 7.50 7.50"),
+    ]
+    assert parse_items(lines)[0]["name"] == "KEY HOLDER (GRID)#*VS *S"
+
+def test_own_name_is_kept_when_it_is_real():
+    items = parse_items([_body("SOME TITLE"), _body("COLA 2.60")])
+    assert items[0]["name"] == "COLA"
+
+def test_previous_line_is_not_reused_for_the_next_item():
+    lines = [_body("BREAD"), _body("1 X 3.00 3.00"), _body("2 X 2.00 4.00")]
+    items = parse_items(lines)
+    assert items[0]["name"] == "BREAD"
+    assert items[1]["name"] != "BREAD"
+
+def test_item_without_previous_line_is_kept():
+    items = parse_items([_body("8970669 1 X 19.00 19.00")])
+    assert len(items) == 1 and items[0]["line_total"] == 1900
+
+
+def test_header_lines_are_never_used_as_names():
+    lines = [{"region": "HEADER", "text": "STORE NAME"}, _body("1X 000006697655 4.90SR")]
+    assert parse_items(lines)[0]["name"] != "STORE NAME"
+
+def test_total_lines_are_never_used_as_names():
+    items = parse_items([_body("TOTAL ITEMS"), _body("1X 000006697655 4.90SR")])
+    assert items[0]["name"] != "TOTAL ITEMS"

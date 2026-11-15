@@ -152,13 +152,24 @@ def _text_with_price_last(line: dict):
     )
     return " ".join([b.get("text", "") for b in left_boxes] + [price_box["text"]])
 
+def _is_weak_name(name: str) -> bool:
+    """True when a name has fewer than 3 letters, e.g. "8970669 1 X" or "$4.40 1"."""
+    return sum(ch.isalpha() for ch in name) < 3
+
+
 def parse_items(lines: list):
     """Parse all BODY lines into a list of item dicts.
 
     Each line is a dict: {"line_index", "region", "text", "boxes"}.
     Lines outside the BODY region are ignored.
+
+    Many receipts print the item name on its own line and the code, quantity and
+    price on the next line. When the name found on a price line is weak (almost
+    no letters), the last line without a price seen since the previous item is
+    used as the name.
     """
     items = []
+    pending = []  # lines without a price since the last item: name candidates
     for line in lines:
         if line.get("region") != "BODY":
             continue
@@ -172,6 +183,15 @@ def parse_items(lines: list):
             if rebuilt:
                 item = parse_item(rebuilt)
 
-        if item:
-            items.append(item)
+        if item is None:
+            if text.strip() and not SKIP_LINE.search(text):
+                pending.append(text.strip())
+            continue
+
+        if _is_weak_name(item["name"]):
+            candidates = [t for t in pending if not _is_weak_name(t)]
+            if candidates:
+                item["name"] = candidates[-1]
+        pending = []
+        items.append(item)
     return items
