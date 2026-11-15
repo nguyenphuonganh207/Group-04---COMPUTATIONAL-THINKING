@@ -13,7 +13,7 @@ Bản nháp để gửi Hân và Nguyên trước ngày 4. Cần cả nhóm đ�
 | Phân loại COICOP (W1-07) | **Thư** | **Đầu ra:** `items[].category`, `items[].confidence` |
 
 - `category` là chuỗi: mã COICOP ("01", "06", ...) hoặc `"Other"`.
-- `needs_review` là True khi `category` là `"Other"`, ngược lại False.
+- Pipeline gọi `src.categorizer.categorizer.categorize(item_name)` và nhận `(category, confidence)` (theo chữ ký trong `stubs.py` của Phương Anh). Pipeline tự đặt trạng thái cần xem lại, nên mô-đun không thêm trường `needs_review` vào item.
 - `confidence` là số từ 0.0 đến 1.0. Đây là điểm heuristic để so với ngưỡng, **không phải xác suất**.
 - Nếu `guardrail.is_receipt` là False (status `REJECTED`) thì mô-đun bỏ qua, giữ `items` rỗng (đúng mục 5 của schema).
 
@@ -70,7 +70,7 @@ Nguyên tắc chung cho cả 3 người gán nhãn:
 
 Các điểm **chưa chốt**, cần họp ba người (Thư, Hân, Nguyên):
 
-- Bánh bán lát ở tiệm bánh (CHEESE SLICE, ORIGINAL SLICE, BLACKFOREST CHZ): 01 hay 11? Hân gán 01, Nguyên gán 11.
+- Bánh bán lát/bánh ngọt: Đề xuất theo loại cửa hàng: tiệm chuyên bánh bán mang về (cùng receipt với bánh mì, BUN) → 01; quán cà phê hoặc nhà hàng (cùng receipt với đồ uống pha tại quán) → 11. Cần nhóm đồng ý.
 - Đồ uống có dấu (B) như MILO (B): Hân gán 01, Thư và Nguyên gán 11. Cần theo quy tắc 4.
 - Combo ăn nhanh mang về (NUGGETS, 9"NYC pizza): Hân gán 01 ở một số dòng, Thư và Nguyên gán 11.
 - TISSUE: 05 hay 13?
@@ -87,5 +87,17 @@ Các điểm **chưa chốt**, cần họp ba người (Thư, Hân, Nguyên):
   - `ITEM_236` (`GREEN APPLE JUICE (S)`, quán Banh Mi Cafe): Hân gán 01 vì "mua về", Thư gán 11 vì là đồ uống ở quán. Nguyên gán `TRA DA` cùng quán là 11.
   - `ITEM_209` (`HYGIENIC 7.5 INCH COLO`): Hân gán 05, Thư gán `Other` vì không rõ là hàng gì.
   - Xu hướng chung: Hân hay gán đồ uống/món ăn ở quán là 01 với căn cứ "mua về". Cần thống nhất theo quy tắc 4.
-- **Kiểm tra chéo nhãn của Nguyên:** chưa làm được. File nhãn của Nguyên (`assign_Nguyen_80_5c19c1.csv`) thuộc danh sách item cũ, không trùng dòng nào với danh sách mới. Chờ file nhãn của Nguyên cho danh sách mới.
+- **Kiểm tra chéo nhãn của Nguyên:** Nguyên đã gán lại trên danh sách mới (`assign_Nguyen_80.csv`, 80/80 dòng khớp). Thư gán độc lập 30 item lấy ngẫu nhiên (seed 42), khớp 28/30 (93%). 2 dòng lệch, cả hai do Thư không biết tên cửa hàng:
+  - `ITEM_087` (`IMPORTED VEGGIES`): Nguyên gán 11 vì receipt của quán cơm UNIHAKKA, Thư gán 01.
+  - `ITEM_237` (`BERRY EASY`): Nguyên gán 11 vì mua tại quán TIMELESS KITCHENETTE, Thư gán Other.
+  - Bài học: loại cửa hàng quyết định nhãn 11 hay 01 cho các tên viết tắt; Thư nên tra cửa hàng trước khi gán những dòng khó.
+- **Nhãn của Thư sau khi đối chiếu cùng receipt:** `ITEM_121` (BLACKFOREST CHZ) đổi 01 thành 11 vì cùng receipt với `ICED CAFE LATTE` (quán cà phê); `ITEM_166` (VEGGIES) đổi 01 thành 11 vì cùng receipt với `1 MEAT + 3 VEGE` (quán cơm).
+- **Lệch giữa `assign_Thu_80.csv` và `items_240_master_labeled.csv` (file gộp của Nguyên, 13 dòng, cần họp chốt):**
+  - `O.C JUMBO` (7 dòng): file gộp là Other, Thư giữ 01 vì Hân và Nguyên đều gán `O.C JUMBO` là 01.
+  - `ITEM_127` `BONZ SAVER`: file gộp Other; Thư giữ 01 vì cùng receipt với `O.C. WHITE` (bánh mì).
+  - `ITEM_139` `1X SALTED`: file gộp Other; Thư giữ 11 vì cùng receipt với `1X THAI` (quán lẩu nướng, Nguyên gán 11).
+  - `ITEM_007` (`15*BAG`): file gộp 05; Thư giữ Other (không có tên hàng).
+  - `ITEM_064` (máy in séc): file gộp 09; Thư giữ Other.
+  - `ITEM_118` (TNG RELOAD): file gộp 07; Thư giữ Other (nạp tiền vào thẻ, không phải hàng hóa).
+  - `ITEM_163` (cắt chìa khóa): file gộp 05; Thư giữ Other (là dịch vụ).
 - Nhãn `ITEM_060` (Dove) của Nguyên trong bản cũ là 12, phải là 13.

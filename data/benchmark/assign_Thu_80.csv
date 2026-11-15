@@ -38,8 +38,8 @@ ITEM_106,X51007103639,dev,9555221303467 PLASTIC BAGS 1 X 3.90 3.90,05,"[Chưa ch
 ITEM_109,X51006557202,dev,O.C. WHITE 2.13 9 2 0 7 14.91,01,Bánh mì trắng O.C White đóng gói
 ITEM_112,X51006557193,dev,WHOLEMEAL 2.78 3 0 0 3 8.34,01,Bánh mì nguyên cám đóng gói
 ITEM_115,X51006556738,dev,O.C JUMBO 2.97 3 2 0 1 2.97,01,Bánh mì đóng gói của hãng bánh (giống ITEM_015 của Nguyên)
-ITEM_118,X51007579726,dev,TNG RELOAD RM 30 1 RM 29.50 ES,Other,"Nạp thẻ Touch 'n Go (RELOAD) là nạp tiền vào thẻ, không phải hàng hóa"
-ITEM_121,X51006828201,dev,BLACKFOREST CHZ 10.84 T,01,"[Chưa chắc] Bánh Blackforest bán lát ở tiệm bánh; nhóm chưa chốt bánh ở tiệm bánh 01 hay 11 (Hân gán 01, Nguyên gán 11)"
+ITEM_118,X51007579726,dev,TNG RELOAD RM 30 1 RM 29.50 ES,Other,"Dòng không phải hàng hóa -> Other: nạp thẻ Touch 'n Go (RELOAD), là nạp tiền vào thẻ"
+ITEM_121,X51006828201,dev,BLACKFOREST CHZ 10.84 T,11,"Bánh Blackforest bán lát cùng receipt với ICED CAFE LATTE (Nguyên gán 11), tức tiệm cà phê/quán, nên xếp 11"
 ITEM_124,X51006619496,dev,507 COKE 1.5L RM5.98 S,01,Coca-Cola 1.5L chai mua ở siêu thị
 ITEM_127,X51006556657,dev,BONZ SAVER 2.97 8 0 0 8 23.76,01,"[Chưa chắc] BONZ SAVER cùng định dạng giá với O.C JUMBO, có vẻ là bánh mì của hãng bánh"
 ITEM_130,X51006557164,dev,O.C JUMBO 2.97 4 1 0 3 8.91,01,Bánh mì đóng gói của hãng bánh (giống ITEM_015 của Nguyên)
@@ -54,7 +54,7 @@ ITEM_154,X51007262315,dev,1 NASI MCD AGSPI &TELUR SET 14.95,11,"Bộ Nasi McD k�
 ITEM_157,X51005663278,dev,599937000 IKEA DRINK 1.00 SR,11,[Chưa chắc] IKEA DRINK 1.00 có vẻ là đồ uống nhà hàng IKEA (refill)
 ITEM_160,X51006556738,dev,O.C. WHITE 2.13 5 1 0 4 8.52,01,Bánh mì trắng O.C White đóng gói
 ITEM_163,X51007103597,test,33101 1 NORMAL KEY LONG 2 5.00 0.00 10.00,Other,"[Chưa chắc] Dịch vụ cắt chìa khóa (NORMAL KEY), không phải hàng hóa thuộc các nhóm hiện có"
-ITEM_166,X51006913059,test,SR I00100000169- VEGGIES $1.30 1 $1.30,01,"[Chưa chắc] Rau (VEGGIES) tính bằng đô la; có thể là món rau ở quán, cần xem lại receipt"
+ITEM_166,X51006913059,test,SR I00100000169- VEGGIES $1.30 1 $1.30,11,"Rau (VEGGIES) cùng receipt với '1 MEAT + 3 VEGE' (Nguyên gán 11 quán cơm), tức món rau ở quán cơm, nên xếp 11"
 ITEM_169,X51005442361,test,1 AUST RIB-EYE STEAK SR 74.90,11,"Bít tết sườn bò Úc, món ăn tại nhà hàng"
 ITEM_172,X51007231372,test,1 205 MEE MAMAK *G. COLESLAW 9.80 SR,11,"Mì mamak kèm xà lách trộn, món ăn tại quán"
 ITEM_175,X51006713996,test,2928MIX 13.00 ST,Other,'2928MIX' không rõ là hàng gì
