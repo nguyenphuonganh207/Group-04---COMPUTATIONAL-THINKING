@@ -8,9 +8,12 @@ PRICE_AT_END = re.compile(r"(?:\bRM\s*)?(-?\d+\.\d{2})\s*[A-Za-z]{0,3}\s*$")
 # Optional quantity at the start of a line (e.g. "2 x ").
 QTY_AT_START = re.compile(r"^\s*(\d+)\s*[xX]\s+")
 # Lines about tax, discount, rounding, cash, change or totals are not items.
+# Also skipped: count lines ("TOT QTY: 9", "ITEM COUNT: 3"), discount code lines
+# ("DIS10") and fuel pump lines ("39.54 LITRE PUMP # 07"). Their numbers are not prices.
 SKIP_LINE = re.compile(
     r"\b(?:GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE"
-    r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL))\b",
+    r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL)"
+    r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY)|DIS\d+|PUMP\s*#\s*\d+)\b",
     re.IGNORECASE,
 )
 
