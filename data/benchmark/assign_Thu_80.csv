@@ -41,7 +41,7 @@ ITEM_115,X51006556738,dev,O.C JUMBO 2.97 3 2 0 1 2.97,01,Bánh mì đóng gói c
 ITEM_118,X51007579726,dev,TNG RELOAD RM 30 1 RM 29.50 ES,Other,"Dòng không phải hàng hóa -> Other: nạp thẻ Touch 'n Go (RELOAD), là nạp tiền vào thẻ"
 ITEM_121,X51006828201,dev,BLACKFOREST CHZ 10.84 T,11,"Bánh Blackforest bán lát cùng receipt với ICED CAFE LATTE (Nguyên gán 11), tức tiệm cà phê/quán, nên xếp 11"
 ITEM_124,X51006619496,dev,507 COKE 1.5L RM5.98 S,01,Coca-Cola 1.5L chai mua ở siêu thị
-ITEM_127,X51006556657,dev,BONZ SAVER 2.97 8 0 0 8 23.76,01,"[Chưa chắc] BONZ SAVER cùng định dạng giá với O.C JUMBO, có vẻ là bánh mì của hãng bánh"
+ITEM_127,X51006556657,dev,BONZ SAVER 2.97 8 0 0 8 23.76,Other,"[Chưa chắc] Tên BONZ SAVER không cho biết sản phẩm; chỉ suy từ giá giống O.C JUMBO nên không đủ căn cứ. Theo quy tắc 2 (không chắc thì Other), đổi từ 01 sang Other trước khi freeze"
 ITEM_130,X51006557164,dev,O.C JUMBO 2.97 4 1 0 3 8.91,01,Bánh mì đóng gói của hãng bánh (giống ITEM_015 của Nguyên)
 ITEM_133,X51005711449,dev,TEH (B) 2 X 2.20 4.40 SR,11,"Trà (TEH) pha sẵn, (B)=mang về vẫn là 11 theo COICOP 11.1.1.2; Hân gán MILO (B) là 01, cần thống nhất"
 ITEM_136,X51006647933,dev,RICE S RM4.50,11,"Dòng nhóm bán 'RICE S' của quán ăn, giống 'MEAT S', 'SQUID S' (Nguyên gán 11)"
