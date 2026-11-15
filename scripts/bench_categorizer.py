@@ -1,0 +1,127 @@
+"""Đo categorizer trên benchmark của Thư (W2-08).
+
+  python scripts/bench_categorizer.py dev      # đo trên dev (được phép chỉnh từ điển/ngưỡng dựa vào kết quả này)
+  python scripts/bench_categorizer.py freeze   # khóa tham số: ghi params_frozen.json (kèm mã băm categorizer.py + dev)
+  python scripts/bench_categorizer.py test     # đo test. TỪ CHỐI nếu chưa khóa, hoặc categorizer.py/dev đã đổi sau khi khóa,
+                           # hoặc test đã chạy rồi (--force để chạy lại, lần chạy lại được ghi log)
+
+Quy ước đo (theo quy tắc 7 của định nghĩa nhãn):
+  - "hàng hóa" = dòng KHÔNG có căn cứ "Dòng không phải hàng hóa". Đây là số chính.
+  - Tên item = raw_line (xấp xỉ; trên dev đã kiểm tra trùng kết quả với name do parser của Hà tạo ra).
+  - corrections/receipt (mô phỏng) = số item dự đoán khác nhãn thật, chia số receipt.
+"""
+import csv, hashlib, importlib.util, json, sys
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]   # gốc repo (script nằm trong scripts/)
+CAT = HERE / "src" / "categorizer" / "categorizer.py"
+BENCH = HERE / "data" / "benchmark" / "assign_Thu_80.csv"
+FROZEN = HERE / "results" / "categorizer" / "params_frozen.json"
+TESTLOG = HERE / "results" / "categorizer" / "test_log.json"
+TARGET = 0.15
+NONGOODS = "Dòng không phải hàng hóa"
+
+
+def load_cat():
+    spec = importlib.util.spec_from_file_location("categorizer", CAT)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+
+
+def rows(split):
+    with open(BENCH, encoding="utf-8-sig", newline="") as f:
+        return [r for r in csv.DictReader(f) if r["split"] == split]
+
+
+def sha(path, split=None):
+    if split is None:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+    blob = json.dumps([(r["item_id"], r["raw_line"], r["coicop_label"]) for r in rows(split)], ensure_ascii=False)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+def pct(a, b): return f"{a}/{b} = {100 * a / b:.1f}%" if b else "n/a"
+
+
+def measure(split):
+    cat = load_cat()
+    rs = rows(split)
+    out = {"split": split, "params": {"THRESHOLD": cat.THRESHOLD}}
+    for name, subset in (("hang_hoa", [r for r in rs if NONGOODS not in r["rationale"]]), ("tat_ca", rs)):
+        preds = [cat.categorize(r["raw_line"]) for r in subset]
+        n = len(subset)
+        ok = sum(p[0] == r["coicop_label"] for p, r in zip(preds, subset))
+        other = sum(p[0] == "Other" for p in preds)
+        known = [(p, r) for p, r in zip(preds, subset) if r["coicop_label"] != "Other"]
+        unk = [(p, r) for p, r in zip(preds, subset) if r["coicop_label"] == "Other"]
+        # độ đúng theo sản phẩm khác nhau (tránh một sản phẩm lặp nhiều dòng làm số đẹp/xấu giả)
+        keys = {}
+        for p, r in zip(preds, subset):
+            keys[(cat.normalize_name(r["raw_line"]), r["coicop_label"])] = p[0] == r["coicop_label"]
+        wrong_per_receipt = defaultdict(int); seen = set()
+        for p, r in zip(preds, subset):
+            seen.add(r["receipt_id"]); wrong_per_receipt[r["receipt_id"]] += p[0] != r["coicop_label"]
+        out[name] = {
+            "n": n, "accuracy": [ok, n], "other_rate": [other, n],
+            "known_accuracy": [sum(p[0] == r["coicop_label"] for p, r in known), len(known)],
+            "known_to_other": [sum(p[0] == "Other" for p, r in known), len(known)],
+            "known_wrong_group": [sum(p[0] not in ("Other", r["coicop_label"]) for p, r in known), len(known)],
+            "unknown_to_other": [sum(p[0] == "Other" for p, r in unk), len(unk)],
+            "distinct_accuracy": [sum(keys.values()), len(keys)],
+            "corrections": [sum(wrong_per_receipt.values()), len(seen)],
+            "errors": [{"item_id": r["item_id"], "raw_line": r["raw_line"][:60], "label": r["coicop_label"],
+                        "pred": p[0], "conf": p[1]} for p, r in zip(preds, subset) if p[0] != r["coicop_label"]],
+        }
+    return out
+
+
+def show(res):
+    for name, title in (("hang_hoa", "HÀNG HÓA (số chính, bỏ dòng không phải hàng hóa)"), ("tat_ca", "TẤT CẢ dòng")):
+        m = res[name]; c = m["corrections"]
+        print(f"[{title}] n={m['n']}")
+        print(f"  accuracy              {pct(*m['accuracy'])}")
+        print(f"  tỷ lệ Other           {pct(*m['other_rate'])}   (mục tiêu < {TARGET:.0%}: "
+              f"{'ĐẠT' if m['other_rate'][0] / m['other_rate'][1] < TARGET else 'CHƯA ĐẠT'})")
+        print(f"  item biết nhãn: đúng {pct(*m['known_accuracy'])}; vào Other {m['known_to_other'][0]}; sai nhóm {m['known_wrong_group'][0]}")
+        print(f"  item lạ -> Other      {pct(*m['unknown_to_other'])}")
+        print(f"  accuracy theo sản phẩm khác nhau {pct(*m['distinct_accuracy'])}")
+        print(f"  corrections/receipt   {c[0]}/{c[1]} = {c[0] / c[1]:.2f}")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    (HERE / "results" / "categorizer").mkdir(parents=True, exist_ok=True)
+    if cmd == "dev":
+        res = measure("dev"); show(res)
+        (HERE / "results" / "categorizer" / "dev_result.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
+        print("\nLỗi trên hàng hóa:")
+        for e in res["hang_hoa"]["errors"]:
+            print(f"  {e['item_id']} {e['raw_line']!r:64} nhãn={e['label']:5} đoán={e['pred']:5} conf={e['conf']}")
+    elif cmd == "freeze":
+        if TESTLOG.exists():
+            sys.exit("Test đã chạy rồi: không được khóa lại tham số (sẽ thành chỉnh theo test). Ghi nhận kết quả test hiện có.")
+        res = measure("dev")
+        FROZEN.write_text(json.dumps({
+            "params": res["params"], "categorizer_sha": sha(CAT), "dev_sha": sha(BENCH, "dev"),
+            "frozen_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "dev_hang_hoa": {k: res["hang_hoa"][k] for k in ("n", "accuracy", "other_rate", "corrections")},
+        }, indent=2))
+        print("Đã khóa tham số:", res["params"], "| categorizer sha", sha(CAT), "| dev sha", sha(BENCH, "dev"))
+    elif cmd == "test":
+        if not FROZEN.exists(): sys.exit("Chưa khóa tham số: chạy `python scripts/bench_categorizer.py freeze` trước.")
+        fz = json.loads(FROZEN.read_text())
+        if fz["categorizer_sha"] != sha(CAT): sys.exit("categorizer.py đã đổi sau khi khóa tham số. Chỉnh bằng dev rồi `freeze` lại; không chạy test.")
+        if fz["dev_sha"] != sha(BENCH, "dev"): sys.exit("Nhãn/dòng dev đã đổi sau khi khóa. Chạy lại `dev` và `freeze`.")
+        log = json.loads(TESTLOG.read_text()) if TESTLOG.exists() else []
+        if log and "--force" not in sys.argv: sys.exit(f"Test đã chạy {len(log)} lần (lần đầu {log[0]['at']}). Dùng --force nếu thật sự cần.")
+        res = measure("test"); show(res)
+        log.append({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "forced": "--force" in sys.argv})
+        TESTLOG.write_text(json.dumps(log, indent=1))
+        (HERE / "results" / "categorizer" / "test_result.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

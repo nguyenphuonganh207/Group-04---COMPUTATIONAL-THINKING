@@ -6,6 +6,12 @@
 
 import re
 
+# [v2] Dùng hằng của schema Phương Anh nếu import được (chạy trong repo), nếu không thì "Other"
+try:
+    from ..schema.schema import CATEGORY_OTHER
+except ImportError:  # chạy riêng lẻ / pytest import trực tiếp
+    CATEGORY_OTHER = "Other"
+
 # Ngưỡng: điểm >= ngưỡng thì gán category, thấp hơn thì cho vào "Other"
 # Giá trị này chỉ là tạm, sẽ chọn lại trên dữ liệu dev ở tuần 2
 THRESHOLD = 0.5
@@ -30,9 +36,13 @@ KEYWORDS = {
            "SUGAR", "SALT", "FLOUR", "OIL", "NOODLE", "NOODLES", "BISCUIT",
            "COOKIE", "CHOCOLATE", "CANDY", "SNACK", "CHIPS", "CHEESE", "BUTTER",
            "YOGURT", "COLA", "COFFEE", "TEA", "JUICE", "WATER", "MINERAL",
-           "DRINK", "SODA", "CEREAL", "SAUCE", "JAM", "WHOLEMEAL", "BUN", "BUNS"],
+           "DRINK", "SODA", "CEREAL", "SAUCE", "JAM", "WHOLEMEAL", "BUN", "BUNS",
+           # [v2] thêm từ khóa tổng quát (nước ngọt, thịt nguội)
+           "COKE", "PEPSI", "SPRITE", "MILO", "BACON", "HAM"],
     "02": ["BEER", "WINE", "WHISKY", "VODKA", "BRANDY", "STOUT", "CIGARETTE",
-           "TOBACCO"],
+           "TOBACCO",
+           # [v2] nhãn bia phổ biến
+           "CARLSBERG", "TIGER", "HEINEKEN", "GUINNESS", "BUDWEISER"],
     "03": ["SHIRT", "TSHIRT", "PANTS", "JEANS", "DRESS", "SOCK", "SOCKS",
            "SHOES", "SANDAL", "SLIPPER", "HAT", "JACKET", "UNDERWEAR"],
     "05": ["DETERGENT", "DISHWASH", "BLEACH", "SPONGE", "BROOM", "MOP", "BUCKET",
@@ -42,13 +52,16 @@ KEYWORDS = {
     "06": ["PANADOL", "PARACETAMOL", "TABLET", "CAPSULE", "VITAMIN", "MEDICINE",
            "SYRUP", "PLASTER", "BANDAGE", "MASK", "THERMOMETER", "ANTISEPTIC",
            "OINTMENT", "COUGH", "FLU"],
-    "07": ["PETROL", "DIESEL", "RON95", "RON97", "FUEL", "PARKING", "LITRE", "PUMP"],
+    "07": ["PETROL", "DIESEL", "RON95", "RON97", "FUEL", "PARKING", "LITRE", "PUMP",
+           "VPOWER", "UNLEADED"],  # [v2] V-POWER được nối thành VPOWER ở normalize_name
     "09": ["TOY", "GAME", "PUZZLE", "DOLL", "CLAY", "MODELLING", "BOOK",
            "NOTEBOOK", "PEN", "PENCIL", "ERASER", "MARKER", "STATIONERY",
            "CRAYON", "STAPLER", "GLUE", "RULER", "FOLDER", "MAGAZINE",
-           "NEWSPAPER"],
+           "NEWSPAPER", "A4"],  # [v2] A4 (giấy văn phòng)
     "11": ["RESTAURANT", "MEAL", "NASI", "LEMAK", "BURGER", "PIZZA", "FRIES",
-           "TAKEAWAY"],
+           "TAKEAWAY",
+           # [v2] đồ uống pha tại quán
+           "CAPPUCCINO", "CAPPUCINO", "LATTE", "ESPRESSO"],
     "13": ["SHAMPOO", "SOAP", "TOOTHPASTE", "TOOTHBRUSH", "LOTION", "CREAM",
            "DEODORANT", "TISSUE", "DIAPER", "RAZOR", "SANITARY", "PERFUME",
            "COSMETIC", "LIPSTICK", "CONDITIONER", "WIPES"],
@@ -63,6 +76,8 @@ def normalize_name(name):
     name = name.upper()
     # thay mọi thứ không phải chữ/số bằng khoảng trắng
     name = re.sub(r"[^A-Z0-9]", " ", name)
+    # [v2] V-POWER bị tách thành "V POWER", nối lại để khớp từ khóa VPOWER
+    name = re.sub(r"\bV POWER\b", "VPOWER", name)
     words = name.split()
     kept = []
     for w in words:
@@ -99,14 +114,22 @@ def score_by_category(words):
     return scores
 
 
-def categorize(item_name):
+# [v2] Quy tắc 4: món/đồ uống chế biến sẵn mang về (B), (TA), T.AWAY vẫn là 11
+TAKEAWAY_MARK = re.compile(r"\((?:B|TA)\)|\bT\.?\s?AWAY\b")
+
+
+def categorize_item(name):
     # Trả về (category, confidence)
     # confidence chỉ là điểm để so với ngưỡng, chưa phải xác suất
-    words = normalize_name(item_name).split()
+    words = normalize_name(name).split()
     scores = score_by_category(words)
 
+    # [v2] có ký hiệu mang về thì xếp 11, trừ rượu bia/thuốc lá (quy tắc 8: luôn 02)
+    if TAKEAWAY_MARK.search(name.upper()) and "02" not in scores:
+        return "11", 0.9
+
     if len(scores) == 0:
-        return "Other", 0.0
+        return CATEGORY_OTHER, 0.0
 
     # tìm nhóm điểm cao nhất và điểm cao thứ hai
     best_code = None
@@ -128,7 +151,13 @@ def categorize(item_name):
 
     if confidence >= THRESHOLD:
         return best_code, confidence
-    return "Other", confidence
+    return CATEGORY_OTHER, confidence
+
+
+def categorize(item_name):
+    # [v2] Hàm theo hợp đồng pipeline (stubs.py): categorize(item_name) -> (category, confidence)
+    # pipeline.STAGES gọi đúng tên này; thiếu hàm thì pipeline âm thầm dùng stub.
+    return categorize_item(item_name)
 
 
 def categorize_receipt(record):
@@ -140,10 +169,17 @@ def categorize_receipt(record):
         return record
 
     for item in record["items"]:
-        category, confidence = categorize(item["name"])
+        category, confidence = categorize_item(item["name"])
         item["category"] = category
         item["confidence"] = confidence
+        # [v2] Không thêm trường needs_review: item trong bản ghi cuối của pipeline chỉ có
+        # name/quantity/unit_price/line_total/category/confidence. Dùng needs_review(item) để suy ra.
     return record
+
+
+def needs_review(item):
+    # [v2] Item vào Other thì người dùng cần tự gán nhãn (suy ra từ category, không lưu thêm trường)
+    return item["category"] == CATEGORY_OTHER
 
 
 def other_ratio(items):
@@ -152,6 +188,6 @@ def other_ratio(items):
         return 0.0
     count = 0
     for item in items:
-        if item["category"] == "Other":
+        if item["category"] == CATEGORY_OTHER:
             count = count + 1
     return count / len(items)
