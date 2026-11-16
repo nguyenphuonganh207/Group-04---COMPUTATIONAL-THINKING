@@ -119,3 +119,19 @@ def test_name_that_is_a_number_and_a_short_word_is_kept():
 def test_confirmed_quantity_wins_over_the_leading_number():
     it = parse_item("2 SS EZL A4 CYBER MIX COLOR PAPER 100'S8 008 1 X 8.90 8.90 S")
     assert it["quantity"] == 1 and it["name"].startswith("SS EZL")
+
+@pytest.mark.parametrize(
+    "line,name",
+    [
+        ("CN PEAR 000004023432 5.50", "CN PEAR"),
+        ("CHEESE SLICE 1 RM12.60", "CHEESE SLICE"),
+        ("TOAST (B) - CHEESE *# 1 RM9.45 ST", "TOAST (B) - CHEESE"),
+        ('FOMEC"S LUCKY BLESSINGS @101.89', 'FOMEC"S LUCKY BLESSINGS'),
+    ],
+)
+def test_noise_at_the_end_of_a_name_is_removed(line, name):
+    assert parse_item(line)["name"] == name
+
+def test_leading_one_is_removed_even_from_a_one_letter_name():
+    it = parse_item("1 D 5.00 SR")
+    assert it["name"] == "D" and it["quantity"] == 1

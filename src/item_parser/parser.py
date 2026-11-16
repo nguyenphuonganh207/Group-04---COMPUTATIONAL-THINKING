@@ -24,13 +24,18 @@ SKIP_LINE = re.compile(
 
 # Tokens that can be a unit price inside an item line: "10.00" or "RM33.90".
 UNIT_TOKEN = re.compile(r"^(?:RM)?(\d+\.\d{2})$", re.IGNORECASE)
-# Tokens that can be a quantity: "2", "0.9", "1.250" (two decimals means a price).
-QTY_TOKEN = re.compile(r"^\d+(?:\.\d|\.\d{3})?$")
+# Tokens that can be a quantity: "2", "0.9", "12.00", "1.250" (at most 3 decimals;
+# "1.5000" is a unit price). They are only used when quantity * unit price equals
+# the printed line total.
+QTY_TOKEN = re.compile(r"^\d+(?:\.\d{1,3})?$")
 QTY_X_BEFORE = re.compile(r"^[Xx](\d+)$")  # "X1"
 QTY_X_AFTER = re.compile(r"^(\d+)[Xx]$")  # "1X"
 QTY_STAR_PREFIX = re.compile(r"^(\d+(?:\.\d+)?)\*(.*)$")  # "15*BAG"
+QTY_GLUED = re.compile(r"^(\d+(?:\.\d+)?)([A-Za-z]{2,})$")  # "4BOTOL"
+NEGATIVE_TOKEN = re.compile(r"^-(\d+\.\d{2})$")  # "-28.90" (a discount inside the line)
 # Leftover numbers and symbols at the end of a name after quantity and unit price are removed.
 TRAILING_JUNK = re.compile(r"^[\d.,@*/xX]+$")
+
 
 def _amount(quantity: Decimal, unit_price: int) -> int:
     """quantity * unit_price rounded to a whole unit (cent)."""
@@ -60,8 +65,13 @@ def _quantity_candidates(tokens: list):
             m = QTY_STAR_PREFIX.match(token)
             if m:
                 yield j, Decimal(m.group(1)), (m.group(2) or None)
+                continue
+            m = QTY_GLUED.match(token)
+            if m:
+                yield j, Decimal(m.group(1)), m.group(2)
 
-def _split_qty_unit(tokens: list, line_total: int, explicit_qty=None):
+
+def _match_qty_unit(tokens: list, line_total: int, explicit_qty=None):
     """Find a quantity and unit price whose product equals line_total.
 
     The arithmetic check keeps this safe: tokens are only taken out of the
@@ -101,11 +111,40 @@ def _strip_leading_numbers(name: str):
     removed = []
     while len(tokens) > 1 and tokens[0].isdigit():
         removed.append(tokens.pop(0))
-    if not removed or _is_weak_name(" ".join(tokens)):
+    remaining = " ".join(tokens)
+    only_one = removed == ["1"] and any(ch.isalpha() for ch in remaining)
+    if not removed or (_is_weak_name(remaining) and not only_one):
         return name, None
     first = removed[0]
     quantity = int(first) if len(first) <= 2 and int(first) > 0 else None
     return " ".join(tokens), quantity
+
+def _split_qty_unit(tokens: list, line_total: int, explicit_qty=None):
+    """Like _match_qty_unit, and also accepts a discount printed inside the line.
+
+    "10 IB-RDM 28.90 -28.90 260.10": 10 * 28.90 - 28.90 = 260.10.
+    """
+    found = _match_qty_unit(tokens, line_total, explicit_qty)
+    if found:
+        return found
+    negatives = [t for t in tokens if NEGATIVE_TOKEN.match(t)]
+    if negatives:
+        adjustment = sum(-to_cents(NEGATIVE_TOKEN.match(t).group(1)) for t in negatives)
+        without = [t for t in tokens if not NEGATIVE_TOKEN.match(t)]
+        return _match_qty_unit(without, line_total - adjustment, explicit_qty)
+    return None
+
+
+# Noise at the end of a name: long barcodes, symbols and a lone 1 ("CHEESE SLICE 1").
+TRAILING_NOISE = re.compile(r"^(?:\d{8,}|[@*#]+|1)$")
+
+
+def _strip_trailing_noise(name: str) -> str:
+    tokens = name.split()
+    while len(tokens) > 1 and TRAILING_NOISE.match(tokens[-1]):
+        tokens.pop()
+    clean = " ".join(tokens)
+    return name if _is_weak_name(clean) else clean
 
 def parse_item(text: str):
     """Parse one BODY line. Return an item dict, or None if the line is not an item."""
@@ -139,6 +178,7 @@ def parse_item(text: str):
             name = " ".join(tokens)
 
     name, leading_quantity = _strip_leading_numbers(name)
+    name = _strip_trailing_noise(name)
     if leading_quantity is not None and explicit_qty is None and split is None:
         quantity = leading_quantity  # nothing else says how many: use the leading number
 
