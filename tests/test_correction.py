@@ -17,7 +17,9 @@ except ImportError:
 
 from categorizer import categorize_receipt, needs_review  # noqa: E402
 from correction import (apply_correction, category_totals, correction_count,  # noqa: E402
-                        corrections_per_receipt, load_log, save_log)
+                        corrections_per_receipt, interactive_correct,
+                        list_other_items, load_log, main as correction_main,
+                        save_log)
 
 
 def fresh():
@@ -92,3 +94,26 @@ def test_luu_va_doc_log(tmp_path):
 def test_corrections_per_receipt():
     assert corrections_per_receipt({"A": [1, 2], "B": []}) == 1.0
     assert corrections_per_receipt({}) == 0.0
+
+
+def test_list_other_items_va_interactive_correct():
+    r = fresh()
+    others = list_other_items(r)
+    assert len(others) == 1 and others[0][0] == 2
+    inputs = iter(["06"])
+    log = interactive_correct(r, input_fn=lambda _: next(inputs), output_fn=lambda *_: None)
+    assert len(log) == 1
+    assert r["items"][2]["category"] == "06"
+    assert list_other_items(r) == []
+
+
+def test_correction_cli_set(tmp_path):
+    import json
+    r = fresh()
+    p = tmp_path / "sample.json"
+    p.write_text(json.dumps(r), encoding="utf-8")
+    assert correction_main([str(p), "-s", "2=06"]) == 0
+    updated = json.loads(p.read_text(encoding="utf-8"))
+    assert updated["items"][2]["category"] == "06"
+    log = load_log(tmp_path / "sample.corrections.json")
+    assert len(log) == 1 and log[0]["to"] == "06"

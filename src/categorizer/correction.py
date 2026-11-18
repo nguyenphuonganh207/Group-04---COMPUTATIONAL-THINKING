@@ -7,14 +7,20 @@
 #   - item.category phải là mã 2 chữ số hoặc "Other"; confidence phải là số trong 0.0..1.0.
 #   - bản ghi bị từ chối (REJECTED, items rỗng) thì không có gì để sửa.
 #
-# Cách dùng:
+# Cách dùng trong code:
 #   log = []
 #   apply_correction(record, 2, "09", log)      # sửa record tại chỗ, thêm 1 dòng vào log
 #   category_totals(record)                      # {"01": 2760, "09": 500, ...}
 #   correction_count(log)                        # số lần sửa của receipt này
+#
+# Cách chạy trực tiếp từ dòng lệnh (CLI):
+#   python -m src.categorizer.correction ket_qua.json -s 2=09
+#   python -m src.categorizer.correction ket_qua.json          # chế độ hỏi-đáp từng dòng Other
 
+import argparse
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 try:
     from ..schema.schema import CATEGORY_OTHER, STATUS_REJECTED
@@ -35,6 +41,17 @@ USER_CONFIDENCE = 1.0
 def valid_categories():
     # Chỉ cho chọn các nhóm nhóm đã dùng (COICOP_NAMES) hoặc "Other" (quy tắc 2 của định nghĩa nhãn)
     return list(COICOP_NAMES) + [CATEGORY_OTHER]
+
+
+def list_other_items(record):
+    # Trả về danh sách [(item_index, item), ...] của các dòng đang có category == "Other"
+    if record.get("validation", {}).get("status") == STATUS_REJECTED:
+        return []
+    return [
+        (idx, item)
+        for idx, item in enumerate(record.get("items") or [])
+        if item.get("category") == CATEGORY_OTHER
+    ]
 
 
 def apply_correction(record, item_index, new_category, log, allowed=None):
@@ -68,6 +85,28 @@ def apply_correction(record, item_index, new_category, log, allowed=None):
     return True
 
 
+def interactive_correct(record, log=None, input_fn=input, output_fn=print):
+    # Hỏi người dùng sửa nhãn từng item đang là "Other" trong record
+    if log is None:
+        log = []
+    others = list_other_items(record)
+    if not others:
+        output_fn("Không có item nào thuộc nhóm Other cần sửa.")
+        return log
+
+    output_fn("Danh sách mã COICOP hợp lệ:")
+    for code, desc in COICOP_NAMES.items():
+        output_fn(f"  {code}: {desc}")
+    output_fn(f"\nTìm thấy {len(others)} item đang ở nhóm Other:")
+    for idx, item in others:
+        prompt = f"  [{idx}] {item['name']} (line_total={item['line_total']}) -> Nhập mã mới (Enter để giữ Other): "
+        choice = input_fn(prompt).strip()
+        if not choice:
+            continue
+        apply_correction(record, idx, choice, log)
+    return log
+
+
 def correction_count(log):
     return len(log)
 
@@ -99,3 +138,47 @@ def load_log(path):
             return json.load(f)
     except FileNotFoundError:
         return []
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        prog="python -m src.categorizer.correction",
+        description="Xem và sửa nhãn Other cho bản ghi receipt JSON.",
+    )
+    ap.add_argument("receipt_json", help="Đường dẫn file .json của hóa đơn")
+    ap.add_argument(
+        "-s", "--set",
+        action="append",
+        default=[],
+        metavar="INDEX=CATEGORY",
+        help="Sửa trực tiếp item thứ INDEX sang mã CATEGORY (ví dụ: -s 2=09 -s 4=02)",
+    )
+    ap.add_argument(
+        "--log",
+        help="Đường dẫn file lưu log sửa nhãn (mặc định: <receipt_json>.corrections.json)",
+    )
+    args = ap.parse_args(argv)
+
+    path = Path(args.receipt_json)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    log_path = Path(args.log) if args.log else path.with_suffix(".corrections.json")
+    log = load_log(log_path)
+
+    if args.set:
+        for pair in args.set:
+            idx_str, sep, cat_code = pair.partition("=")
+            if not sep:
+                raise ValueError(f"Định dạng sai: {pair!r} (cần INDEX=CATEGORY, ví dụ 2=09)")
+            apply_correction(record, int(idx_str), cat_code.strip(), log)
+    else:
+        interactive_correct(record, log)
+
+    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    save_log(log, log_path)
+    print(f"Đã lưu bản ghi ({correction_count(log)} lần sửa) vào {path} và log tại {log_path}")
+    print("Tổng tiền theo nhóm sau khi sửa:", category_totals(record))
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

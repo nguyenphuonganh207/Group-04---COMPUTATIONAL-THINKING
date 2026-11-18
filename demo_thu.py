@@ -1,0 +1,52 @@
+"""Demo phần của Thư: categorizer + correction (chạy riêng, không cần các module khác).
+
+Chạy từ thư mục gốc của repo:
+    python demo_thu.py            (đặt file này ở thư mục gốc repo)
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src" / "categorizer"))
+import categorizer as cat
+import correction as cor
+
+# (tên item như parser của Hà đưa ra, thành tiền theo đơn vị nhỏ nhất)
+ITEMS = [
+    ("MILK 1L", 650),
+    ("O.C. WHITE 2.13", 1065),
+    ("NASI LEMAK (B)", 700),
+    ("PANADOL 500MG 10S", 890),
+    ("MYSTERY ITEM XYZ", 1200),       # item lạ -> Other
+    ("ASAHI 330ML", 900),             # biết là bia nhưng từ điển chưa có -> Other
+]
+
+record = {
+    "receipt_id": "DEMO_001",
+    "validation": {"status": "OK"},
+    "guardrail": {"is_receipt": True},
+    "items": [{"name": n, "quantity": 1, "unit_price": p, "line_total": p} for n, p in ITEMS],
+}
+
+print("=== 1. Phân loại tự động ===")
+cat.categorize_receipt(record)
+for i, it in enumerate(record["items"]):
+    flag = "  <-- cần xem lại (Other)" if cat.needs_review(it) else ""
+    print(f"[{i}] {it['name']:<22} -> {it['category']:<6} conf={it['confidence']}{flag}")
+print(f"Tỷ lệ Other: {cat.other_ratio(record['items']):.0%}")
+
+print("\n=== 2. Tổng tiền theo nhóm TRƯỚC khi sửa ===")
+before = cor.category_totals(record)
+print(before)
+
+print("\n=== 3. Người dùng sửa nhãn ===")
+log = []
+cor.apply_correction(record, 4, "09", log)   # MYSTERY ITEM XYZ -> 09
+cor.apply_correction(record, 5, "02", log)   # ASAHI -> 02 (bia)
+for row in log:
+    print(f"  {row['item_name']}: {row['from']} -> {row['to']} (conf cũ {row['from_confidence']})")
+print("Số lần sửa của receipt:", cor.correction_count(log))
+
+print("\n=== 4. Tổng tiền theo nhóm SAU khi sửa ===")
+after = cor.category_totals(record)
+print(after)
+print("Tổng không đổi:", sum(before.values()) == sum(after.values()), f"({sum(after.values())})")

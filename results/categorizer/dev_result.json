@@ -1,0 +1,139 @@
+{
+ "split": "dev",
+ "benchmark": "assign_Thu_80.csv",
+ "params": {
+  "THRESHOLD": 0.6
+ },
+ "hang_hoa": {
+  "n": 49,
+  "accuracy": [
+   47,
+   49
+  ],
+  "other_rate": [
+   4,
+   49
+  ],
+  "known_accuracy": [
+   43,
+   43
+  ],
+  "known_to_other": [
+   0,
+   43
+  ],
+  "known_wrong_group": [
+   0,
+   43
+  ],
+  "unknown_to_other": [
+   4,
+   6
+  ],
+  "distinct_accuracy": [
+   32,
+   34
+  ],
+  "corrections": [
+   2,
+   41
+  ],
+  "errors": [
+   {
+    "item_id": "ITEM_007",
+    "raw_line": "15*BAG * 24.90 373.50 SR",
+    "label": "Other",
+    "pred": "05",
+    "conf": 0.9
+   },
+   {
+    "item_id": "ITEM_064",
+    "raw_line": "TIMI EC-110 CHEQUE 1.00 399.00 SR",
+    "label": "Other",
+    "pred": "09",
+    "conf": 0.95
+   }
+  ]
+ },
+ "tat_ca": {
+  "n": 54,
+  "accuracy": [
+   51,
+   54
+  ],
+  "other_rate": [
+   8,
+   54
+  ],
+  "known_accuracy": [
+   43,
+   43
+  ],
+  "known_to_other": [
+   0,
+   43
+  ],
+  "known_wrong_group": [
+   0,
+   43
+  ],
+  "unknown_to_other": [
+   8,
+   11
+  ],
+  "distinct_accuracy": [
+   36,
+   39
+  ],
+  "corrections": [
+   3,
+   46
+  ],
+  "errors": [
+   {
+    "item_id": "ITEM_007",
+    "raw_line": "15*BAG * 24.90 373.50 SR",
+    "label": "Other",
+    "pred": "05",
+    "conf": 0.9
+   },
+   {
+    "item_id": "ITEM_064",
+    "raw_line": "TIMI EC-110 CHEQUE 1.00 399.00 SR",
+    "label": "Other",
+    "pred": "09",
+    "conf": 0.95
+   },
+   {
+    "item_id": "ITEM_118",
+    "raw_line": "TNG RELOAD RM 30 1 RM 29.50 ES",
+    "label": "Other",
+    "pred": "07",
+    "conf": 0.95
+   }
+  ]
+ },
+ "master_dev_tat_ca": {
+  "n": 160,
+  "accuracy": [
+   154,
+   160
+  ],
+  "other_rate": [
+   33,
+   160
+  ],
+  "known_accuracy": [
+   121,
+   122
+  ],
+  "known_to_other": [
+   0,
+   122
+  ],
+  "corrections": [
+   6,
+   96
+  ]
+ }
+}

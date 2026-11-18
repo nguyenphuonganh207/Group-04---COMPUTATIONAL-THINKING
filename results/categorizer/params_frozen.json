@@ -1,23 +1,46 @@
 {
   "params": {
-    "THRESHOLD": 0.5
+    "THRESHOLD": 0.6
   },
-  "categorizer_sha": "0c67d554ae8eae93",
+  "categorizer_sha": "0a77b13852941d29",
   "dev_sha": "f541f00f94c668f9",
-  "frozen_at": "2026-11-15T16:25:26+00:00",
+  "frozen_at": "2026-11-18T18:15:06+00:00",
   "dev_hang_hoa": {
     "n": 49,
     "accuracy": [
-      41,
+      47,
       49
     ],
     "other_rate": [
-      10,
+      4,
       49
     ],
     "corrections": [
-      8,
+      2,
       41
+    ]
+  },
+  "master_dev_160": {
+    "n": 160,
+    "accuracy": [
+      154,
+      160
+    ],
+    "other_rate": [
+      33,
+      160
+    ],
+    "known_accuracy": [
+      121,
+      122
+    ],
+    "known_to_other": [
+      0,
+      122
+    ],
+    "corrections": [
+      6,
+      96
     ]
   }
 }

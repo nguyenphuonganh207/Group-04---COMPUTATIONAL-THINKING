@@ -13,7 +13,9 @@ def test_sample_record_is_valid():
     assert validate_record(sample_record()) == []
 
 
-def test_end_to_end_with_all_stubs():
+def test_end_to_end_with_all_stubs(monkeypatch):
+    import importlib
+    monkeypatch.setattr(importlib, "import_module", lambda name: (_ for _ in ()).throw(ModuleNotFoundError(name=name)))
     p = Pipeline()
     rec = p.process_file(DATA / "sample_receipt.txt")
     assert validate_record(rec) == []
@@ -90,7 +92,9 @@ def test_failing_module_falls_back_with_warning():
     assert rec["store"] == "F&P PHARMACY"
 
 
-def test_strict_mode_raises_on_missing_module():
+def test_strict_mode_raises_on_missing_module(monkeypatch):
+    import importlib
+    monkeypatch.setattr(importlib, "import_module", lambda name: (_ for _ in ()).throw(ModuleNotFoundError(name=name)))
     with pytest.raises(ModuleNotFoundError):
         Pipeline(strict=True).process_file(DATA / "sample_receipt.txt")
 

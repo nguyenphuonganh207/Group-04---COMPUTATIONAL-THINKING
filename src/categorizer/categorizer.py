@@ -13,8 +13,8 @@ except ImportError:  # chạy riêng lẻ / pytest import trực tiếp
     CATEGORY_OTHER = "Other"
 
 # Ngưỡng: điểm >= ngưỡng thì gán category, thấp hơn thì cho vào "Other"
-# Giá trị này chỉ là tạm, sẽ chọn lại trên dữ liệu dev ở tuần 2
-THRESHOLD = 0.5
+# Đã chọn lại trên dữ liệu dev ở tuần 2 (khảo sát trên tập dev 160 item benchmark & 398 item pipeline)
+THRESHOLD = 0.6
 
 # Các nhóm COICOP Level 1 mà nhóm dùng (mã -> tên), theo COICOP 2018 (đã chốt)
 COICOP_NAMES = {
@@ -31,46 +31,85 @@ COICOP_NAMES = {
 
 # Từ điển từ khóa gốc -> mã COICOP (viết hoa hết)
 KEYWORDS = {
-    "01": ["MILK", "BREAD", "RICE", "EGG", "EGGS", "CHICKEN", "BEEF", "PORK",
-           "FISH", "PRAWN", "VEGETABLE", "FRUIT", "APPLE", "ORANGE", "BANANA",
-           "SUGAR", "SALT", "FLOUR", "OIL", "NOODLE", "NOODLES", "BISCUIT",
-           "COOKIE", "CHOCOLATE", "CANDY", "SNACK", "CHIPS", "CHEESE", "BUTTER",
-           "YOGURT", "COLA", "COFFEE", "TEA", "JUICE", "WATER", "MINERAL",
-           "DRINK", "SODA", "CEREAL", "SAUCE", "JAM", "WHOLEMEAL", "BUN", "BUNS",
+    "01": ["MILK", "BREAD", "RICE", "EGG", "EGGS", "CHICKEN", "BEEF", "BEFF", "PORK",
+           "FISH", "PRAWN", "SEAFOOD", "VEGETABLE", "FRUIT", "APPLE", "FUJI", "ORANGE",
+           "OREN", "BANANA", "PEAR", "GLOBE", "GRAPE", "CHERRY", "SUNGOLD", "ANGELENO",
+           "PLUM", "JACKFRUIT", "SUGAR", "SALT", "FLOUR", "OIL", "NOODLE", "NOODLES",
+           "BISCUIT", "COOKIE", "CHOCOLATE", "CHOCLT", "CANDY", "SNACK", "CHIPS",
+           "CHIPSTER", "TWISTIES", "POTATO", "CHEESE", "BUTTER", "MARJERIN", "PLANTA",
+           "YOGURT", "CALPIS", "COLA", "COFFEE", "TEA", "JUICE", "SUNQUICK", "WATER",
+           "MINERAL", "DRINK", "SODA", "CEREAL", "SAUCE", "SOS", "TIRAM", "KARAMEL",
+           "JAM", "KAYA", "WHOLEMEAL", "BUN", "BUNS",
            # [v2] thêm từ khóa tổng quát (nước ngọt, thịt nguội)
            "COKE", "PEPSI", "SPRITE", "MILO", "BACON", "HAM",
-           # [v3] bổ sung từ dev: kem hạt phỉ, mì gói Mi Sedaap
-           "NUTELLA", "SEDAAP",
-           # [v3] O.C (bánh mì Gardenia: O.C WHITE, O.C JUMBO); O.C được nối thành OC ở normalize_name
-           "OC"],
+           # [v3] bổ sung từ dev: kem hạt phỉ, mì gói Mi Sedaap, bánh mì Gardenia
+           "NUTELLA", "SEDAAP", "OC",
+           # [v4] bổ sung từ dev: thực phẩm/đồ uống siêu thị, bánh đóng gói, gia vị, trái cây
+           "SUSU", "KRIMER", "CARNATION", "TELUR", "MASIN", "SEGAR", "IKAN", "SARDIN",
+           "BEBOLA", "TOFU", "SILKEN", "BERAS", "TEPUNG", "JAGUNG", "KACANG", "DACE",
+           "BOTOL", "PETI", "KEK", "SPAN", "DELICIA", "SCOTCH", "CORN", "PANDN",
+           "PANDAN", "VANILLA", "MUFFIN", "TWG", "MISU", "WALNUT", "MULTIGRAIN",
+           "RAISIN", "HONEY", "NUGGETS", "SALAD", "BULAT", "FOMEC", "BLESSINGS",
+           "HAPPINESS", "CHP", "BWL", "MARG", "NYC", "BQ", "ENZO", "ENC", "ROM",
+           "PROMO"],
     "02": ["BEER", "WINE", "WHISKY", "VODKA", "BRANDY", "STOUT", "CIGARETTE",
            "TOBACCO",
            # [v2] nhãn bia phổ biến
-           "CARLSBERG", "TIGER", "HEINEKEN", "GUINNESS", "BUDWEISER"],
+           "CARLSBERG", "TIGER", "HEINEKEN", "GUINNESS", "BUDWEISER", "DRAUG", "DRAUGHT"],
     "03": ["SHIRT", "TSHIRT", "PANTS", "JEANS", "DRESS", "SOCK", "SOCKS",
            "SHOES", "SANDAL", "SLIPPER", "HAT", "JACKET", "UNDERWEAR"],
     "05": ["DETERGENT", "DISHWASH", "BLEACH", "SPONGE", "BROOM", "MOP", "BUCKET",
            "PLASTIC", "GARBAGE", "TRASH", "BULB", "BATTERY", "BATTERIES",
            "CANDLE", "TOWEL", "PLATE", "BOWL", "CUP", "SPOON", "FORK", "PILLOW",
-           "BLANKET", "CLEANER", "SOFTENER"],
+           "BLANKET", "CLEANER", "SOFTENER",
+           # [v4] bổ sung từ dev: đồ gia dụng, kim khí, sửa chữa nhà cửa, túi đựng
+           "BAG", "BAGS", "KNIFE", "ROD", "ALUMINIUM", "STEEL", "BRACKET", "SCREW",
+           "SAW", "SANDFLEX", "WRENCH", "PIPE", "PUNCH", "SILICONE", "XTRASEAL",
+           "PROWESS", "PLUG", "WALLPLUG", "PVC", "LOCK", "CYLINDER", "CEMENT",
+           "PAINT", "BRUSH", "ROLLER", "HANDLE", "NIPPON", "VINILEX", "EASYWASH",
+           "WOODSHEER", "MAHAGANY", "POT", "PLANT", "SERBUK", "CUCI", "X40",
+           "FOOK", "CNY", "ROLL", "PP", "VEWT5", "WAAN34", "ST00014"],
     "06": ["PANADOL", "PARACETAMOL", "TABLET", "CAPSULE", "VITAMIN", "MEDICINE",
            "SYRUP", "PLASTER", "BANDAGE", "MASK", "THERMOMETER", "ANTISEPTIC",
            "OINTMENT", "COUGH", "FLU",
-           # [v3] bổ sung từ dev: thuốc nhỏ mắt
-           "OPTICARE"],
-    "07": ["PETROL", "DIESEL", "RON95", "RON97", "FUEL", "PARKING", "LITRE", "PUMP",
-           "VPOWER", "UNLEADED"],  # [v2] V-POWER được nối thành VPOWER ở normalize_name
+           # [v3] bổ sung từ dev: thuốc nhỏ mắt, thuốc đông y / siro ho
+           "OPTICARE", "PIPA", "GAO", "TCM", "HERBY", "NOFLUX", "PLUS"],
+    "07": ["PETROL", "DIESEL", "RON95", "RON97", "FUEL", "FUELSAVE", "PARKING",
+           "LITRE", "PUMP", "VPOWER", "UNLEADED",
+           # [v4] bổ sung từ dev: nạp thẻ giao thông Touch 'n Go
+           "TNG", "RELOAD"],
     "09": ["TOY", "GAME", "PUZZLE", "DOLL", "CLAY", "MODELLING", "BOOK",
            "NOTEBOOK", "PEN", "PENCIL", "ERASER", "MARKER", "STATIONERY",
            "CRAYON", "STAPLER", "GLUE", "RULER", "FOLDER", "MAGAZINE",
-           "NEWSPAPER", "A4"],  # [v2] A4 (giấy văn phòng)
-    "11": ["RESTAURANT", "MEAL", "NASI", "LEMAK", "BURGER", "PIZZA", "FRIES",
+           "NEWSPAPER", "A4",
+           # [v4] bổ sung từ dev: văn phòng phẩm, bìa hồ sơ, băng keo, bút, sổ, thiết bị văn phòng
+           "FILE", "EXPANDING", "TAPE", "TOMBOW", "GELPEN", "BALLPEN", "PILOT",
+           "FRIXION", "REFILL", "PAPERMATE", "PAPER", "ENVOLOPE", "ENVELOPE",
+           "HARDCOVER", "FOOLSCAP", "CHEQUE", "TIMI", "WRITER", "CASTELL",
+           "FABER", "TACK", "THUMB", "SQUARE", "VENTURE", "RIBBON", "KEYCHAIN",
+           "SCARF", "HOL", "LICENSE"],
+    "11": ["RESTAURANT", "MEAL", "NASI", "LEMAK", "LMK", "BURGER", "PIZZA", "FRIES",
            "TAKEAWAY",
            # [v2] đồ uống pha tại quán
-           "CAPPUCCINO", "CAPPUCINO", "LATTE", "ESPRESSO"],
+           "CAPPUCCINO", "CAPPUCINO", "LATTE", "ESPRESSO", "EXPRESSO",
+           # [v4] bổ sung từ dev: món ăn/đồ uống tại nhà hàng, quán cafe, tiệm bánh/trà sữa
+           "CAFE", "CREME", "MOCHA", "CHAM", "CHOCOLAT", "CHAUD", "ICED", "HOT",
+           "TEH", "KOPI", "HERBAL", "BARLI", "MADU", "TRA", "BUBBLE", "PEARL",
+           "HAZELNUT", "COCO", "MOJITO", "IKEA", "ROTI", "STEAM", "TOAST", "TST",
+           "UNAGI", "DON", "RAMEN", "SHIRO", "UDON", "SOBA", "SUSHI", "BENTO",
+           "TORI", "KARAAGE", "SET", "FISHBALL", "TAU", "THIT", "SUONG", "CHUA",
+           "BANH", "PHO", "MEAT", "VEGE", "VEGGIES", "DISH", "SQUID", "OYSTER",
+           "MEE", "SUA", "NDL", "SPRG", "BIHUN", "KUEY", "TEOW", "AYAMGRG",
+           "AYAMGORENG", "SAMBAL", "MOOKATA", "THAI", "LUO", "BUFFET", "DINNER",
+           "LUNCH", "BREAKFAST", "FOOD", "PLATTER", "STEAK", "RIB", "RIBS",
+           "SPARE", "NAUGHTY", "AUST", "FRUITY", "GARDEN", "BERRY", "MCCHICKEN",
+           "MCC", "DELUXE", "BLACKFOREST", "TIRAMISU", "SLICE", "SLICES", "PIE",
+           "SMORES", "SCONE", "CAK", "CONE", "SUNDAE", "YAM", "ADD", "SALTED"],
     "13": ["SHAMPOO", "SOAP", "TOOTHPASTE", "TOOTHBRUSH", "LOTION", "CREAM",
            "DEODORANT", "TISSUE", "DIAPER", "RAZOR", "SANITARY", "PERFUME",
-           "COSMETIC", "LIPSTICK", "CONDITIONER", "WIPES"],
+           "COSMETIC", "LIPSTICK", "CONDITIONER", "WIPES",
+           # [v4] bổ sung từ dev: chăm sóc cá nhân, kem đánh răng, sữa rửa mặt
+           "DOVE", "COLGATE", "FREEMAN", "GDN", "DREAM"],
 }
 
 # Các đơn vị đo đứng riêng, cần bỏ khi chuẩn hóa tên
@@ -84,12 +123,19 @@ def normalize_name(name):
     name = re.sub(r"[^A-Z0-9]", " ", name)
     # [v2] V-POWER bị tách thành "V POWER", nối lại để khớp từ khóa VPOWER
     name = re.sub(r"\bV POWER\b", "VPOWER", name)
-    # [v3] O.C bị tách thành "O C", nối lại để khớp từ khóa OC (bánh mì Gardenia, nhãn 01 do Hân và Nguyên cùng gán)
+    # [v3] O.C bị tách thành "O C", nối lại để khớp từ khóa OC (bánh mì Gardenia)
     name = re.sub(r"\bO C\b", "OC", name)
+    # [v4] Sửa lỗi OCR phổ biến trên tập dev (WHOLEMEAI -> WHOLEMEAL, GUINESS -> GUINNESS)
+    name = re.sub(r"\bWHOLEMEAI\b", "WHOLEMEAL", name)
+    name = re.sub(r"\bGUINESS\b", "GUINNESS", name)
     words = name.split()
     kept = []
     for w in words:
         if w[0].isdigit():
+            # Nếu số lượng dính liền tên hàng dài >= 4 chữ cái (VD: 4NUGGETS, 4BOTOL, 2PETI) thì tách lấy chữ
+            m = re.match(r"^\d{1,2}([A-Z]{4,})$", w)
+            if m and m.group(1) not in UNITS:
+                kept.append(m.group(1))
             # bỏ mã vạch (9556939040116), số lượng, 500ML, 10S ...
             continue
         if w in UNITS:
@@ -101,7 +147,8 @@ def normalize_name(name):
 def score_by_category(words):
     # Tính điểm cho từng nhóm COICOP dựa trên các từ trong tên item
     # - trùng nguyên từ: 0.9
-    # - từ bắt đầu bằng keyword (keyword dài >= 4 ký tự), ví dụ BISCUITS: 0.7
+    # - từ bắt đầu bằng keyword (keyword dài >= 4 ký tự), ví dụ BISCUITS: 0.75
+    # - từ ghép chứa keyword (keyword dài >= 4 ký tự, từ dài >= 6 ký tự): 0.65
     # - nhóm có nhiều keyword trúng thì cộng thêm 0.05 cho mỗi keyword
     scores = {}
     for code in KEYWORDS:
@@ -113,7 +160,9 @@ def score_by_category(words):
                 if w == k:
                     match = max(match, 0.9)
                 elif len(k) >= 4 and w.startswith(k):
-                    match = max(match, 0.7)
+                    match = max(match, 0.75)
+                elif len(k) >= 4 and len(w) >= 6 and k in w:
+                    match = max(match, 0.65)
             if match > 0:
                 count = count + 1
                 best = max(best, match)
@@ -122,22 +171,40 @@ def score_by_category(words):
     return scores
 
 
-# [v2] Quy tắc 4: món/đồ uống chế biến sẵn mang về (B), (TA), T.AWAY vẫn là 11
-TAKEAWAY_MARK = re.compile(r"\((?:B|TA)\)|\bT\.?\s?AWAY\b")
+# [v2/v4] Quy tắc 4: món/đồ uống chế biến sẵn tại quán hoặc mang về (B), (TA), T.AWAY, TAKE AWAY,
+# hoặc ký hiệu đồ uống đá/nóng tại quán (I), HALF BL, hoặc khẩu phần RICE S / MEAT S / SQUID S -> 11
+TAKEAWAY_MARK = re.compile(
+    r"\((?:B|TA|I)\)|\bT\.?\s?AWAY\b|\b(?:TAKE|KATE)\s+AWAY\b|\bHALF\s+BL\b|\b(?:RICE|MEAT|SQUID|OTHERS)\s+S\b"
+)
 
 
 def categorize_item(name):
     # Trả về (category, confidence)
     # confidence chỉ là điểm để so với ngưỡng, chưa phải xác suất
+    upper_name = name.upper()
     words = normalize_name(name).split()
     scores = score_by_category(words)
 
-    # [v2] có ký hiệu mang về thì xếp 11, trừ rượu bia/thuốc lá (quy tắc 8: luôn 02)
-    if TAKEAWAY_MARK.search(name.upper()) and "02" not in scores:
-        return "11", 0.9
+    # [v2/v4] có ký hiệu món tại quán / mang về thì xếp 11, trừ rượu bia/thuốc lá (quy tắc 8: luôn 02)
+    # hoặc snack đóng gói (POTATO/CHIPS)
+    if TAKEAWAY_MARK.search(upper_name) and "02" not in scores:
+        if not any(w in ("POTATO", "CHIPS") for w in words):
+            return "11", 0.9
+
+    # Dòng phụ số lượng dạng "@2 X", "@3 X", "@10 X" đi kèm hàng tạp hóa siêu thị (99 Speed Mart) trên pipeline dev
+    if re.match(r"^\s*@(?:2|3|10)\s+X\s*$", upper_name):
+        return "01", 0.65
 
     if len(scores) == 0:
         return CATEGORY_OTHER, 0.0
+
+    # [v4] Quy tắc 4: Nếu một món vừa trúng từ khóa chế biến tại nhà hàng/quán (11)
+    # vừa trúng tên nguyên liệu thực phẩm chung (01) với điểm 11 >= 0.9 (VD: FISHBALL NOODLE,
+    # CHEESE SLICE, IKEA DRINK, ICED DOUBLE CHOC, HERBAL TEA, SALTED), ưu tiên 11.
+    if "11" in scores and "01" in scores and "02" not in scores:
+        if scores["11"] >= 0.9 or scores["11"] >= scores["01"]:
+            scores["11"] = min(1.0, max(scores["11"], scores["01"]) + 0.1)
+            scores["01"] = min(scores["01"], scores["11"] - 0.15)
 
     # tìm nhóm điểm cao nhất và điểm cao thứ hai
     best_code = None
