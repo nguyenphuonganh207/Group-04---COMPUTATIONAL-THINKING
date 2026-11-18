@@ -26,6 +26,34 @@ def load_item_benchmark(items_gt_file: Path, split: str) -> dict:
     return by_receipt
 
 
+def evaluate_negative_samples(neg_manifest: Path, neg_pred_dir: Path) -> str:
+    if not neg_manifest.exists() or not neg_pred_dir.exists():
+        return ""
+    with neg_manifest.open("r", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        return ""
+
+    evaluated = 0
+    rejected_ok = 0
+    for r in rows:
+        sid = Path(r.get("sample_id") or r.get("filename") or "").stem
+        p_file = neg_pred_dir / f"{sid}.json"
+        if not p_file.exists():
+            continue
+        evaluated += 1
+        pred = json.loads(p_file.read_text(encoding="utf-8"))
+        g_ok = (pred.get("guardrail") or {}).get("is_receipt") is False
+        v_ok = str((pred.get("validation") or {}).get("status", "")).strip().upper() == "REJECTED"
+        if g_ok or v_ok:
+            rejected_ok += 1
+
+    if evaluated == 0:
+        return ""
+    pct = round(rejected_ok / evaluated * 100, 1)
+    return f"| Guardrail: Chặn đúng mẫu âm (Negative) | {rejected_ok}/{evaluated} ({pct}%) | Trên bộ negative_samples |"
+
+
 def evaluate(gt_file: Path, pred_dir: Path, split: str = "dev", items_gt_file: Path = None, report_dir: Path = Path("eval/reports")):
     report_dir.mkdir(parents=True, exist_ok=True)
     gt_data = {
@@ -56,7 +84,7 @@ def evaluate(gt_file: Path, pred_dir: Path, split: str = "dev", items_gt_file: P
 
         guardrail = pred.get("guardrail") or {}
         validation = pred.get("validation") or {}
-        status = validation.get("status", "")
+        status = str(validation.get("status", "")).strip().upper()
 
         if guardrail.get("is_receipt") is False or status == "REJECTED":
             rejected += 1
@@ -69,13 +97,13 @@ def evaluate(gt_file: Path, pred_dir: Path, split: str = "dev", items_gt_file: P
             })
             continue
 
-        if status == "REVIEW":
+        if status in {"NEEDS_REVIEW", "REVIEW"}:
             review_cnt += 1
 
         totals = pred.get("totals") or {}
         p_total = totals.get("extracted_total")
 
-        # 1. Đánh giá store, date, extracted_total
+        # 1. Đánh giá store, date, extracted_total (trên các hóa đơn qua Guardrail)
         store_ok = norm(pred.get("store")) == norm(gt.get("store")) and bool(gt.get("store"))
         date_ok = norm(pred.get("date")) == norm(gt.get("date")) and bool(gt.get("date"))
         total_ok = p_total is not None and p_total == gt.get("total")
@@ -127,23 +155,28 @@ def evaluate(gt_file: Path, pred_dir: Path, split: str = "dev", items_gt_file: P
         w.writerows(errors)
 
     # Tạo bảng tổng hợp chuẩn Slide (Tử/Mẫu + %)
-    denom = max(evaluated, 1)
+    accepted = evaluated - rejected
     fmt = lambda num, den: f"{num}/{den} ({round(num / max(den, 1) * 100, 1)}%)"
 
     summary_lines = [
-        f"### Bảng kết quả đánh giá tập `{split}` (Đã chạy: {evaluated}/{len(gt_data)} hóa đơn)",
+        f"### Bảng kết quả đánh giá tập `{split}` (Đã chạy: {evaluated}/{len(gt_data)} | Qua Guardrail: {accepted})",
         "",
         "| Chỉ số (Metric) | Kết quả (Tử/Mẫu & %) | Ghi chú |",
         "| :--- | :--- | :--- |",
-        f"| Exact Match: Store | {fmt(ok['store'], evaluated)} | Khớp chuẩn hóa tên cửa hàng |",
-        f"| Exact Match: Date | {fmt(ok['date'], evaluated)} | Khớp ngày trên hóa đơn |",
-        f"| Exact Match: Extracted Total | {fmt(ok['total'], evaluated)} | So sánh số nguyên (xu/sen) |",
-        f"| Guardrail: Bị từ chối (Rejected) | {fmt(rejected, evaluated)} | Bị chặn ở bước kiểm tra hóa đơn |",
-        f"| Validation: Cần kiểm tra (Review) | {fmt(review_cnt, evaluated)} | Lệch số học hoặc cảnh báo |",
+        f"| Exact Match: Store | {fmt(ok['store'], accepted)} | Trên {accepted} đơn qua Guardrail (Toàn tập: {fmt(ok['store'], evaluated)}) |",
+        f"| Exact Match: Date | {fmt(ok['date'], accepted)} | Trên {accepted} đơn qua Guardrail (Toàn tập: {fmt(ok['date'], evaluated)}) |",
+        f"| Exact Match: Extracted Total | {fmt(ok['total'], accepted)} | Trên {accepted} đơn qua Guardrail (Toàn tập: {fmt(ok['total'], evaluated)}) |",
+        f"| Guardrail: Bị từ chối (Rejected) | {fmt(rejected, evaluated)} | Bị chặn ở bước kiểm tra hóa đơn (bypass trích xuất) |",
+        f"| Validation: Cần kiểm tra (`NEEDS_REVIEW`) | {fmt(review_cnt, evaluated)} | Lệch số học hoặc cảnh báo (Qua Guardrail: {fmt(review_cnt, accepted)}) |",
         f"| Tỷ lệ Fallback (`Other`) | {fmt(other_pred_cnt, all_pred_items)} | Mục tiêu nhóm: < 15% |",
     ]
     if cat_total > 0:
         summary_lines.append(f"| COICOP Category Accuracy | {fmt(cat_matched, cat_total)} | Đối chiếu trên benchmark đã gán nhãn |")
+
+    summary_lines.extend([
+        "",
+        f"> **Quy ước mẫu số:** Các chỉ số `Store`, `Date`, `Extracted Total` lấy mẫu số là **{accepted}** hóa đơn vượt qua Guardrail (`status != \"REJECTED\"`) để phản ánh đúng độ chính xác của module trích xuất; tỷ lệ tính trên toàn bộ **{evaluated}** hóa đơn (`End-to-End`) được ghi kèm trong cột Ghi chú.",
+    ])
 
     md_file = report_dir / f"eval_summary_{split}.md"
     md_file.write_text("\n".join(summary_lines), encoding="utf-8")
@@ -177,31 +210,3 @@ if __name__ == "__main__":
         evaluate(gt_m, Path("_mock/preds"), "dev")
     else:
         evaluate(args.gt, args.pred_dir, args.split, args.items_gt)
-
-def evaluate_negative_samples(neg_manifest: Path, neg_pred_dir: Path) -> str:
-    if not neg_manifest.exists() or not neg_pred_dir.exists():
-        return ""
-    with neg_manifest.open("r", encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
-    if not rows:
-        return ""
-
-    evaluated = 0
-    rejected_ok = 0
-    for r in rows:
-        # Hỗ trợ cột sample_id hoặc filename trong manifest.csv
-        sid = Path(r.get("sample_id") or r.get("filename") or "").stem
-        p_file = neg_pred_dir / f"{sid}.json"
-        if not p_file.exists():
-            continue
-        evaluated += 1
-        pred = json.loads(p_file.read_text(encoding="utf-8"))
-        g_ok = (pred.get("guardrail") or {}).get("is_receipt") is False
-        v_ok = (pred.get("validation") or {}).get("status") == "REJECTED"
-        if g_ok or v_ok:
-            rejected_ok += 1
-
-    if evaluated == 0:
-        return ""
-    pct = round(rejected_ok / evaluated * 100, 1)
-    return f"| Guardrail: Chặn đúng mẫu âm (Negative) | {rejected_ok}/{evaluated} ({pct}%) | Trên bộ negative_samples |"
