@@ -229,10 +229,33 @@ def categorize_item(name):
     return CATEGORY_OTHER, confidence
 
 
-def categorize(item_name):
+_llm_module = None
+
+
+def _get_llm():
+    # Nạp llm_fallback theo đường dẫn file để chạy được cả khi categorizer.py được nạp như module rời
+    # (bench_categorizer.py, demo_thu.py) lẫn khi nạp như package (pipeline).
+    global _llm_module
+    if _llm_module is None:
+        import importlib.util
+        from pathlib import Path
+        path = Path(__file__).with_name("llm_fallback.py")
+        spec = importlib.util.spec_from_file_location("_smart_receipt_llm_fallback", path)
+        _llm_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_llm_module)
+    return _llm_module
+
+
+def categorize(item_name, store=None):
     # [v2] Hàm theo hợp đồng pipeline (stubs.py): categorize(item_name) -> (category, confidence)
     # pipeline.STAGES gọi đúng tên này; thiếu hàm thì pipeline âm thầm dùng stub.
-    return categorize_item(item_name)
+    # [v5] Hybrid: luật/từ điển trước; chỉ khi ra Other mới hỏi LLM (mặc định tắt, xem llm_fallback.py).
+    category, confidence = categorize_item(item_name)
+    if category == CATEGORY_OTHER:
+        suggestion = _get_llm().classify(item_name, store)
+        if suggestion is not None:
+            return suggestion
+    return category, confidence
 
 
 def categorize_receipt(record):
@@ -244,7 +267,7 @@ def categorize_receipt(record):
         return record
 
     for item in record["items"]:
-        category, confidence = categorize_item(item["name"])
+        category, confidence = categorize(item["name"], store=record.get("store"))
         item["category"] = category
         item["confidence"] = confidence
         # [v2] Không thêm trường needs_review: item trong bản ghi cuối của pipeline chỉ có

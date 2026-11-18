@@ -11,3 +11,5 @@ wheels/
 scratch/
 raw/
 *.zip
+
+results/categorizer/llm_cache.json
