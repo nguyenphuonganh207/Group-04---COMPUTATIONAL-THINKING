@@ -117,3 +117,28 @@ def test_correction_cli_set(tmp_path):
     assert updated["items"][2]["category"] == "06"
     log = load_log(tmp_path / "sample.corrections.json")
     assert len(log) == 1 and log[0]["to"] == "06"
+
+
+def test_v5_tu_hoc_tu_lan_sua_cua_nguoi_dung():
+    from categorizer import categorize_item, clear_learned_rules
+    from correction import learn_from_log
+    clear_learned_rules()
+    try:
+        # Hóa đơn 1: "ASAHI 330ML" chưa có trong từ điển -> Other
+        assert categorize_item("ASAHI 330ML")[0] == "Other"
+        r1 = fresh()
+        r1["items"][2]["name"] = "ASAHI 330ML"
+        log = []
+        apply_correction(r1, 2, "02", log, learn=True)
+
+        # Hóa đơn 2: gặp lại "ASAHI 500ML" (cùng tên chuẩn hóa "ASAHI") -> tự nhận ra nhóm 02 (conf=0.85)
+        assert categorize_item("ASAHI 500ML") == ("02", 0.85)
+
+        # Thử nạp lại từ log
+        clear_learned_rules()
+        assert categorize_item("ASAHI 330ML")[0] == "Other"
+        assert learn_from_log(log) == 1
+        assert categorize_item("ASAHI 330ML") == ("02", 0.85)
+    finally:
+        clear_learned_rules()
+

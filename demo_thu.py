@@ -50,3 +50,14 @@ print("\n=== 4. Tổng tiền theo nhóm SAU khi sửa ===")
 after = cor.category_totals(record)
 print(after)
 print("Tổng không đổi:", sum(before.values()) == sum(after.values()), f"({sum(after.values())})")
+
+print("\n=== 5. [Cải tiến 1] Ngữ cảnh Tên cửa hàng (Store-Context: Siêu thị 01 vs Nhà hàng 11) ===")
+dish = "1 STEAMED GINGER CHICKEN"
+print(f"  {dish!r} tại 'AEON SUPERMARKET'                  -> {cat.categorize(dish, store='AEON SUPERMARKET')}")
+print(f"  {dish!r} tại 'ONE ONE THREE SEAFOOD RESTAURANT' -> {cat.categorize(dish, store='ONE ONE THREE SEAFOOD RESTAURANT')}")
+
+print("\n=== 6. [Cải tiến 2] Tự học từ lần sửa của người dùng (Human-in-the-loop Memory) ===")
+cor.learn_from_log(log)
+print("  Sang hóa đơn mới, gặp lại 'ASAHI 500ML' ->", cat.categorize("ASAHI 500ML"), "(không cần sửa tay lần 2!)")
+cat.clear_learned_rules()
+

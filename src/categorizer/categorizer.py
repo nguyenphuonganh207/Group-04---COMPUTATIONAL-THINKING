@@ -177,12 +177,51 @@ TAKEAWAY_MARK = re.compile(
     r"\((?:B|TA|I)\)|\bT\.?\s?AWAY\b|\b(?:TAKE|KATE)\s+AWAY\b|\bHALF\s+BL\b|\b(?:RICE|MEAT|SQUID|OTHERS)\s+S\b"
 )
 
+# [v5] Cải tiến 1 - Luật ngữ cảnh theo tên cửa hàng (Store-Context Disambiguation):
+# - Nếu cửa hàng là nhà hàng / quán ăn / quán cà phê, thực phẩm & đồ uống (01) bán tại đó là món phục vụ tại quán (11)
+#   (trừ rượu bia/thuốc lá luôn giữ 02 theo quy tắc 8).
+# - Nếu cửa hàng chuyên biệt (nhà thuốc -> 06, văn phòng phẩm/nhà sách -> 09, kim khí/gia dụng -> 05),
+#   cộng +0.1 điểm cho nhóm tương ứng khi từ khóa bị cạnh tranh sát điểm.
+RESTAURANT_STORE_RE = re.compile(
+    r"\b(?:RESTAURANT|RESTORAN|CAFE|COFFEE|KOPITIAM|BISTRO|KITCHEN|KITCHENETTE"
+    r"|SEAFOOD|PORRIDGE|NOODLE|SUSHI|RAMEN|WARAKUYA|UNIHAKKA|DOMINO|PIZZA|MCDONALD|KFC|STARBUCKS|TEALIVE)\b",
+    re.I,
+)
+STORE_CATEGORY_BOOST = (
+    (re.compile(r"\b(?:PHARMACY|GUARDIAN|WATSONS|CARING)\b", re.I), "06"),
+    (re.compile(r"\b(?:STATIONER|STATIONERY|BOOKSTORE|POPULAR)\b", re.I), "09"),
+    (re.compile(r"\b(?:HARDWARE|FURNISHING|DIY|KAISON)\b", re.I), "05"),
+)
 
-def categorize_item(name):
+# [v5] Cải tiến 2 - Bộ nhớ tự học từ những lần người dùng sửa nhãn (Human-in-the-loop Memory):
+# normalize_name(item_name) -> category_code, trả điểm LEARNED_CONFIDENCE = 0.85 ở các hóa đơn tiếp theo.
+LEARNED_CONFIDENCE = 0.85
+LEARNED_RULES = {}
+
+
+def learn_correction(item_name, category):
+    """Ghi nhớ nhãn do người dùng sửa để tự động phân loại cho các hóa đơn sau."""
+    norm = normalize_name(item_name)
+    if norm and category in COICOP_NAMES:
+        LEARNED_RULES[norm] = category
+        return True
+    return False
+
+
+def clear_learned_rules():
+    """Xóa bộ nhớ tự học trong phiên chạy hiện tại."""
+    LEARNED_RULES.clear()
+
+
+def categorize_item(name, store=None):
     # Trả về (category, confidence)
     # confidence chỉ là điểm để so với ngưỡng, chưa phải xác suất
     upper_name = name.upper()
-    words = normalize_name(name).split()
+    norm = normalize_name(name)
+    if norm in LEARNED_RULES:
+        return LEARNED_RULES[norm], LEARNED_CONFIDENCE
+
+    words = norm.split()
     scores = score_by_category(words)
 
     # [v2/v4] có ký hiệu món tại quán / mang về thì xếp 11, trừ rượu bia/thuốc lá (quy tắc 8: luôn 02)
@@ -197,6 +236,14 @@ def categorize_item(name):
 
     if len(scores) == 0:
         return CATEGORY_OTHER, 0.0
+
+    # [v5] Áp dụng ngữ cảnh tên cửa hàng (nếu có truyền store):
+    if store:
+        if RESTAURANT_STORE_RE.search(store) and "01" in scores and "02" not in scores:
+            scores["11"] = max(scores.get("11", 0.0), scores.pop("01"))
+        for pattern, boost_code in STORE_CATEGORY_BOOST:
+            if boost_code in scores and pattern.search(store):
+                scores[boost_code] = min(1.0, scores[boost_code] + 0.1)
 
     # [v4] Quy tắc 4: Nếu một món vừa trúng từ khóa chế biến tại nhà hàng/quán (11)
     # vừa trúng tên nguyên liệu thực phẩm chung (01) với điểm 11 >= 0.9 (VD: FISHBALL NOODLE,
@@ -229,10 +276,33 @@ def categorize_item(name):
     return CATEGORY_OTHER, confidence
 
 
-def categorize(item_name):
+_llm_module = None
+
+
+def _get_llm():
+    # Nạp llm_fallback theo đường dẫn file để chạy được cả khi categorizer.py được nạp như module rời
+    # (bench_categorizer.py, demo_thu.py) lẫn khi nạp như package (pipeline).
+    global _llm_module
+    if _llm_module is None:
+        import importlib.util
+        from pathlib import Path
+        path = Path(__file__).with_name("llm_fallback.py")
+        spec = importlib.util.spec_from_file_location("_smart_receipt_llm_fallback", path)
+        _llm_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_llm_module)
+    return _llm_module
+
+
+def categorize(item_name, store=None):
     # [v2] Hàm theo hợp đồng pipeline (stubs.py): categorize(item_name) -> (category, confidence)
     # pipeline.STAGES gọi đúng tên này; thiếu hàm thì pipeline âm thầm dùng stub.
-    return categorize_item(item_name)
+    # [v5] Hybrid: luật/từ điển (+ ngữ cảnh store & bộ nhớ tự học) trước; chỉ khi ra Other mới hỏi LLM.
+    category, confidence = categorize_item(item_name, store=store)
+    if category == CATEGORY_OTHER:
+        suggestion = _get_llm().classify(item_name, store)
+        if suggestion is not None:
+            return suggestion
+    return category, confidence
 
 
 def categorize_receipt(record):
@@ -244,7 +314,7 @@ def categorize_receipt(record):
         return record
 
     for item in record["items"]:
-        category, confidence = categorize_item(item["name"])
+        category, confidence = categorize(item["name"], store=record.get("store"))
         item["category"] = category
         item["confidence"] = confidence
         # [v2] Không thêm trường needs_review: item trong bản ghi cuối của pipeline chỉ có

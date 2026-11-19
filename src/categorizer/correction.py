@@ -29,9 +29,9 @@ except ImportError:  # chạy riêng lẻ (pytest import trực tiếp)
     STATUS_REJECTED = "REJECTED"
 
 try:
-    from .categorizer import COICOP_NAMES
+    from .categorizer import COICOP_NAMES, learn_correction
 except ImportError:
-    from categorizer import COICOP_NAMES
+    from categorizer import COICOP_NAMES, learn_correction
 
 # Confidence gán cho item do người dùng tự chọn nhóm (người dùng đã xác nhận).
 # Điểm gốc của máy được giữ trong log (from_confidence), không mất.
@@ -54,8 +54,9 @@ def list_other_items(record):
     ]
 
 
-def apply_correction(record, item_index, new_category, log, allowed=None):
+def apply_correction(record, item_index, new_category, log, allowed=None, learn=False):
     # Đổi category của item thứ item_index. Sửa record tại chỗ và ghi một dòng vào log.
+    # Nếu learn=True, ghi nhớ luôn mặt hàng này vào LEARNED_RULES để tự phân loại ở các hóa đơn sau.
     # Trả về True nếu có thay đổi, False nếu nhãn mới trùng nhãn cũ (không tính là một lần sửa).
     allowed = allowed if allowed is not None else valid_categories()
     if record["validation"]["status"] == STATUS_REJECTED or not record["items"]:
@@ -73,6 +74,8 @@ def apply_correction(record, item_index, new_category, log, allowed=None):
     item["category"] = new_category
     # Người dùng đã chọn nhóm => confidence = 1.0; còn chuyển về Other thì không có xác nhận nào
     item["confidence"] = USER_CONFIDENCE if new_category != CATEGORY_OTHER else 0.0
+    if learn and new_category != CATEGORY_OTHER:
+        learn_correction(item["name"], new_category)
     log.append({
         "receipt_id": record["receipt_id"],
         "item_index": item_index,
@@ -83,6 +86,15 @@ def apply_correction(record, item_index, new_category, log, allowed=None):
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     })
     return True
+
+
+def learn_from_log(log):
+    """Nạp toàn bộ các mục đã sửa trong log vào bộ nhớ tự học LEARNED_RULES."""
+    learned = 0
+    for entry in log or []:
+        if learn_correction(entry.get("item_name", ""), entry.get("to", "")):
+            learned += 1
+    return learned
 
 
 def interactive_correct(record, log=None, input_fn=input, output_fn=print):
