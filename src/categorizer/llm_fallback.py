@@ -30,6 +30,12 @@ TIMEOUT_SECONDS = 20
 
 CACHE_PATH = Path(__file__).resolve().parents[2] / "results" / "categorizer" / "llm_cache.json"
 
+# Quy tắc 7: dòng giảm giá / thuế / làm tròn / thanh toán không phải hàng hóa -> giữ Other, không gọi API
+NON_GOODS_RE = re.compile(
+    r"\b(?:DISC(?:OUNT)?|ROUND(?:ING)?|SUB[\s-]*TOTAL|TOTAL|CASH|CHANGE|GST|VAT|SST|TAX)\b",
+    re.I,
+)
+
 ALLOWED = {
     "01": "Food and non-alcoholic beverages (packaged food/drinks bought at a shop or supermarket)",
     "02": "Alcoholic beverages, tobacco (all beer/wine/spirits, even when sold in a restaurant)",
@@ -143,8 +149,8 @@ def classify(name, store=None):
     """Trả về (category, confidence) từ LLM, hoặc None nếu tắt/lỗi/không chắc (khi đó giữ Other)."""
     if not is_enabled():
         return None
-    # Dòng không có chữ (chỉ mã/số) thì không gọi API (quy tắc 6: Other)
-    if not re.search(r"[A-Za-z]{2,}", name):
+    # Dòng không có chữ (chỉ mã/số) hoặc dòng giảm giá/không phải hàng hóa thì không gọi API (quy tắc 6 & 7: Other)
+    if not re.search(r"[A-Za-z]{2,}", name) or NON_GOODS_RE.search(name):
         return None
 
     cache = _load_cache()

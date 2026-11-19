@@ -1,7 +1,7 @@
-# Quy tắc phân loại COICOP và bản nháp định nghĩa nhãn
+# Quy tắc phân loại COICOP và định nghĩa nhãn (Bản cuối)
 
-**Smart Receipt – Group 04 | W1-07, W1-08 | Người làm: Thư**
-Bản nháp để gửi Hân và Nguyên trước ngày 4. Cần cả nhóm đồng ý.
+**Smart Receipt – Group 04 | W1-07, W1-08, W2-08 | Người làm: Thư**
+Bản quy tắc và định nghĩa nhãn đã thống nhất giữa Thư, Hân và Nguyên sau kiểm tra chéo.
 
 ## 1. Vị trí của mô-đun trong pipeline
 
@@ -39,14 +39,16 @@ Bản nháp để gửi Hân và Nguyên trước ngày 4. Cần cả nhóm đ�
 1. **Chuẩn hóa tên:** viết hoa; thay ký tự đặc biệt bằng khoảng trắng; bỏ mọi từ bắt đầu bằng chữ số (mã vạch, `500ML`, `10S`, số lượng); bỏ đơn vị đứng riêng (KG, ML, PC...).
    Ví dụ: `9556939040116 KF MODELLING CLAY KIDDY FISH` → `KF MODELLING CLAY KIDDY FISH`.
 2. **Tra từ điển** từ khóa → mã COICOP:
-   - Trùng nguyên từ: 0.9.
-   - Từ bắt đầu bằng keyword (keyword dài từ 4 ký tự), ví dụ BISCUITS: 0.7.
-   - Nhóm có nhiều keyword trúng: cộng 0.05 cho mỗi keyword thêm.
-3. **Chọn nhóm điểm cao nhất.** Nếu nhóm thứ hai chênh dưới 0.1 thì trừ 0.2 vào confidence (vì không chắc).
-4. **So với `THRESHOLD`** (tạm 0.5): từ ngưỡng trở lên thì gán category, thấp hơn thì `"Other"`.
-5. Item không trúng keyword nào: `Other`, confidence 0.0.
+   - Trùng nguyên từ: `0.9`.
+   - Từ bắt đầu bằng keyword (keyword dài từ 4 ký tự), ví dụ `BISCUITS`: `0.75`.
+   - Từ ghép chứa keyword (keyword dài từ 4 ký tự, từ dài từ 6 ký tự): `0.65`.
+   - Nhóm có nhiều keyword trúng: cộng `0.05` cho mỗi keyword thêm (tối đa `1.0`).
+   - Dấu hiệu món tại quán / mang về (`(B)`, `(TA)`, `(I)`, `TAKE AWAY`, `T.AWAY`, `HALF BL`, khẩu phần `RICE S`/`MEAT S`): ưu tiên nhóm `11` (`0.9`), trừ rượu bia/thuốc lá (luôn `02`) và snack đóng gói.
+3. **Chọn nhóm điểm cao nhất.** Nếu nhóm thứ hai chênh dưới `0.1` thì trừ `0.2` vào `confidence` (vì không chắc).
+4. **So với `THRESHOLD`** (đã chốt `0.6` trên tập `dev` ở W2-08; tuần 1 khởi tạo `0.5`): từ ngưỡng trở lên thì gán category, thấp hơn thì `"Other"`.
+5. Item không trúng keyword nào: `Other`, `confidence = 0.0`.
 
-`THRESHOLD` và trọng số điểm là giả định, sẽ chỉnh trên dữ liệu dev ở tuần 2. Không chỉnh trên tập test.
+`THRESHOLD = 0.6` và trọng số điểm được chọn trên dữ liệu `dev`, không chỉnh trên tập `test`.
 
 ## 4. Các trường hợp khó (đã gặp trong dữ liệu mẫu)
 
@@ -68,15 +70,15 @@ Nguyên tắc chung cho cả 3 người gán nhãn:
 8. Bia, rượu đều là 02 kể cả khi ghi ở nhà hàng (theo cách Hân và Nguyên đang gán).
 9. Mã 13 là Personal care (COICOP 2018). Mã 12 là bảo hiểm và tài chính, không dùng cho hàng hóa.
 
-Các điểm **chưa chốt**, cần họp ba người (Thư, Hân, Nguyên):
+Các điểm **đã chốt sau thảo luận nhóm (W1-08 / W2-08)**:
 
-- Bánh bán lát/bánh ngọt: Đề xuất theo loại cửa hàng: tiệm chuyên bánh bán mang về (cùng receipt với bánh mì, BUN) → 01; quán cà phê hoặc nhà hàng (cùng receipt với đồ uống pha tại quán) → 11. Cần nhóm đồng ý.
-- Đồ uống có dấu (B) như MILO (B): Hân gán 01, Thư và Nguyên gán 11. Cần theo quy tắc 4.
-- Combo ăn nhanh mang về (NUGGETS, 9"NYC pizza): Hân gán 01 ở một số dòng, Thư và Nguyên gán 11.
-- TISSUE: 05 hay 13?
-- MASK: 06 (khẩu trang y tế) hay 13?
-- Túi nilon tính tiền (PLASTIC BAG): 05, hay bỏ vì không phải hàng hóa?
-- Nạp thẻ Touch 'n Go (RELOAD), dịch vụ cắt chìa khóa, thiết bị văn phòng (máy in séc): hiện đang để `Other`.
+- **Bánh bán lát/bánh ngọt:** Theo ngữ cảnh hóa đơn/cửa hàng: tiệm bánh đóng gói mang về (cùng receipt với bánh mì ổ, `BUN`, `WHOLEMEAL`, `O.C`) → `01`; quán cà phê hoặc nhà hàng (cùng receipt với đồ uống pha tại quán như `LATTE`, `CHAM`) → `11`.
+- **Đồ uống có dấu `(B)`, `(TA)`, `(I)` như `MILO (B)`, `TEH (B)`:** Chốt `11` theo quy tắc 4 (đồ uống pha tại quán đóng bịch/ly mang về).
+- **Combo ăn nhanh / món chế biến tại nhà hàng (`NUGGETS` tại quán, `9"NYC` pizza Domino's):** Chốt `11` theo quy tắc 4 (`NUGGETS` đóng gói mua ở siêu thị mới là `01`).
+- **`TISSUE`, `WIPES`:** Chốt `13` (chăm sóc cá nhân dùng một lần).
+- **`MASK`:** Chốt `06` (vật tư y tế/sức khỏe trong ngữ cảnh nhà thuốc).
+- **Túi đựng (`BAG`, `PLASTIC BAG`):** Trong file tổng hợp `items_240_master_labeled.csv` thống nhất gán `05`; riêng dòng thiếu tên sản phẩm cụ thể (`15*BAG`) trong `assign_Thu_80.csv` được ghi nhận ở nhóm `Other` theo quy tắc 6.
+- **Nạp thẻ giao thông Touch 'n Go (`TNG RELOAD`):** Trong file tổng hợp `items_240_master_labeled.csv` gán `07` (chi phí giao thông); dịch vụ cắt chìa khóa trong benchmark của Thư để `Other` (không phải hàng hóa).
 
 ## 6. Việc W1-08 còn chờ và kết quả kiểm tra chéo
 

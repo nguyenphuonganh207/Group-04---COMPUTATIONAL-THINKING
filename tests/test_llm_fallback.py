@@ -100,6 +100,13 @@ def test_dong_khong_co_chu_khong_goi_api(monkeypatch):
     assert calls == []
 
 
+def test_dong_giam_gia_disc_khong_goi_api(monkeypatch):
+    calls = []
+    enable(monkeypatch, reply("01", 0.9), calls)
+    assert cat.categorize("DISC 10.00%") == ("Other", 0.0)
+    assert calls == []
+
+
 def test_categorize_receipt_truyen_ten_cua_hang(monkeypatch):
     calls = []
     enable(monkeypatch, reply("11", 0.9), calls)

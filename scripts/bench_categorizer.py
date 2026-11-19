@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parents[1]   # gốc repo (script nằm trong sc
 CAT = HERE / "src" / "categorizer" / "categorizer.py"
 BENCH = HERE / "data" / "benchmark" / "assign_Thu_80.csv"
 MASTER_BENCH = HERE / "data" / "benchmark" / "items_240_master_labeled.csv"
+GT_PATH = HERE / "data" / "splits" / "ground_truth.json"
 FROZEN = HERE / "results" / "categorizer" / "params_frozen.json"
 TESTLOG = HERE / "results" / "categorizer" / "test_log.json"
 # Bộ test v2 (held-out mới, xem scripts/make_fresh_test.py). Test v1 (assign_Thu_80 split test) đã bị dùng để
@@ -69,9 +70,12 @@ def measure(split, bench_path=BENCH):
     cat = load_cat()
     rs = rows(split, bench_path)
     is_master = (bench_path == MASTER_BENCH)
+    gt_stores = {}
+    if GT_PATH.exists():
+        gt_stores = {k: (v or {}).get("store") for k, v in json.loads(GT_PATH.read_text(encoding="utf-8")).items()}
     out = {"split": split, "benchmark": bench_path.name, "params": {"THRESHOLD": cat.THRESHOLD}}
     for name, subset in (("hang_hoa", [r for r in rs if not is_nongoods(r, is_master)]), ("tat_ca", rs)):
-        preds = [cat.categorize(r["raw_line"]) for r in subset]
+        preds = [cat.categorize(r["raw_line"], store=r.get("store_hint") or gt_stores.get(r["receipt_id"])) for r in subset]
         n = len(subset)
         ok = sum(p[0] == r["coicop_label"] for p, r in zip(preds, subset))
         other = sum(p[0] == "Other" for p in preds)

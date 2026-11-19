@@ -98,3 +98,14 @@ def test_v2_ham_categorize_theo_hop_dong_pipeline():
     category, conf = categorizer.categorize("MILK 1L")
     assert category == "01" and isinstance(conf, float)
     assert categorizer.categorize("MYSTERY ITEM XYZ") == ("Other", 0.0)
+
+
+def test_v5_store_context_nha_hang_va_sieu_thi():
+    # Cùng một món "STEAMED GINGER CHICKEN" hoặc "WHITE RICE":
+    # - Mua ở siêu thị (hoặc không rõ store) -> 01 (Thực phẩm)
+    # - Ăn tại nhà hàng / quán cafe -> 11 (Nhà hàng), nhưng bia ở nhà hàng vẫn là 02 (quy tắc 8)
+    assert categorize_item("1 STEAMED GINGER CHICKEN", store="AEON SUPERMARKET")[0] == "01"
+    assert categorize_item("1 STEAMED GINGER CHICKEN", store="ONE ONE THREE SEAFOOD RESTAURANT")[0] == "11"
+    assert categorize_item("WHITE RICE", store="RESTORAN WAN SHENG")[0] == "11"
+    assert categorize_item("CARLSBERG CAN 320ML", store="ONE ONE THREE SEAFOOD RESTAURANT")[0] == "02"
+
