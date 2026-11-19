@@ -144,6 +144,42 @@ def normalize_name(name):
     return " ".join(kept)
 
 
+def _is_ocr_typo_match(word, keyword):
+    """[v6 - Cải tiến 3] Kiểm tra từ dài >= 6 ký tự có khớp xấp xỉ từ khóa (lệch tối đa 1 ký tự OCR).
+
+    Bắt các lỗi OCR phổ biến trên từ dài >= 6 ký tự:
+      - Nhầm 1 ký tự (VD: PARACETAM0L -> PARACETAMOL, SHAMP0O -> SHAMPOO)
+      - Thiếu hoặc thừa 1 ký tự (VD: CHOCLATE -> CHOCOLATE)
+      - Đảo vị trí 2 ký tự liền kề (VD: BISCIUT -> BISCUIT)
+    """
+    if len(word) < 6 or len(keyword) < 6 or abs(len(word) - len(keyword)) > 1:
+        return False
+    if word == keyword:
+        return True
+    # Cùng độ dài: khác đúng 1 vị trí, hoặc đảo 2 ký tự liền kề
+    if len(word) == len(keyword):
+        diffs = [i for i in range(len(word)) if word[i] != keyword[i]]
+        if len(diffs) == 1:
+            return True
+        if len(diffs) == 2 and diffs[1] == diffs[0] + 1:
+            i = diffs[0]
+            return word[i] == keyword[i + 1] and word[i + 1] == keyword[i]
+        return False
+    # Chênh 1 ký tự (thiếu hoặc thừa 1 chữ)
+    shorter, longer = (word, keyword) if len(word) < len(keyword) else (keyword, word)
+    i = j = edits = 0
+    while i < len(shorter) and j < len(longer):
+        if shorter[i] == longer[j]:
+            i += 1
+            j += 1
+        else:
+            edits += 1
+            if edits > 1:
+                return False
+            j += 1
+    return True
+
+
 def score_by_category(words):
     # Tính điểm cho từng nhóm COICOP dựa trên các từ trong tên item
     # - trùng nguyên từ: 0.9
@@ -168,6 +204,14 @@ def score_by_category(words):
                 best = max(best, match)
         if count > 0:
             scores[code] = min(1.0, best + 0.05 * (count - 1))
+
+    # [v6 - Cải tiến 3] Nếu không khớp chính xác từ khóa nào, thử so khớp xấp xỉ (Fuzzy OCR, điểm 0.70)
+    if not scores:
+        for code in KEYWORDS:
+            for k in KEYWORDS[code]:
+                if len(k) >= 6 and any(_is_ocr_typo_match(w, k) for w in words):
+                    scores[code] = 0.7
+                    break
     return scores
 
 
@@ -313,12 +357,31 @@ def categorize_receipt(record):
     if not record["guardrail"]["is_receipt"]:
         return record
 
+    store = record.get("store")
     for item in record["items"]:
-        category, confidence = categorize(item["name"], store=record.get("store"))
+        category, confidence = categorize(item["name"], store=store)
         item["category"] = category
         item["confidence"] = confidence
         # [v2] Không thêm trường needs_review: item trong bản ghi cuối của pipeline chỉ có
         # name/quantity/unit_price/line_total/category/confidence. Dùng needs_review(item) để suy ra.
+
+    # [v6 - Cải tiến 4] Phá thế hòa bằng nhóm chiếm đa số trên cùng hóa đơn (Receipt-level Majority Voting):
+    # Nếu một dòng bị rơi vào Other chỉ vì 2 nhóm hòa/sát điểm nhau (0 < confidence < THRESHOLD),
+    # trong khi >= 60% các dòng đã biết trên cùng hóa đơn thuộc về 1 nhóm đa số (và nhóm đa số đó
+    # nằm trong nhóm điểm cao nhất của dòng đang mơ hồ), dùng nhóm đa số để phá thế hòa.
+    known_cats = [it["category"] for it in record["items"] if it["category"] != CATEGORY_OTHER]
+    if len(known_cats) >= 2:
+        counts = {}
+        for c in known_cats:
+            counts[c] = counts.get(c, 0) + 1
+        dom_cat, dom_count = max(counts.items(), key=lambda kv: kv[1])
+        if dom_count / len(known_cats) >= 0.6:
+            for item in record["items"]:
+                if item["category"] == CATEGORY_OTHER and 0.0 < item["confidence"] < THRESHOLD:
+                    sc = score_by_category(normalize_name(item["name"]).split())
+                    if dom_cat in sc and max(sc.values()) - sc[dom_cat] < 0.1:
+                        item["category"] = dom_cat
+                        item["confidence"] = round(min(1.0, item["confidence"] + 0.15), 2)
     return record
 
 

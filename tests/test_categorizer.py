@@ -109,3 +109,29 @@ def test_v5_store_context_nha_hang_va_sieu_thi():
     assert categorize_item("WHITE RICE", store="RESTORAN WAN SHENG")[0] == "11"
     assert categorize_item("CARLSBERG CAN 320ML", store="ONE ONE THREE SEAFOOD RESTAURANT")[0] == "02"
 
+
+def test_v6_fuzzy_ocr_matching_tu_dai():
+    # Từ dài >= 6 ký tự bị lỗi OCR 1 chữ cái (nhầm O->0, thiếu chữ, đảo 2 chữ liền kề)
+    assert categorize_item("PARACETAM0L 500MG") == ("06", 0.7)
+    assert categorize_item("CHOCLATE BAR") == ("01", 0.7)
+    assert categorize_item("BISCIUT 200G") == ("01", 0.7)
+
+
+def test_v6_receipt_majority_voting_pha_the_hoa():
+    # Dòng "BOOK BAG" vừa trúng BOOK (09: 0.75) vừa trúng BAG (05: 0.75) -> bị trừ 0.2 còn 0.55 < 0.6 (Other)
+    assert categorize_item("BOOKHOLDER BAGSET") == ("Other", 0.55)
+    # Nhưng nếu nằm trong hóa đơn nhà sách có đa số mặt hàng là 09, hệ thống phá thế hòa về 09
+    record = {
+        "guardrail": {"is_receipt": True},
+        "validation": {"status": "OK"},
+        "items": [
+            {"name": "NOTEBOOK A4"},
+            {"name": "PILOT GELPEN"},
+            {"name": "BOOKHOLDER BAGSET"},
+        ],
+    }
+    categorize_receipt(record)
+    assert [it["category"] for it in record["items"]] == ["09", "09", "09"]
+    assert record["items"][2]["confidence"] == 0.7
+
+

@@ -61,3 +61,24 @@ cor.learn_from_log(log)
 print("  Sang hóa đơn mới, gặp lại 'ASAHI 500ML' ->", cat.categorize("ASAHI 500ML"), "(không cần sửa tay lần 2!)")
 cat.clear_learned_rules()
 
+print("\n=== 7. [Cải tiến 3] So khớp xấp xỉ chống lỗi OCR (Fuzzy OCR Matching, lệch 1 ký tự) ===")
+for typo in ("PARACETAM0L 500MG", "CHOCLATE BAR", "BISCIUT 200G"):
+    print(f"  {typo:<22} -> {cat.categorize(typo)}")
+
+print("\n=== 8. [Cải tiến 4] Phá thế hòa theo nhóm đa số trên hóa đơn (Receipt-level Majority Voting) ===")
+print("  Đứng lẻ: 'BOOKHOLDER BAGSET' (hòa giữa 09 Sách & 05 Túi) ->", cat.categorize("BOOKHOLDER BAGSET"))
+stationery_receipt = {
+    "receipt_id": "DEMO_002",
+    "validation": {"status": "OK"},
+    "guardrail": {"is_receipt": True},
+    "items": [
+        {"name": "NOTEBOOK A4", "quantity": 1, "unit_price": 400, "line_total": 400},
+        {"name": "PILOT GELPEN", "quantity": 1, "unit_price": 350, "line_total": 350},
+        {"name": "BOOKHOLDER BAGSET", "quantity": 1, "unit_price": 1200, "line_total": 1200},
+    ],
+}
+cat.categorize_receipt(stationery_receipt)
+print("  Trong hóa đơn văn phòng phẩm (đa số nhóm 09)       ->",
+      (stationery_receipt["items"][2]["category"], stationery_receipt["items"][2]["confidence"]))
+
+
