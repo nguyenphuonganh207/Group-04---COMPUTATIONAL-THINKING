@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "name": "COLA",
+      "quantity": 1,
+      "unit_price": null,
+      "line_total": 260
+    },
+    {
+      "name": "MILK 1L",
+      "quantity": 1,
+      "unit_price": null,
+      "line_total": 560
+    }
+  ],
+  "totals": {
+    "subtotal": null,
+    "tax": 0,
+    "discount": 0,
+    "rounding": 0,
+    "extracted_total": 910,
+    "total_candidates": [ 910 ],
+    "calculated_total": 820
+  },
+  "validation": {
+    "status": "NEEDS_REVIEW",
+    "warnings": []
+  }
+}

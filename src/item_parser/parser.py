@@ -1,0 +1,271 @@
+import re
+from decimal import Decimal
+from .money import to_cents
+
+# Price at the end of a line. It may follow the "RM" currency marker and may be
+# followed by a tax or service code of up to 3 letters (e.g. "2.60 S", "150.00 SVC").
+PRICE_AT_END = re.compile(r"(?:\bRM\s*)?(-?\d+\.\d{2})\s*[A-Za-z]{0,3}\s*$")
+# Optional quantity at the start of a line (e.g. "2 x "). At most 3 digits, so a
+# barcode followed by an X is not read as a quantity.
+QTY_AT_START = re.compile(r"^\s*(\d{1,3})\s*[xX]\s+")
+# Lines about tax, discount, rounding, cash, change or totals are not items.
+# Also skipped: count lines ("TOT QTY: 9", "ITEM COUNT: 3"), discount code lines
+# ("DIS10"), pump lines that start with the litres ("39.54 LITRE PUMP # 07") and
+# summary lines that start with QTY ("QTY 1 7.50"). Their numbers are not prices.
+# A fuel item line such as "FUELSAVE 95 22.73 LITRE PUMP # 02 RM 50.00 C" is kept.
+SKIP_LINE = re.compile(
+    r"\b(?:GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE"
+    r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL)"
+    r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY)|DIS\d+)\b"
+    r"|^\s*QTY\s*:?\s*\d"
+    r"|^\s*[\d.]+\s+LITRES?\s+PUMP\b",
+    re.IGNORECASE,
+)
+
+# Tokens that can be a unit price inside an item line: "10.00" or "RM33.90".
+UNIT_TOKEN = re.compile(r"^(?:RM)?(\d+\.\d{2})$", re.IGNORECASE)
+# Tokens that can be a quantity: "2", "0.9", "12.00", "1.250" (at most 3 decimals;
+# "1.5000" is a unit price). They are only used when quantity * unit price equals
+# the printed line total.
+QTY_TOKEN = re.compile(r"^\d+(?:\.\d{1,3})?$")
+QTY_X_BEFORE = re.compile(r"^[Xx](\d+)$")  # "X1"
+QTY_X_AFTER = re.compile(r"^(\d+)[Xx]$")  # "1X"
+QTY_STAR_PREFIX = re.compile(r"^(\d+(?:\.\d+)?)\*(.*)$")  # "15*BAG"
+QTY_GLUED = re.compile(r"^(\d+(?:\.\d+)?)([A-Za-z]{2,})$")  # "4BOTOL"
+NEGATIVE_TOKEN = re.compile(r"^-(\d+\.\d{2})$")  # "-28.90" (a discount inside the line)
+# Leftover numbers and symbols at the end of a name after quantity and unit price are removed.
+TRAILING_JUNK = re.compile(r"^[\d.,@*/xX]+$")
+
+
+def _amount(quantity: Decimal, unit_price: int) -> int:
+    """quantity * unit_price rounded to a whole unit (cent)."""
+    return int((quantity * unit_price).to_integral_value())
+
+def _plain_number(value: Decimal):
+    """Return an int for whole quantities and a float otherwise."""
+    return int(value) if value == value.to_integral_value() else float(value)
+
+def _quantity_candidates(tokens: list):
+    """Yield (index, quantity, replacement_token) from right to left.
+
+    replacement_token is what remains of the token after the quantity is
+    taken out of it (e.g. "BAG" for "15*BAG"); None means drop the token.
+    """
+    for j in range(len(tokens) - 1, -1, -1):
+        token = tokens[j]
+        if QTY_TOKEN.match(token):
+            yield j, Decimal(token), None
+            continue
+        for pattern in (QTY_X_BEFORE, QTY_X_AFTER):
+            m = pattern.match(token)
+            if m:
+                yield j, Decimal(m.group(1)), None
+                break
+        else:
+            m = QTY_STAR_PREFIX.match(token)
+            if m:
+                yield j, Decimal(m.group(1)), (m.group(2) or None)
+                continue
+            m = QTY_GLUED.match(token)
+            if m:
+                yield j, Decimal(m.group(1)), m.group(2)
+
+
+def _match_qty_unit(tokens: list, line_total: int, explicit_qty=None):
+    """Find a quantity and unit price whose product equals line_total.
+
+    The arithmetic check keeps this safe: tokens are only taken out of the
+    name when quantity * unit_price equals the printed line total.
+    Return (quantity, unit_price, remaining_tokens) or None.
+    """
+    unit_indexes = [i for i, t in enumerate(tokens) if UNIT_TOKEN.match(t)]
+    for u in reversed(unit_indexes):
+        unit = to_cents(UNIT_TOKEN.match(tokens[u]).group(1))
+        without_unit = tokens[:u] + tokens[u + 1:]
+
+        if explicit_qty is not None:  # "2 x NAME 2.60 5.20"
+            if _amount(Decimal(explicit_qty), unit) == line_total:
+                return Decimal(explicit_qty), unit, without_unit
+            continue
+
+        for j, qty, replacement in _quantity_candidates(tokens):
+            if j == u or qty <= 0 or _amount(qty, unit) != line_total:
+                continue
+            remaining = list(tokens)
+            remaining[u] = None
+            remaining[j] = replacement
+            return qty, unit, [t for t in remaining if t]
+
+        if unit == line_total:  # "NAME 8.90 8.90": unit price printed twice
+            return Decimal(1), unit, without_unit
+    return None
+
+def _strip_leading_numbers(name: str):
+    """Remove leading digit-only tokens (menu numbers, product codes) from a name.
+
+    Return (clean_name, leading_quantity). leading_quantity is the first removed
+    token when it has 1 or 2 digits (e.g. the 3 in "3 HERBAL TEA"), else None.
+    Nothing is removed when no real word would be left (e.g. "7 UP").
+    """
+    tokens = name.split()
+    removed = []
+    while len(tokens) > 1 and tokens[0].isdigit():
+        removed.append(tokens.pop(0))
+    remaining = " ".join(tokens)
+    only_one = removed == ["1"] and any(ch.isalpha() for ch in remaining)
+    if not removed or (_is_weak_name(remaining) and not only_one):
+        return name, None
+    first = removed[0]
+    quantity = int(first) if len(first) <= 2 and int(first) > 0 else None
+    return " ".join(tokens), quantity
+
+def _split_qty_unit(tokens: list, line_total: int, explicit_qty=None):
+    """Like _match_qty_unit, and also accepts a discount printed inside the line.
+
+    "10 IB-RDM 28.90 -28.90 260.10": 10 * 28.90 - 28.90 = 260.10.
+    """
+    found = _match_qty_unit(tokens, line_total, explicit_qty)
+    if found:
+        return found
+    negatives = [t for t in tokens if NEGATIVE_TOKEN.match(t)]
+    if negatives:
+        adjustment = sum(-to_cents(NEGATIVE_TOKEN.match(t).group(1)) for t in negatives)
+        without = [t for t in tokens if not NEGATIVE_TOKEN.match(t)]
+        return _match_qty_unit(without, line_total - adjustment, explicit_qty)
+    return None
+
+
+# Noise at the end of a name: long barcodes, symbols and a lone 1 ("CHEESE SLICE 1").
+TRAILING_NOISE = re.compile(r"^(?:\d{8,}|[@*#]+|1)$")
+
+
+def _strip_trailing_noise(name: str) -> str:
+    tokens = name.split()
+    while len(tokens) > 1 and TRAILING_NOISE.match(tokens[-1]):
+        tokens.pop()
+    clean = " ".join(tokens)
+    return name if _is_weak_name(clean) else clean
+
+def parse_item(text: str):
+    """Parse one BODY line. Return an item dict, or None if the line is not an item."""
+    if SKIP_LINE.search(text):
+        return None
+
+    m = PRICE_AT_END.search(text)
+    if not m:
+        return None  # no price at the end of the line
+
+    line_total = to_cents(m.group(1))
+    rest = text[: m.start()]
+
+    quantity = 1
+    explicit_qty = None
+    q = QTY_AT_START.match(rest)
+    if q:
+        explicit_qty = int(q.group(1))
+        quantity = explicit_qty
+        rest = rest[q.end():]
+
+    unit_price = None
+    name = rest.strip()
+    split = _split_qty_unit(rest.split(), line_total, explicit_qty)
+    if split:
+        qty, unit_price, tokens = split
+        quantity = _plain_number(qty)  # confirmed by arithmetic, always kept
+        while tokens and TRAILING_JUNK.match(tokens[-1]):
+            tokens.pop()
+        if tokens:  # the name is replaced only when a real name is left
+            name = " ".join(tokens)
+
+    name, leading_quantity = _strip_leading_numbers(name)
+    name = _strip_trailing_noise(name)
+    if leading_quantity is not None and explicit_qty is None and split is None:
+        quantity = leading_quantity  # nothing else says how many: use the leading number
+
+    if not name:
+        return None
+
+    return {
+        "name": name,
+        "quantity": quantity,
+        # unit_price is set only when quantity * unit_price equals line_total.
+        # With one price per line, it stays None so the quantity is never
+        # multiplied twice.
+        "unit_price": unit_price,
+        "line_total": line_total,
+    }
+
+# A box whose whole text is a price, e.g. "2.60".
+PRICE_BOX = re.compile(r"^-?\d+\.\d{2}$")
+
+def _text_with_price_last(line: dict):
+    """Rebuild the line text with the rightmost price box moved to the end.
+
+    Used as a fallback when the line text does not end with a price.
+    Boxes to the right of the price (e.g. a "*" marker or a tax code) are
+    dropped because they are not part of the item name.
+    Return None if the line has no price box.
+    """
+    boxes = line.get("boxes") or []
+    price_boxes = [b for b in boxes if PRICE_BOX.match(b.get("text", "").strip())]
+    if not price_boxes:
+        return None
+
+    price_box = max(price_boxes, key=lambda b: b.get("bbox", [0])[0])
+    price_x = price_box.get("bbox", [0])[0]
+
+    left_boxes = sorted(
+        (b for b in boxes if b is not price_box and b.get("bbox", [0])[0] < price_x),
+        key=lambda b: b.get("bbox", [0])[0],
+    )
+    return " ".join([b.get("text", "") for b in left_boxes] + [price_box["text"]])
+
+# Label words that are not product names (e.g. "LG12 - 24 X QTY(S) :").
+NOISE_WORDS = {"QTY", "PCS", "PKT", "SVC"}
+
+def _is_weak_name(name: str) -> bool:
+    """True when a name has no real word (3 or more letters, not a label word).
+
+    Examples: "8970669 1 X", "$4.40 1", "LG12 - 24 X QTY(S) :".
+    """
+    words = re.findall(r"[A-Za-z]{3,}", name)
+    return not any(w.upper() not in NOISE_WORDS for w in words)
+
+def parse_items(lines: list):
+    """Parse all BODY lines into a list of item dicts.
+
+    Each line is a dict: {"line_index", "region", "text", "boxes"}.
+    Lines outside the BODY region are ignored.
+
+    Many receipts print the item name on its own line and the code, quantity and
+    price on the next line. When the name found on a price line is weak (almost
+    no letters), the last line without a price seen since the previous item is
+    used as the name.
+    """
+    items = []
+    pending = []  # lines without a price since the last item: name candidates
+    for line in lines:
+        if line.get("region") != "BODY":
+            continue
+
+        text = line.get("text", "")
+        item = parse_item(text)
+
+        # Fallback: look for a separate price box on the same line.
+        if item is None and not SKIP_LINE.search(text):
+            rebuilt = _text_with_price_last(line)
+            if rebuilt:
+                item = parse_item(rebuilt)
+
+        if item is None:
+            if text.strip() and not SKIP_LINE.search(text):
+                pending.append(text.strip())
+            continue
+
+        if _is_weak_name(item["name"]):
+            candidates = [t for t in pending if not _is_weak_name(t)]
+            if candidates:
+                item["name"] = candidates[-1]
+        pending = []
+        items.append(item)
+    return items
