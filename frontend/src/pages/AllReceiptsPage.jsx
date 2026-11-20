@@ -1,417 +1,189 @@
+import { useEffect, useState } from "react";
+import { correctItem, getWorkspace } from "../api/receipts.js";
 
-import { useMemo, useState } from "react";
-import "./AllReceiptsPage.css";
+const fmtRM = (cents) =>
+  cents === null || cents === undefined ? "—" : `RM ${(cents / 100).toFixed(2)}`;
 
-const initialReceipts = [
-  { id: 1, merchant: "Whole Foods Market", category: "Food & Dining", date: "2026-11-18", amount: 88.42, status: "Reviewed" },
-  { id: 2, merchant: "Nike", category: "Shopping", date: "2026-11-17", amount: 124.00, status: "Reviewed" },
-  { id: 3, merchant: "Blue Bottle Coffee", category: "Food & Dining", date: "2026-11-16", amount: 12.50, status: "To review" },
-  { id: 4, merchant: "Uber", category: "Transport", date: "2026-11-15", amount: 28.80, status: "Reviewed" },
-  { id: 5, merchant: "Trader Joe's", category: "Groceries", date: "2026-11-14", amount: 64.25, status: "To review" },
-  { id: 6, merchant: "Amazon", category: "Shopping", date: "2026-11-13", amount: 89.99, status: "Reviewed" },
-  { id: 7, merchant: "Shell", category: "Transport", date: "2026-11-12", amount: 42.30, status: "To review" },
-  { id: 8, merchant: "Muji", category: "Shopping", date: "2026-11-11", amount: 56.00, status: "Reviewed" },
-  { id: 9, merchant: "Starbucks", category: "Food & Dining", date: "2026-11-10", amount: 9.50, status: "Reviewed" },
-  { id: 10, merchant: "Target", category: "Shopping", date: "2026-11-09", amount: 73.20, status: "To review" },
-  { id: 11, merchant: "Walmart", category: "Groceries", date: "2026-11-08", amount: 45.70, status: "Reviewed" },
-  { id: 12, merchant: "Metro", category: "Transport", date: "2026-11-07", amount: 18.00, status: "Reviewed" },
-];
+export default function AllReceiptsPage({ onAddReceipt }) {
+  const [workspace, setWorkspace] = useState(null);
+  const [active, setActive] = useState(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [error, setError] = useState("");
 
-const money = (value) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
+  async function load(selectId = null) {
+    try {
+      const ws = await getWorkspace();
+      setWorkspace(ws);
+      const list = ws.receipts || [];
+      if (selectId) {
+        setActive(list.find((r) => r.record.receipt_id === selectId) || list[0] || null);
+      } else if (!active && list.length > 0) {
+        setActive(list[0]);
+      }
+    } catch (e) {
+      setError(e.message);
+    }
+  }
 
-const dateFormat = (value) =>
-  new Date(`${value}T00:00:00`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function handleCategoryChange(itemIndex, newCategory) {
+    if (!active?.record) return;
+    try {
+      await correctItem({
+        receipt_id: active.record.receipt_id,
+        item_index: itemIndex,
+        new_category: newCategory,
+        learn: true,
+      });
+      await load(active.record.receipt_id);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  const list = workspace?.receipts || [];
+  const coicopNames = workspace?.coicop_names || {};
+  const q = query.trim().toLowerCase();
+  const filtered = list.filter((st) => {
+    const r = st.record;
+    const matchQ =
+      !q ||
+      (r.receipt_id || "").toLowerCase().includes(q) ||
+      (r.store || "").toLowerCase().includes(q) ||
+      (r.items || []).some((it) => (it.name || "").toLowerCase().includes(q));
+    if (!matchQ) return false;
+    if (statusFilter === "OK") return r.validation?.status === "OK";
+    if (statusFilter === "NEEDS_REVIEW") return r.validation?.status === "NEEDS_REVIEW";
+    if (statusFilter === "HAS_OTHER") return st.other_ratio > 0;
+    return true;
   });
 
-export default function AllReceiptsPage() {
-  const [receipts, setReceipts] = useState(initialReceipts);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All categories");
-  const [status, setStatus] = useState("All statuses");
-  const [month, setMonth] = useState("2026-11");
-  const [page, setPage] = useState(1);
-  const [selectedReceipt, setSelectedReceipt] = useState(null);
-
-  const pageSize = 8;
-
-  const filteredReceipts = useMemo(() => {
-    return receipts.filter((receipt) => {
-      const matchesSearch = receipt.merchant
-        .toLowerCase()
-        .includes(search.toLowerCase());
-
-      const matchesCategory =
-        category === "All categories" || receipt.category === category;
-
-      const matchesStatus =
-        status === "All statuses" || receipt.status === status;
-
-      const matchesMonth =
-        !month || receipt.date.startsWith(month);
-
-      return (
-        matchesSearch &&
-        matchesCategory &&
-        matchesStatus &&
-        matchesMonth
-      );
-    });
-  }, [receipts, search, category, status, month]);
-
-  const totalAmount = filteredReceipts.reduce(
-    (sum, receipt) => sum + receipt.amount,
-    0
-  );
-
-  const reviewedCount = filteredReceipts.filter(
-    (receipt) => receipt.status === "Reviewed"
-  ).length;
-
-  const toReviewCount = filteredReceipts.filter(
-    (receipt) => receipt.status === "To review"
-  ).length;
-
-  const totalPages = Math.max(1, Math.ceil(filteredReceipts.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-
-  const displayedReceipts = filteredReceipts.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
-
-  const updateFilter = (setter) => (event) => {
-    setter(event.target.value);
-    setPage(1);
-  };
-
-  const markReviewed = (id) => {
-    setReceipts((current) =>
-      current.map((receipt) =>
-        receipt.id === id
-          ? { ...receipt, status: "Reviewed" }
-          : receipt
-      )
-    );
-
-    setSelectedReceipt((current) =>
-      current?.id === id
-        ? { ...current, status: "Reviewed" }
-        : current
-    );
-  };
-
-  const resetFilters = () => {
-    setSearch("");
-    setCategory("All categories");
-    setStatus("All statuses");
-    setMonth("");
-    setPage(1);
-  };
-
-  const exportCSV = () => {
-    const header = ["Merchant", "Category", "Date", "Amount", "Status"];
-    const rows = filteredReceipts.map((receipt) => [
-      receipt.merchant,
-      receipt.category,
-      receipt.date,
-      receipt.amount,
-      receipt.status,
-    ]);
-
-    const csv = [header, ...rows]
-      .map((row) =>
-        row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")
-      )
-      .join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "all-receipts.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
-    <div className="receipts-app">
-      <aside className="receipts-sidebar">
-        <div className="receipts-brand">
-          <span className="brand-symbol">▦</span>
-          <span>Smart<br />Receipt</span>
+    <div className="shell__main">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h1>All receipts ({list.length})</h1>
+          <p className="muted">Danh sách toàn bộ hóa đơn trong Workspace. Bấm vào 1 hóa đơn để xem chi tiết &amp; sửa nhãn Other.</p>
         </div>
+        {onAddReceipt && (
+          <button className="btn btn--primary btn--small" onClick={onAddReceipt}>
+            + Add new receipt
+          </button>
+        )}
+      </div>
 
-        <div className="workspace-label">PERSONAL WORKSPACE</div>
+      {error && <p className="error">{error}</p>}
 
-        <nav className="receipts-nav">
-          <a href="/dashboard">▦ <span>Overview</span></a>
-          <a href="/receipts" className="active">▤ <span>Receipts</span></a>
-          <a href="/reports">▥ <span>Reports</span></a>
-          <a href="/budgets">▧ <span>Budgets</span></a>
-        </nav>
-
-        <div className="sidebar-tip">
-          <strong>Small receipts.<br />Big clarity.</strong>
-          <p>Keep every expense in one happy place.</p>
-        </div>
-
-        <div className="sidebar-profile">
-          <div className="profile-avatar">AM</div>
-          <div>
-            <strong>Alex Morgan</strong>
-            <small>Personal account</small>
-          </div>
-        </div>
-      </aside>
-
-      <main className="receipts-main">
-        <header className="receipts-header">
-          <div>
-            <div className="breadcrumb">Workspace / Receipts</div>
-            <h1>All receipts</h1>
-            <p>Every expense, neatly in one place.</p>
-          </div>
-
-          <div className="header-actions">
-            <button className="export-button" onClick={exportCSV}>
-              ↥ Export
-            </button>
-            <button
-              className="add-receipt-button"
-              onClick={() => window.location.href = "/add-receipt"}
-            >
-              + Add new receipt
-            </button>
-          </div>
-        </header>
-
-        <section className="receipt-stats">
-          <article className="stat-card stat-purple">
-            <span>Total spent</span>
-            <strong>{money(totalAmount)}</strong>
-            <small>Based on current filters</small>
-          </article>
-
-          <article className="stat-card stat-green">
-            <span>Receipts collected</span>
-            <strong>{filteredReceipts.length}</strong>
-            <small>All expenses, accounted for</small>
-          </article>
-
-          <article className="stat-card stat-orange">
-            <span>To review</span>
-            <strong>{toReviewCount}</strong>
-            <small>{reviewedCount} receipts reviewed</small>
-          </article>
-        </section>
-
-        <section className="receipts-content">
-          <div className="receipt-filters">
-            <label className="receipt-search">
-              <span>⌕</span>
-              <input
-                type="search"
-                placeholder="Search by merchant or filename..."
-                value={search}
-                onChange={updateFilter(setSearch)}
-              />
-            </label>
-
-            <input
-              className="filter-control month-filter"
-              type="month"
-              value={month}
-              onChange={updateFilter(setMonth)}
-              aria-label="Filter by month"
-            />
-
-            <select
-              className="filter-control"
-              value={category}
-              onChange={updateFilter(setCategory)}
-            >
-              <option>All categories</option>
-              <option>Food & Dining</option>
-              <option>Shopping</option>
-              <option>Transport</option>
-              <option>Groceries</option>
-            </select>
-
-            <select
-              className="filter-control"
-              value={status}
-              onChange={updateFilter(setStatus)}
-            >
-              <option>All statuses</option>
-              <option>Reviewed</option>
-              <option>To review</option>
-            </select>
-
-            <button className="reset-filters" onClick={resetFilters}>
-              Reset
-            </button>
-          </div>
-
-          <div className="receipt-table-wrap">
-            <table className="receipt-table">
-              <thead>
-                <tr>
-                  <th>Merchant / File</th>
-                  <th>Category</th>
-                  <th>Date</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {displayedReceipts.map((receipt) => (
-                  <tr key={receipt.id}>
-                    <td>
-                      <div className="merchant-cell">
-                        <span className="merchant-icon">
-                          {receipt.merchant.charAt(0)}
-                        </span>
-                        <strong>{receipt.merchant}</strong>
-                      </div>
-                    </td>
-                    <td>{receipt.category}</td>
-                    <td>{dateFormat(receipt.date)}</td>
-                    <td className="amount-cell">{money(receipt.amount)}</td>
-                    <td>
-                      <span
-                        className={`status-pill ${
-                          receipt.status === "Reviewed"
-                            ? "status-reviewed"
-                            : "status-pending"
-                        }`}
-                      >
-                        {receipt.status}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        className="row-action"
-                        onClick={() => setSelectedReceipt(receipt)}
-                        aria-label={`View ${receipt.merchant}`}
-                      >
-                        ···
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-
-                {displayedReceipts.length === 0 && (
-                  <tr>
-                    <td colSpan="6" className="empty-state">
-                      <div className="empty-icon">▤</div>
-                      <strong>No receipts found</strong>
-                      <p>Try changing your search or filters.</p>
-                      <button onClick={resetFilters}>Clear filters</button>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <footer className="receipt-pagination">
-            <span>
-              Showing {filteredReceipts.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
-              –{Math.min(currentPage * pageSize, filteredReceipts.length)}
-              {" "}of {filteredReceipts.length} receipts
-            </span>
-
-            <div className="pagination-controls">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setPage((value) => Math.max(1, value - 1))}
-              >
-                Previous
-              </button>
-
-              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
-                (number) => (
-                  <button
-                    key={number}
-                    className={currentPage === number ? "current-page" : ""}
-                    onClick={() => setPage(number)}
-                  >
-                    {number}
-                  </button>
-                )
-              )}
-
-              <button
-                disabled={currentPage === totalPages}
-                onClick={() =>
-                  setPage((value) => Math.min(totalPages, value + 1))
-                }
-              >
-                Next
-              </button>
-            </div>
-          </footer>
-        </section>
-      </main>
-
-      {selectedReceipt && (
-        <div
-          className="receipt-modal-backdrop"
-          onClick={() => setSelectedReceipt(null)}
-        >
-          <section
-            className="receipt-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="receipt-detail-title"
-            onClick={(event) => event.stopPropagation()}
+      <section className="card-panel">
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+          <input
+            className="select-input"
+            style={{ flex: 1, minWidth: 220 }}
+            placeholder="Tìm theo mã đơn, cửa hàng, tên món..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select
+            className="select-input"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
           >
-            <button
-              className="modal-close"
-              onClick={() => setSelectedReceipt(null)}
-            >
-              ×
-            </button>
-
-            <div className="breadcrumb">RECEIPT DETAILS</div>
-            <h2 id="receipt-detail-title">{selectedReceipt.merchant}</h2>
-
-            <div className="detail-row">
-              <span>Category</span>
-              <strong>{selectedReceipt.category}</strong>
-            </div>
-            <div className="detail-row">
-              <span>Date</span>
-              <strong>{dateFormat(selectedReceipt.date)}</strong>
-            </div>
-            <div className="detail-row">
-              <span>Amount</span>
-              <strong>{money(selectedReceipt.amount)}</strong>
-            </div>
-            <div className="detail-row">
-              <span>Status</span>
-              <strong>{selectedReceipt.status}</strong>
-            </div>
-
-            {selectedReceipt.status !== "Reviewed" && (
-              <button
-                className="add-receipt-button modal-review"
-                onClick={() => markReviewed(selectedReceipt.id)}
-              >
-                Mark as reviewed
-              </button>
-            )}
-          </section>
+            <option value="ALL">Tất cả trạng thái ({list.length})</option>
+            <option value="OK">Status: OK</option>
+            <option value="NEEDS_REVIEW">Status: NEEDS_REVIEW</option>
+            <option value="HAS_OTHER">Có món Other cần gán nhãn</option>
+          </select>
         </div>
+
+        <table className="items-table">
+          <thead>
+            <tr>
+              <th>Mã hóa đơn</th>
+              <th>Cửa hàng</th>
+              <th>Ngày</th>
+              <th>Số món</th>
+              <th>Tỷ lệ Other</th>
+              <th>Đã sửa</th>
+              <th>Tổng tiền</th>
+              <th>Validation</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((st) => {
+              const r = st.record;
+              return (
+                <tr key={r.receipt_id}>
+                  <td><strong>{r.receipt_id}</strong></td>
+                  <td>{r.store || "—"}</td>
+                  <td>{r.date || "—"} {r.date_ambiguous ? "⚠️" : ""}</td>
+                  <td>{(r.items || []).length}</td>
+                  <td>{(st.other_ratio * 100).toFixed(0)}%</td>
+                  <td>{st.correction_count} lần</td>
+                  <td><strong>{fmtRM(r.totals?.extracted_total ?? r.totals?.calculated_total)}</strong></td>
+                  <td>{r.validation?.status}</td>
+                  <td>
+                    <button className="btn btn--ghost btn--small" onClick={() => setActive(st)}>
+                      Xem &amp; Sửa nhãn
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      {active?.record && (
+        <section className="card-panel">
+          <h2 style={{ fontSize: 18, marginBottom: 12 }}>
+            Chi tiết hóa đơn: {active.record.receipt_id} — {active.record.store}
+          </h2>
+          <table className="items-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tên mặt hàng</th>
+                <th>SL</th>
+                <th>Thành tiền</th>
+                <th>Confidence</th>
+                <th>Nhóm COICOP (Sửa nhãn)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(active.record.items || []).map((it) => (
+                <tr key={it.index} className={it.needs_review ? "row-review" : ""}>
+                  <td>{it.index}</td>
+                  <td>
+                    <strong>{it.name}</strong>
+                    {it.needs_review && <span className="badge-other">Cần gán nhãn (Other)</span>}
+                  </td>
+                  <td>{it.quantity}</td>
+                  <td>{fmtRM(it.line_total)}</td>
+                  <td>{Number(it.confidence).toFixed(2)}</td>
+                  <td>
+                    <select
+                      className="select-input"
+                      value={it.category}
+                      onChange={(e) => handleCategoryChange(it.index, e.target.value)}
+                    >
+                      {Object.entries(coicopNames).map(([code, name]) => (
+                        <option key={code} value={code}>
+                          {code} – {name}
+                        </option>
+                      ))}
+                      <option value="Other">Other – Chưa xác định</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       )}
     </div>
   );
