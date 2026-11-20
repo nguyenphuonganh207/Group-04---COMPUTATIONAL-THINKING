@@ -1,0 +1,118 @@
+{
+  "dev_count": 240,
+  "negative_count": 8,
+  "default_threshold": 5,
+  "dev_threshold_metrics": [
+    {
+      "threshold": 3,
+      "dev_total": 240,
+      "accepted": 206,
+      "rejected": 34,
+      "recall_percent": 85.83,
+      "false_rejection_percent": 14.17,
+      "runtime_total_seconds": 0.0679,
+      "runtime_mean_ms": 0.2827,
+      "runtime_median_ms": 0.2696,
+      "runtime_p95_ms": 0.4169
+    },
+    {
+      "threshold": 4,
+      "dev_total": 240,
+      "accepted": 206,
+      "rejected": 34,
+      "recall_percent": 85.83,
+      "false_rejection_percent": 14.17,
+      "runtime_total_seconds": 0.0673,
+      "runtime_mean_ms": 0.2803,
+      "runtime_median_ms": 0.2681,
+      "runtime_p95_ms": 0.4136
+    },
+    {
+      "threshold": 5,
+      "dev_total": 240,
+      "accepted": 206,
+      "rejected": 34,
+      "recall_percent": 85.83,
+      "false_rejection_percent": 14.17,
+      "runtime_total_seconds": 0.0674,
+      "runtime_mean_ms": 0.281,
+      "runtime_median_ms": 0.2679,
+      "runtime_p95_ms": 0.4194
+    },
+    {
+      "threshold": 6,
+      "dev_total": 240,
+      "accepted": 206,
+      "rejected": 34,
+      "recall_percent": 85.83,
+      "false_rejection_percent": 14.17,
+      "runtime_total_seconds": 0.0674,
+      "runtime_mean_ms": 0.2806,
+      "runtime_median_ms": 0.2678,
+      "runtime_p95_ms": 0.4115
+    },
+    {
+      "threshold": 7,
+      "dev_total": 240,
+      "accepted": 204,
+      "rejected": 36,
+      "recall_percent": 85.0,
+      "false_rejection_percent": 15.0,
+      "runtime_total_seconds": 0.0704,
+      "runtime_mean_ms": 0.2934,
+      "runtime_median_ms": 0.2803,
+      "runtime_p95_ms": 0.4665
+    },
+    {
+      "threshold": 8,
+      "dev_total": 240,
+      "accepted": 190,
+      "rejected": 50,
+      "recall_percent": 79.17,
+      "false_rejection_percent": 20.83,
+      "runtime_total_seconds": 0.0669,
+      "runtime_mean_ms": 0.2788,
+      "runtime_median_ms": 0.2665,
+      "runtime_p95_ms": 0.4119
+    }
+  ],
+  "negative_threshold_metrics": [
+    {
+      "threshold": 3,
+      "negative_total": 8,
+      "correctly_rejected": 8,
+      "negative_rejection_percent": 100.0
+    },
+    {
+      "threshold": 4,
+      "negative_total": 8,
+      "correctly_rejected": 8,
+      "negative_rejection_percent": 100.0
+    },
+    {
+      "threshold": 5,
+      "negative_total": 8,
+      "correctly_rejected": 8,
+      "negative_rejection_percent": 100.0
+    },
+    {
+      "threshold": 6,
+      "negative_total": 8,
+      "correctly_rejected": 8,
+      "negative_rejection_percent": 100.0
+    },
+    {
+      "threshold": 7,
+      "negative_total": 8,
+      "correctly_rejected": 8,
+      "negative_rejection_percent": 100.0
+    },
+    {
+      "threshold": 8,
+      "negative_total": 8,
+      "correctly_rejected": 8,
+      "negative_rejection_percent": 100.0
+    }
+  ],
+  "evaluation_note": "Dev contains positive receipts only; recall and false rejection are measurable. Negative samples are a separate curated set. Do not interpret these as production accuracy."
+}
