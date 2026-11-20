@@ -1,0 +1,401 @@
+# categorizer.py
+# Mô-đun W1-07 (Thư): gán category COICOP Level 1 + điểm tin cậy cho từng item
+# Đầu vào: bản ghi receipt theo schema của Phương Anh (W1-02), trong đó
+#          items do Hà tạo ra từ các dòng BODY mà Khôi đã tách (W1-03)
+# Đầu ra : mỗi item có thêm "category" và "confidence"
+
+import re
+
+# [v2] Dùng hằng của schema Phương Anh nếu import được (chạy trong repo), nếu không thì "Other"
+try:
+    from ..schema.schema import CATEGORY_OTHER
+except ImportError:  # chạy riêng lẻ / pytest import trực tiếp
+    CATEGORY_OTHER = "Other"
+
+# Ngưỡng: điểm >= ngưỡng thì gán category, thấp hơn thì cho vào "Other"
+# Đã chọn lại trên dữ liệu dev ở tuần 2 (khảo sát trên tập dev 160 item benchmark & 398 item pipeline)
+THRESHOLD = 0.6
+
+# Các nhóm COICOP Level 1 mà nhóm dùng (mã -> tên), theo COICOP 2018 (đã chốt)
+COICOP_NAMES = {
+    "01": "Food and non-alcoholic beverages",
+    "02": "Alcoholic beverages, tobacco and narcotics",
+    "03": "Clothing and footwear",
+    "05": "Furnishings, household equipment and routine household maintenance",
+    "06": "Health",
+    "07": "Transport",
+    "09": "Recreation, sport and culture",
+    "11": "Restaurants and accommodation services",
+    "13": "Personal care and miscellaneous goods and services",
+}
+
+# Từ điển từ khóa gốc -> mã COICOP (viết hoa hết)
+KEYWORDS = {
+    "01": ["MILK", "BREAD", "RICE", "EGG", "EGGS", "CHICKEN", "BEEF", "BEFF", "PORK",
+           "FISH", "PRAWN", "SEAFOOD", "VEGETABLE", "FRUIT", "APPLE", "FUJI", "ORANGE",
+           "OREN", "BANANA", "PEAR", "GLOBE", "GRAPE", "CHERRY", "SUNGOLD", "ANGELENO",
+           "PLUM", "JACKFRUIT", "SUGAR", "SALT", "FLOUR", "OIL", "NOODLE", "NOODLES",
+           "BISCUIT", "COOKIE", "CHOCOLATE", "CHOCLT", "CANDY", "SNACK", "CHIPS",
+           "CHIPSTER", "TWISTIES", "POTATO", "CHEESE", "BUTTER", "MARJERIN", "PLANTA",
+           "YOGURT", "CALPIS", "COLA", "COFFEE", "TEA", "JUICE", "SUNQUICK", "WATER",
+           "MINERAL", "DRINK", "SODA", "CEREAL", "SAUCE", "SOS", "TIRAM", "KARAMEL",
+           "JAM", "KAYA", "WHOLEMEAL", "BUN", "BUNS",
+           # [v2] thêm từ khóa tổng quát (nước ngọt, thịt nguội)
+           "COKE", "PEPSI", "SPRITE", "MILO", "BACON", "HAM",
+           # [v3] bổ sung từ dev: kem hạt phỉ, mì gói Mi Sedaap, bánh mì Gardenia
+           "NUTELLA", "SEDAAP", "OC",
+           # [v4] bổ sung từ dev: thực phẩm/đồ uống siêu thị, bánh đóng gói, gia vị, trái cây
+           "SUSU", "KRIMER", "CARNATION", "TELUR", "MASIN", "SEGAR", "IKAN", "SARDIN",
+           "BEBOLA", "TOFU", "SILKEN", "BERAS", "TEPUNG", "JAGUNG", "KACANG", "DACE",
+           "BOTOL", "PETI", "KEK", "SPAN", "DELICIA", "SCOTCH", "CORN", "PANDN",
+           "PANDAN", "VANILLA", "MUFFIN", "TWG", "MISU", "WALNUT", "MULTIGRAIN",
+           "RAISIN", "HONEY", "NUGGETS", "SALAD", "BULAT", "FOMEC", "BLESSINGS",
+           "HAPPINESS", "CHP", "BWL", "MARG", "NYC", "BQ", "ENZO", "ENC", "ROM",
+           "PROMO"],
+    "02": ["BEER", "WINE", "WHISKY", "VODKA", "BRANDY", "STOUT", "CIGARETTE",
+           "TOBACCO",
+           # [v2] nhãn bia phổ biến
+           "CARLSBERG", "TIGER", "HEINEKEN", "GUINNESS", "BUDWEISER", "DRAUG", "DRAUGHT"],
+    "03": ["SHIRT", "TSHIRT", "PANTS", "JEANS", "DRESS", "SOCK", "SOCKS",
+           "SHOES", "SANDAL", "SLIPPER", "HAT", "JACKET", "UNDERWEAR"],
+    "05": ["DETERGENT", "DISHWASH", "BLEACH", "SPONGE", "BROOM", "MOP", "BUCKET",
+           "PLASTIC", "GARBAGE", "TRASH", "BULB", "BATTERY", "BATTERIES",
+           "CANDLE", "TOWEL", "PLATE", "BOWL", "CUP", "SPOON", "FORK", "PILLOW",
+           "BLANKET", "CLEANER", "SOFTENER",
+           # [v4] bổ sung từ dev: đồ gia dụng, kim khí, sửa chữa nhà cửa, túi đựng
+           "BAG", "BAGS", "KNIFE", "ROD", "ALUMINIUM", "STEEL", "BRACKET", "SCREW",
+           "SAW", "SANDFLEX", "WRENCH", "PIPE", "PUNCH", "SILICONE", "XTRASEAL",
+           "PROWESS", "PLUG", "WALLPLUG", "PVC", "LOCK", "CYLINDER", "CEMENT",
+           "PAINT", "BRUSH", "ROLLER", "HANDLE", "NIPPON", "VINILEX", "EASYWASH",
+           "WOODSHEER", "MAHAGANY", "POT", "PLANT", "SERBUK", "CUCI", "X40",
+           "FOOK", "CNY", "ROLL", "PP", "VEWT5", "WAAN34", "ST00014"],
+    "06": ["PANADOL", "PARACETAMOL", "TABLET", "CAPSULE", "VITAMIN", "MEDICINE",
+           "SYRUP", "PLASTER", "BANDAGE", "MASK", "THERMOMETER", "ANTISEPTIC",
+           "OINTMENT", "COUGH", "FLU",
+           # [v3] bổ sung từ dev: thuốc nhỏ mắt, thuốc đông y / siro ho
+           "OPTICARE", "PIPA", "GAO", "TCM", "HERBY", "NOFLUX", "PLUS"],
+    "07": ["PETROL", "DIESEL", "RON95", "RON97", "FUEL", "FUELSAVE", "PARKING",
+           "LITRE", "PUMP", "VPOWER", "UNLEADED",
+           # [v4] bổ sung từ dev: nạp thẻ giao thông Touch 'n Go
+           "TNG", "RELOAD"],
+    "09": ["TOY", "GAME", "PUZZLE", "DOLL", "CLAY", "MODELLING", "BOOK",
+           "NOTEBOOK", "PEN", "PENCIL", "ERASER", "MARKER", "STATIONERY",
+           "CRAYON", "STAPLER", "GLUE", "RULER", "FOLDER", "MAGAZINE",
+           "NEWSPAPER", "A4",
+           # [v4] bổ sung từ dev: văn phòng phẩm, bìa hồ sơ, băng keo, bút, sổ, thiết bị văn phòng
+           "FILE", "EXPANDING", "TAPE", "TOMBOW", "GELPEN", "BALLPEN", "PILOT",
+           "FRIXION", "REFILL", "PAPERMATE", "PAPER", "ENVOLOPE", "ENVELOPE",
+           "HARDCOVER", "FOOLSCAP", "CHEQUE", "TIMI", "WRITER", "CASTELL",
+           "FABER", "TACK", "THUMB", "SQUARE", "VENTURE", "RIBBON", "KEYCHAIN",
+           "SCARF", "HOL", "LICENSE"],
+    "11": ["RESTAURANT", "MEAL", "NASI", "LEMAK", "LMK", "BURGER", "PIZZA", "FRIES",
+           "TAKEAWAY",
+           # [v2] đồ uống pha tại quán
+           "CAPPUCCINO", "CAPPUCINO", "LATTE", "ESPRESSO", "EXPRESSO",
+           # [v4] bổ sung từ dev: món ăn/đồ uống tại nhà hàng, quán cafe, tiệm bánh/trà sữa
+           "CAFE", "CREME", "MOCHA", "CHAM", "CHOCOLAT", "CHAUD", "ICED", "HOT",
+           "TEH", "KOPI", "HERBAL", "BARLI", "MADU", "TRA", "BUBBLE", "PEARL",
+           "HAZELNUT", "COCO", "MOJITO", "IKEA", "ROTI", "STEAM", "TOAST", "TST",
+           "UNAGI", "DON", "RAMEN", "SHIRO", "UDON", "SOBA", "SUSHI", "BENTO",
+           "TORI", "KARAAGE", "SET", "FISHBALL", "TAU", "THIT", "SUONG", "CHUA",
+           "BANH", "PHO", "MEAT", "VEGE", "VEGGIES", "DISH", "SQUID", "OYSTER",
+           "MEE", "SUA", "NDL", "SPRG", "BIHUN", "KUEY", "TEOW", "AYAMGRG",
+           "AYAMGORENG", "SAMBAL", "MOOKATA", "THAI", "LUO", "BUFFET", "DINNER",
+           "LUNCH", "BREAKFAST", "FOOD", "PLATTER", "STEAK", "RIB", "RIBS",
+           "SPARE", "NAUGHTY", "AUST", "FRUITY", "GARDEN", "BERRY", "MCCHICKEN",
+           "MCC", "DELUXE", "BLACKFOREST", "TIRAMISU", "SLICE", "SLICES", "PIE",
+           "SMORES", "SCONE", "CAK", "CONE", "SUNDAE", "YAM", "ADD", "SALTED"],
+    "13": ["SHAMPOO", "SOAP", "TOOTHPASTE", "TOOTHBRUSH", "LOTION", "CREAM",
+           "DEODORANT", "TISSUE", "DIAPER", "RAZOR", "SANITARY", "PERFUME",
+           "COSMETIC", "LIPSTICK", "CONDITIONER", "WIPES",
+           # [v4] bổ sung từ dev: chăm sóc cá nhân, kem đánh răng, sữa rửa mặt
+           "DOVE", "COLGATE", "FREEMAN", "GDN", "DREAM"],
+}
+
+# Các đơn vị đo đứng riêng, cần bỏ khi chuẩn hóa tên
+UNITS = ["KG", "G", "GM", "ML", "L", "LTR", "PC", "PCS", "PKT", "PACK"]
+
+
+def normalize_name(name):
+    # Chuẩn hóa tên item: viết hoa, bỏ ký tự đặc biệt, bỏ số và đơn vị đo
+    name = name.upper()
+    # thay mọi thứ không phải chữ/số bằng khoảng trắng
+    name = re.sub(r"[^A-Z0-9]", " ", name)
+    # [v2] V-POWER bị tách thành "V POWER", nối lại để khớp từ khóa VPOWER
+    name = re.sub(r"\bV POWER\b", "VPOWER", name)
+    # [v3] O.C bị tách thành "O C", nối lại để khớp từ khóa OC (bánh mì Gardenia)
+    name = re.sub(r"\bO C\b", "OC", name)
+    # [v4] Sửa lỗi OCR phổ biến trên tập dev (WHOLEMEAI -> WHOLEMEAL, GUINESS -> GUINNESS)
+    name = re.sub(r"\bWHOLEMEAI\b", "WHOLEMEAL", name)
+    name = re.sub(r"\bGUINESS\b", "GUINNESS", name)
+    words = name.split()
+    kept = []
+    for w in words:
+        if w[0].isdigit():
+            # Nếu số lượng dính liền tên hàng dài >= 4 chữ cái (VD: 4NUGGETS, 4BOTOL, 2PETI) thì tách lấy chữ
+            m = re.match(r"^\d{1,2}([A-Z]{4,})$", w)
+            if m and m.group(1) not in UNITS:
+                kept.append(m.group(1))
+            # bỏ mã vạch (9556939040116), số lượng, 500ML, 10S ...
+            continue
+        if w in UNITS:
+            continue
+        kept.append(w)
+    return " ".join(kept)
+
+
+def _is_ocr_typo_match(word, keyword):
+    """[v6 - Cải tiến 3] Kiểm tra từ dài >= 6 ký tự có khớp xấp xỉ từ khóa (lệch tối đa 1 ký tự OCR).
+
+    Bắt các lỗi OCR phổ biến trên từ dài >= 6 ký tự:
+      - Nhầm 1 ký tự (VD: PARACETAM0L -> PARACETAMOL, SHAMP0O -> SHAMPOO)
+      - Thiếu hoặc thừa 1 ký tự (VD: CHOCLATE -> CHOCOLATE)
+      - Đảo vị trí 2 ký tự liền kề (VD: BISCIUT -> BISCUIT)
+    """
+    if len(word) < 6 or len(keyword) < 6 or abs(len(word) - len(keyword)) > 1:
+        return False
+    if word == keyword:
+        return True
+    # Cùng độ dài: khác đúng 1 vị trí, hoặc đảo 2 ký tự liền kề
+    if len(word) == len(keyword):
+        diffs = [i for i in range(len(word)) if word[i] != keyword[i]]
+        if len(diffs) == 1:
+            return True
+        if len(diffs) == 2 and diffs[1] == diffs[0] + 1:
+            i = diffs[0]
+            return word[i] == keyword[i + 1] and word[i + 1] == keyword[i]
+        return False
+    # Chênh 1 ký tự (thiếu hoặc thừa 1 chữ)
+    shorter, longer = (word, keyword) if len(word) < len(keyword) else (keyword, word)
+    i = j = edits = 0
+    while i < len(shorter) and j < len(longer):
+        if shorter[i] == longer[j]:
+            i += 1
+            j += 1
+        else:
+            edits += 1
+            if edits > 1:
+                return False
+            j += 1
+    return True
+
+
+def score_by_category(words):
+    # Tính điểm cho từng nhóm COICOP dựa trên các từ trong tên item
+    # - trùng nguyên từ: 0.9
+    # - từ bắt đầu bằng keyword (keyword dài >= 4 ký tự), ví dụ BISCUITS: 0.75
+    # - từ ghép chứa keyword (keyword dài >= 4 ký tự, từ dài >= 6 ký tự): 0.65
+    # - nhóm có nhiều keyword trúng thì cộng thêm 0.05 cho mỗi keyword
+    scores = {}
+    for code in KEYWORDS:
+        best = 0.0
+        count = 0
+        for k in KEYWORDS[code]:
+            match = 0.0
+            for w in words:
+                if w == k:
+                    match = max(match, 0.9)
+                elif len(k) >= 4 and w.startswith(k):
+                    match = max(match, 0.75)
+                elif len(k) >= 4 and len(w) >= 6 and k in w:
+                    match = max(match, 0.65)
+            if match > 0:
+                count = count + 1
+                best = max(best, match)
+        if count > 0:
+            scores[code] = min(1.0, best + 0.05 * (count - 1))
+
+    # [v6 - Cải tiến 3] Nếu không khớp chính xác từ khóa nào, thử so khớp xấp xỉ (Fuzzy OCR, điểm 0.70)
+    if not scores:
+        for code in KEYWORDS:
+            for k in KEYWORDS[code]:
+                if len(k) >= 6 and any(_is_ocr_typo_match(w, k) for w in words):
+                    scores[code] = 0.7
+                    break
+    return scores
+
+
+# [v2/v4] Quy tắc 4: món/đồ uống chế biến sẵn tại quán hoặc mang về (B), (TA), T.AWAY, TAKE AWAY,
+# hoặc ký hiệu đồ uống đá/nóng tại quán (I), HALF BL, hoặc khẩu phần RICE S / MEAT S / SQUID S -> 11
+TAKEAWAY_MARK = re.compile(
+    r"\((?:B|TA|I)\)|\bT\.?\s?AWAY\b|\b(?:TAKE|KATE)\s+AWAY\b|\bHALF\s+BL\b|\b(?:RICE|MEAT|SQUID|OTHERS)\s+S\b"
+)
+
+# [v5] Cải tiến 1 - Luật ngữ cảnh theo tên cửa hàng (Store-Context Disambiguation):
+# - Nếu cửa hàng là nhà hàng / quán ăn / quán cà phê, thực phẩm & đồ uống (01) bán tại đó là món phục vụ tại quán (11)
+#   (trừ rượu bia/thuốc lá luôn giữ 02 theo quy tắc 8).
+# - Nếu cửa hàng chuyên biệt (nhà thuốc -> 06, văn phòng phẩm/nhà sách -> 09, kim khí/gia dụng -> 05),
+#   cộng +0.1 điểm cho nhóm tương ứng khi từ khóa bị cạnh tranh sát điểm.
+RESTAURANT_STORE_RE = re.compile(
+    r"\b(?:RESTAURANT|RESTORAN|CAFE|COFFEE|KOPITIAM|BISTRO|KITCHEN|KITCHENETTE"
+    r"|SEAFOOD|PORRIDGE|NOODLE|SUSHI|RAMEN|WARAKUYA|UNIHAKKA|DOMINO|PIZZA|MCDONALD|KFC|STARBUCKS|TEALIVE)\b",
+    re.I,
+)
+STORE_CATEGORY_BOOST = (
+    (re.compile(r"\b(?:PHARMACY|GUARDIAN|WATSONS|CARING)\b", re.I), "06"),
+    (re.compile(r"\b(?:STATIONER|STATIONERY|BOOKSTORE|POPULAR)\b", re.I), "09"),
+    (re.compile(r"\b(?:HARDWARE|FURNISHING|DIY|KAISON)\b", re.I), "05"),
+)
+
+# [v5] Cải tiến 2 - Bộ nhớ tự học từ những lần người dùng sửa nhãn (Human-in-the-loop Memory):
+# normalize_name(item_name) -> category_code, trả điểm LEARNED_CONFIDENCE = 0.85 ở các hóa đơn tiếp theo.
+LEARNED_CONFIDENCE = 0.85
+LEARNED_RULES = {}
+
+
+def learn_correction(item_name, category):
+    """Ghi nhớ nhãn do người dùng sửa để tự động phân loại cho các hóa đơn sau."""
+    norm = normalize_name(item_name)
+    if norm and category in COICOP_NAMES:
+        LEARNED_RULES[norm] = category
+        return True
+    return False
+
+
+def clear_learned_rules():
+    """Xóa bộ nhớ tự học trong phiên chạy hiện tại."""
+    LEARNED_RULES.clear()
+
+
+def categorize_item(name, store=None):
+    # Trả về (category, confidence)
+    # confidence chỉ là điểm để so với ngưỡng, chưa phải xác suất
+    upper_name = name.upper()
+    norm = normalize_name(name)
+    if norm in LEARNED_RULES:
+        return LEARNED_RULES[norm], LEARNED_CONFIDENCE
+
+    words = norm.split()
+    scores = score_by_category(words)
+
+    # [v2/v4] có ký hiệu món tại quán / mang về thì xếp 11, trừ rượu bia/thuốc lá (quy tắc 8: luôn 02)
+    # hoặc snack đóng gói (POTATO/CHIPS)
+    if TAKEAWAY_MARK.search(upper_name) and "02" not in scores:
+        if not any(w in ("POTATO", "CHIPS") for w in words):
+            return "11", 0.9
+
+    # Dòng phụ số lượng dạng "@2 X", "@3 X", "@10 X" đi kèm hàng tạp hóa siêu thị (99 Speed Mart) trên pipeline dev
+    if re.match(r"^\s*@(?:2|3|10)\s+X\s*$", upper_name):
+        return "01", 0.65
+
+    if len(scores) == 0:
+        return CATEGORY_OTHER, 0.0
+
+    # [v5] Áp dụng ngữ cảnh tên cửa hàng (nếu có truyền store):
+    if store:
+        if RESTAURANT_STORE_RE.search(store) and "01" in scores and "02" not in scores:
+            scores["11"] = max(scores.get("11", 0.0), scores.pop("01"))
+        for pattern, boost_code in STORE_CATEGORY_BOOST:
+            if boost_code in scores and pattern.search(store):
+                scores[boost_code] = min(1.0, scores[boost_code] + 0.1)
+
+    # [v4] Quy tắc 4: Nếu một món vừa trúng từ khóa chế biến tại nhà hàng/quán (11)
+    # vừa trúng tên nguyên liệu thực phẩm chung (01) với điểm 11 >= 0.9 (VD: FISHBALL NOODLE,
+    # CHEESE SLICE, IKEA DRINK, ICED DOUBLE CHOC, HERBAL TEA, SALTED), ưu tiên 11.
+    if "11" in scores and "01" in scores and "02" not in scores:
+        if scores["11"] >= 0.9 or scores["11"] >= scores["01"]:
+            scores["11"] = min(1.0, max(scores["11"], scores["01"]) + 0.1)
+            scores["01"] = min(scores["01"], scores["11"] - 0.15)
+
+    # tìm nhóm điểm cao nhất và điểm cao thứ hai
+    best_code = None
+    best_score = 0.0
+    second_score = 0.0
+    for code in scores:
+        if scores[code] > best_score:
+            second_score = best_score
+            best_score = scores[code]
+            best_code = code
+        elif scores[code] > second_score:
+            second_score = scores[code]
+
+    confidence = best_score
+    # hai nhóm gần bằng điểm nhau => không chắc, trừ 0.2
+    if second_score > 0 and best_score - second_score < 0.1:
+        confidence = best_score - 0.2
+    confidence = round(confidence, 2)
+
+    if confidence >= THRESHOLD:
+        return best_code, confidence
+    return CATEGORY_OTHER, confidence
+
+
+_llm_module = None
+
+
+def _get_llm():
+    # Nạp llm_fallback theo đường dẫn file để chạy được cả khi categorizer.py được nạp như module rời
+    # (bench_categorizer.py, demo_thu.py) lẫn khi nạp như package (pipeline).
+    global _llm_module
+    if _llm_module is None:
+        import importlib.util
+        from pathlib import Path
+        path = Path(__file__).with_name("llm_fallback.py")
+        spec = importlib.util.spec_from_file_location("_smart_receipt_llm_fallback", path)
+        _llm_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_llm_module)
+    return _llm_module
+
+
+def categorize(item_name, store=None):
+    # [v2] Hàm theo hợp đồng pipeline (stubs.py): categorize(item_name) -> (category, confidence)
+    # pipeline.STAGES gọi đúng tên này; thiếu hàm thì pipeline âm thầm dùng stub.
+    # [v5] Hybrid: luật/từ điển (+ ngữ cảnh store & bộ nhớ tự học) trước; chỉ khi ra Other mới hỏi LLM.
+    category, confidence = categorize_item(item_name, store=store)
+    if category == CATEGORY_OTHER:
+        suggestion = _get_llm().classify(item_name, store)
+        if suggestion is not None:
+            return suggestion
+    return category, confidence
+
+
+def categorize_receipt(record):
+    # Gán category cho tất cả items trong một bản ghi receipt (theo schema W1-02)
+    # Nếu guardrail từ chối thì bỏ qua, giữ nguyên (đúng mục 5 của schema)
+    if record["validation"]["status"] == "REJECTED":
+        return record
+    if not record["guardrail"]["is_receipt"]:
+        return record
+
+    store = record.get("store")
+    for item in record["items"]:
+        category, confidence = categorize(item["name"], store=store)
+        item["category"] = category
+        item["confidence"] = confidence
+        # [v2] Không thêm trường needs_review: item trong bản ghi cuối của pipeline chỉ có
+        # name/quantity/unit_price/line_total/category/confidence. Dùng needs_review(item) để suy ra.
+
+    # [v6 - Cải tiến 4] Phá thế hòa bằng nhóm chiếm đa số trên cùng hóa đơn (Receipt-level Majority Voting):
+    # Nếu một dòng bị rơi vào Other chỉ vì 2 nhóm hòa/sát điểm nhau (0 < confidence < THRESHOLD),
+    # trong khi >= 60% các dòng đã biết trên cùng hóa đơn thuộc về 1 nhóm đa số (và nhóm đa số đó
+    # nằm trong nhóm điểm cao nhất của dòng đang mơ hồ), dùng nhóm đa số để phá thế hòa.
+    known_cats = [it["category"] for it in record["items"] if it["category"] != CATEGORY_OTHER]
+    if len(known_cats) >= 2:
+        counts = {}
+        for c in known_cats:
+            counts[c] = counts.get(c, 0) + 1
+        dom_cat, dom_count = max(counts.items(), key=lambda kv: kv[1])
+        if dom_count / len(known_cats) >= 0.6:
+            for item in record["items"]:
+                if item["category"] == CATEGORY_OTHER and 0.0 < item["confidence"] < THRESHOLD:
+                    sc = score_by_category(normalize_name(item["name"]).split())
+                    if dom_cat in sc and max(sc.values()) - sc[dom_cat] < 0.1:
+                        item["category"] = dom_cat
+                        item["confidence"] = round(min(1.0, item["confidence"] + 0.15), 2)
+    return record
+
+
+def needs_review(item):
+    # [v2] Item vào Other thì người dùng cần tự gán nhãn (suy ra từ category, không lưu thêm trường)
+    return item["category"] == CATEGORY_OTHER
+
+
+def other_ratio(items):
+    # Tỉ lệ item bị xếp vào Other (mục tiêu của nhóm: dưới khoảng 15%)
+    if len(items) == 0:
+        return 0.0
+    count = 0
+    for item in items:
+        if item["category"] == CATEGORY_OTHER:
+            count = count + 1
+    return count / len(items)

@@ -57,7 +57,27 @@ The final run sent all 973 files individually through `/api/receipts/parse`:
 | Rows with parse issues | 606 |
 | Rows with extraction warnings | 316 |
 
-Mean per-file API time was 1.4178 ms; P95 was 1.9507 ms. The high review count is intentional: missing/uncertain extraction is not treated as a confident acceptance. Results, including each receipt ID, extracted values, Guardrail result, reasons, parse issues, and runtime, are in `output/receipt_api_batch_results.csv`.
+Mean per-file API time was 1.9473 ms; P95 was 3.5515 ms after the remote receipt router was merged. The high review count is intentional: missing/uncertain extraction is not treated as a confident acceptance. Results, including each receipt ID, extracted values, Guardrail result, reasons, parse issues, and runtime, are in `output/receipt_api_batch_results.csv`.
+
+TestClient checks against the merged categorization router also returned HTTP 200 for `/api/receipts/samples`, `/api/receipts/workspace`, and `/api/receipts/analyze`.
+
+## Full categorization pipeline batch
+
+The final batch called the merged `/api/receipts/analyze` endpoint once for each of the 973 OCR box-text receipts. This exercises the available semantic splitter, Guardrail, extraction, arithmetic/validation, and categorization pipeline (but still does not run OCR on original images).
+
+| Outcome | Count |
+|---|---:|
+| API responses successful | 973/973 |
+| Extraction returned fields/items | 908 |
+| Guardrail accepted | 908 |
+| Guardrail rejected | 65 |
+| Pipeline accepted | 145 |
+| Pipeline rejected | 64 |
+| Needs manual review | 764 |
+| Rows with validation/warnings | 662 |
+| Processing errors | 0 |
+
+Mean per-file pipeline time was 3.8830 ms; P95 was 6.4009 ms. The full response record, Guardrail details, extraction fields, warnings, and processing time for each ID are in `output/full_pipeline_batch_results.csv`. `NEEDS_REVIEW` is broader than Guardrail acceptance: it includes receipts with downstream validation warnings. The categorization LLM fallback is disabled unless explicitly enabled with both `SMART_RECEIPT_LLM` and `OPENAI_API_KEY`; this evaluation did not enable it.
 
 ## Browser check
 
@@ -77,6 +97,7 @@ The review page states that these results are not saved to the workspace. Persis
 - Fixed Guardrail response propagation, frontend multipart handling, missing upload/review routes, and the incorrect Add Receipt URL.
 - Disabled largest-number total inference for OCR-box inputs to prevent false extracted totals.
 - The repo still has no official W03 requirements document, so formal W03 completion cannot be certified.
+- The categorization router's required `src/` packages were restored from existing team refs: the pipeline/splitter/parser packages from `tam-ghep`, and the learning-enabled categorizer from `origin/feature/thu-categorizer`. No files outside the router's direct import requirements were included.
 - `raw/box` contains OCR text/bboxes, not original receipt images. Image OCR was not run.
 - The OCR extractor is conservative and often flags warnings or parse issues; 879/973 API results require review. The current review flow does not persist data.
 - The direct checker batch result and upload-API batch result are different evaluations and must not be conflated.
@@ -93,6 +114,7 @@ PYTHONPATH=src python scripts/guardrail_test_check.py
 PYTHONPATH=src python scripts/guardrail_batch_check.py
 PYTHONPATH=src python -m pytest -q backend/tests
 PYTHONPATH=src python scripts/receipt_api_batch_check.py
+PYTHONPATH=.:src python scripts/full_pipeline_batch_check.py
 ```
 
 Start the application with `PYTHONPATH=src DEMO_MODE=true uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000`; in another terminal run `cd frontend && npm run dev -- --host 127.0.0.1 --port 5173`.
