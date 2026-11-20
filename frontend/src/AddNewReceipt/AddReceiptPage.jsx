@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { parseReceipts } from "../api/receipts"; // dùng chung auth token của nhóm
 import "./AddReceiptPage.css";
 
 /* ---------- Cấu hình ---------- */
 const MAX_FILES = 20;
-const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
+const MAX_SIZE = 10 * 1024 * 1024; // 10 MB — phải khớp backend (receipts/router.py)
 const ACCEPT = [".txt", ".csv"];
-const API_PARSE_URL = "/api/receipts/parse"; // FastAPI endpoint
 
 const CSV_TEMPLATE =
   "merchant,date,total,category,currency,notes\n" +
@@ -111,11 +112,14 @@ async function inspectFile(file) {
 let idCounter = 0;
 
 /* ---------- Page ---------- */
-export default function AddReceiptPage({
-  onBack = () => {},
-  onCancel = () => {},
-  onNext = () => {}, // nhận dữ liệu đã parse từ FastAPI để sang bước Review
-}) {
+export default function AddReceiptPage() {
+  const navigate = useNavigate();
+  const onBack = () => navigate("/receipts");
+  const onCancel = () => navigate("/receipts");
+  // TODO: khi làm bước 2 (Review), thêm <Route path="/receipts/new/review" ...> trong App.jsx.
+  // Dữ liệu đã parse được chuyển qua location.state.
+  const onNext = (data) => navigate("/receipts/new/review", { state: data });
+
   const [files, setFiles] = useState([]);
   const [dragging, setDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -178,12 +182,8 @@ export default function AddReceiptPage({
     setSubmitting(true);
     setMessage("");
     try {
-      const form = new FormData();
-      readyFiles.forEach((f) => form.append("files", f.file));
-      const res = await fetch(API_PARSE_URL, { method: "POST", body: form });
-      if (!res.ok) throw new Error(`Server error (${res.status})`);
-      const data = await res.json();
-      onNext(data); // { receipts: [...] }
+      const data = await parseReceipts(readyFiles.map((f) => f.file));
+      onNext(data); // { receipts: [...], errors: [...] }
     } catch (err) {
       setMessage(err.message || "Something went wrong. Please try again.");
     } finally {
