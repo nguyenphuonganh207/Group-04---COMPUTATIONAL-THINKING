@@ -28,28 +28,31 @@ from src.categorizer import (  # noqa: E402
     needs_review,
     other_ratio,
 )
+from src.loader.loader import load_ocr_file  # noqa: E402
 from src.pipeline.pipeline import Pipeline  # noqa: E402
+from src.semantic_splitter.semantic_routing import build_lines  # noqa: E402
 
 router = APIRouter(prefix="/receipts", tags=["receipts"])
 
 _PIPELINE = Pipeline()
 _RECORDS: dict[str, dict[str, Any]] = {}
+_LINES: dict[str, list[dict[str, Any]]] = {}
 _LOGS: dict[str, list[dict[str, Any]]] = {}
 _INITIAL_TOTALS: dict[str, dict[str, int]] = {}
 _WORKSPACE_IDS: list[str] = []
 
-# Ngân sách mặc định theo nhóm COICOP (đơn vị: cents/sen)
 _BUDGETS: dict[str, Any] = {
     "monthly_total_cents": 150000,  # RM 1,500.00
     "by_category_cents": {
-        "01": 30000,  # Food and non-alcoholic beverages
-        "02": 15000,  # Alcoholic beverages, tobacco
-        "05": 25000,  # Household & hardware
-        "06": 15000,  # Health
-        "07": 15000,  # Transport
-        "09": 15000,  # Recreation & stationery
-        "11": 60000,  # Restaurants & cafes
-        "13": 10000,  # Personal care
+        "01": 30000,
+        "02": 15000,
+        "03": 15000,
+        "05": 25000,
+        "06": 15000,
+        "07": 15000,
+        "09": 15000,
+        "11": 60000,
+        "13": 10000,
     },
 }
 
@@ -106,8 +109,36 @@ class BudgetUpdateRequest(BaseModel):
     amount_cents: int | None = None
 
 
+def _extract_preview_lines(path: Path) -> list[dict[str, str]]:
+    try:
+        boxes = load_ocr_file(path).boxes
+        lines = build_lines(boxes) if boxes else []
+        return [
+            {"region": str(ln.get("region", "BODY")), "text": str(ln.get("text", "")).strip()}
+            for ln in lines
+            if str(ln.get("text", "")).strip()
+        ]
+    except Exception:
+        return []
+
+
+def _method_tag(item: dict[str, Any]) -> str:
+    cat = item.get("category")
+    conf = float(item.get("confidence") or 0.0)
+    if cat == CATEGORY_OTHER:
+        return "other"
+    if conf >= 0.99:
+        return "user"
+    if abs(conf - 0.85) < 0.01:
+        return "learned"
+    if abs(conf - 0.70) < 0.01 or abs(conf - 0.65) < 0.01:
+        return "fuzzy_or_context"
+    if conf <= 0.80:
+        return "llm_or_context"
+    return "rule"
+
+
 def _ensure_seeded() -> None:
-    """Nạp sẵn các hóa đơn mẫu vào Workspace lần đầu để 5 trang Overview/All Receipts/Reports/Budgets có dữ liệu ngay."""
     if _WORKSPACE_IDS:
         return
     for s in SAMPLES[:4]:
@@ -118,6 +149,7 @@ def _ensure_seeded() -> None:
         categorize_receipt(rec)
         rid = rec["receipt_id"]
         _RECORDS[rid] = copy.deepcopy(rec)
+        _LINES[rid] = _extract_preview_lines(path)
         _LOGS[rid] = []
         _INITIAL_TOTALS[rid] = category_totals(rec)
         if rid not in _WORKSPACE_IDS:
@@ -133,12 +165,14 @@ def _serialize_state(receipt_id: str) -> dict[str, Any]:
             **it,
             "index": idx,
             "needs_review": needs_review(it),
+            "method": _method_tag(it),
             "category_name": COICOP_NAMES.get(it["category"], "Chưa xác định (Cần người dùng gán nhãn)"),
         })
     curr_totals = category_totals(rec)
     init_totals = _INITIAL_TOTALS.get(receipt_id, curr_totals)
     return {
         "record": {**rec, "items": items_out},
+        "semantic_lines": _LINES.get(receipt_id, []),
         "category_totals_before": init_totals,
         "category_totals": curr_totals,
         "sum_before": sum(init_totals.values()),
@@ -167,7 +201,6 @@ def list_samples() -> list[dict[str, str]]:
 
 @router.get("/workspace")
 def get_workspace() -> dict[str, Any]:
-    """Trả về toàn bộ dữ liệu tổng hợp cho các trang: Overview, All Receipts, Reports, Budgets."""
     _ensure_seeded()
     receipts_list = [_serialize_state(rid) for rid in _WORKSPACE_IDS if rid in _RECORDS]
 
@@ -240,12 +273,14 @@ def get_workspace() -> dict[str, Any]:
 @router.post("/analyze")
 def analyze_receipt(body: AnalyzeRequest) -> dict[str, Any]:
     _ensure_seeded()
+    preview_lines: list[dict[str, str]] = []
     if body.sample_id:
         sample = next((s for s in SAMPLES if s["id"] == body.sample_id), None)
         if not sample or not (ROOT / sample["path"]).exists():
             raise HTTPException(status_code=404, detail=f"Không tìm thấy mẫu {body.sample_id}")
         target_path = ROOT / sample["path"]
         rec = _PIPELINE.process_file(target_path)
+        preview_lines = _extract_preview_lines(target_path)
     elif body.raw_text and body.raw_text.strip():
         rid = Path(body.filename or "UPLOADED_RECEIPT").stem
         with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as tf:
@@ -254,6 +289,7 @@ def analyze_receipt(body: AnalyzeRequest) -> dict[str, Any]:
         try:
             rec = _PIPELINE.process_file(tmp_path)
             rec["receipt_id"] = rid
+            preview_lines = _extract_preview_lines(tmp_path)
         finally:
             tmp_path.unlink(missing_ok=True)
     else:
@@ -262,6 +298,7 @@ def analyze_receipt(body: AnalyzeRequest) -> dict[str, Any]:
     categorize_receipt(rec)
     rid = rec["receipt_id"]
     _RECORDS[rid] = copy.deepcopy(rec)
+    _LINES[rid] = preview_lines
     _LOGS[rid] = []
     _INITIAL_TOTALS[rid] = category_totals(rec)
     if body.auto_save and rid not in _WORKSPACE_IDS:
