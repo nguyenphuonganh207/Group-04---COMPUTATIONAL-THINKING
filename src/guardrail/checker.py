@@ -112,16 +112,13 @@ def check_receipt(lines: List[Dict[str, Any]], min_score: int = 5, right_margin_
         text = str(line.get("text", "")).strip()
         if not text:
             continue
-
-        # OCR có thể tách nhãn TOTAL và số tiền thành hai dòng.
         total_window = " ".join(
-            [text] + [
-                str(item.get("text", "")).strip()
-                for item in valid[idx + 1:idx + 3]
-            ]
+            str(valid[j].get("text", "")).strip()
+            for j in range(idx, min(idx + 3, len(valid)))
         )
-        total_window = SUBTOTAL_RE.sub(" ", total_window)
-        total = total or bool(TOTAL_AMOUNT_RE.search(total_window))
+        total = total or bool(
+            TOTAL_AMOUNT_RE.search(SUBTOTAL_RE.sub(" ", total_window))
+        )
         date = date or bool(DATE_RE.search(text))
         tax = tax or bool(TAX_KW_RE.search(text))
         statement = statement or bool(NON_RECEIPT_RE.search(text))
