@@ -61,7 +61,10 @@ def main():
                     "receipt_id": receipt_id,
                     "accepted": is_receipt,
                     "score": result.get("score", ""),
-                    "reason": result.get("reason", ""),
+                    "reason": "; ".join(
+                        reason.strip() for reason in result.get("reasons", [])
+                        if reason.strip()
+                    ),
                 })
 
         ordered = sorted(runtimes)
@@ -75,17 +78,21 @@ def main():
             "p95_runtime_ms": round(p95, 4),
         })
 
-    with (OUT_DIR / "guardrail_threshold_comparison.csv").open(
+    with (OUT_DIR / "guardrail_dev_threshold_comparison.csv").open(
         "w", newline="", encoding="utf-8"
     ) as f:
-        writer = csv.DictWriter(f, fieldnames=comparison[0].keys())
+        writer = csv.DictWriter(
+            f, fieldnames=comparison[0].keys(), lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(comparison)
 
     with (OUT_DIR / "guardrail_dev_results.csv").open(
         "w", newline="", encoding="utf-8"
     ) as f:
-        writer = csv.DictWriter(f, fieldnames=all_results[0].keys())
+        writer = csv.DictWriter(
+            f, fieldnames=all_results[0].keys(), lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(all_results)
 
@@ -101,7 +108,7 @@ def main():
         )
 
     print("\nOutput:")
-    print("output/guardrail_threshold_comparison.csv")
+    print("output/guardrail_dev_threshold_comparison.csv")
     print("output/guardrail_dev_results.csv")
 
 
