@@ -18,15 +18,15 @@ def test_splits_no_leakage():
     splits = json.loads(Path("data/splits/receipt_splits.json").read_text(encoding="utf-8"))
     dev = set(splits["dev"])
     test = set(splits["test"])
-    assert len(dev) == 240
-    assert len(test) == 120
+    assert len(dev) == 120
+    assert len(test) == 80
     assert dev.isdisjoint(test), "Phát hiện rò rỉ dữ liệu giữa tập dev và test!"
 
 
 def test_ground_truth_matches_splits():
     splits = json.loads(Path("data/splits/receipt_splits.json").read_text(encoding="utf-8"))
     gt = json.loads(Path("data/splits/ground_truth.json").read_text(encoding="utf-8"))
-    assert len(gt) == 360
+    assert len(gt) == 200
     assert set(gt.keys()) == set(splits["dev"]) | set(splits["test"])
 
 
