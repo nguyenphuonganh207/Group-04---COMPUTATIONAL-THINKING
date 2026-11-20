@@ -1,8 +1,4 @@
-"""Module 5: Field Extractor — Trích xuất Store, Date, Totals (W1-04).
-
-Thực thi hợp đồng ``smart_receipt.header_footer.extract_header_footer(lines)``
-theo thiết kế tại ``idea/IDEA.md`` (mục 3.3) và schema tại ``src/stubs.py`` / ``src/schema.py``.
-"""
+"""Module 5: Field Extractor — Trích xuất Store, Date, Totals"""
 
 from __future__ import annotations
 

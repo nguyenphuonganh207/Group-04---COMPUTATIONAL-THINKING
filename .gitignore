@@ -16,5 +16,7 @@ data/
 idea/
 task/
 result/
+extracted_data/
+export_extracted_data.py
 
 struture.md
