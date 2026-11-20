@@ -1,0 +1,702 @@
+{
+  "X00016469670": {
+    "receipt_id": "X00016469670",
+    "split": "dev",
+    "store": "OJC MARKETING SDN BHD",
+    "date": "15/01/2019",
+    "total": 19300
+  },
+  "X51005268472": {
+    "receipt_id": "X51005268472",
+    "split": "dev",
+    "store": "ASIA MART",
+    "date": "22/12/2017",
+    "total": 3270
+  },
+  "X51005301659": {
+    "receipt_id": "X51005301659",
+    "split": "dev",
+    "store": "HOME MASTER HARDWARE & ELECTRICAL",
+    "date": "22/12/2017",
+    "total": 1590
+  },
+  "X51005301667": {
+    "receipt_id": "X51005301667",
+    "split": "dev",
+    "store": "LIGHTROOM GALLERY SDN BHD",
+    "date": "20/11/2017",
+    "total": 3980
+  },
+  "X51005306399": {
+    "receipt_id": "X51005306399",
+    "split": "dev",
+    "store": "SHELL ISNI PETRO TRADING",
+    "date": "18/03/18",
+    "total": 8600
+  },
+  "X51005361912": {
+    "receipt_id": "X51005361912",
+    "split": "dev",
+    "store": "TEO HENG STATIONERY & BOOKS",
+    "date": "29/01/2018",
+    "total": 105
+  },
+  "X51005442376": {
+    "receipt_id": "X51005442376",
+    "split": "dev",
+    "store": "UNIHAKKA INTERNATIONAL SDN BHD",
+    "date": "22 MAR 2018",
+    "total": 760
+  },
+  "X51005442394": {
+    "receipt_id": "X51005442394",
+    "split": "dev",
+    "store": "UNIHAKKA INTERNATIONAL SDN BHD",
+    "date": "30 MAR 2018",
+    "total": 820
+  },
+  "X51005444041": {
+    "receipt_id": "X51005444041",
+    "split": "dev",
+    "store": "BENS INDEPENDENT GROCER SDN. BHD",
+    "date": "08/03/18",
+    "total": 8100
+  },
+  "X51005444044": {
+    "receipt_id": "X51005444044",
+    "split": "dev",
+    "store": "99 SPEED MART S/B",
+    "date": "10-03-18",
+    "total": 535
+  },
+  "X51005447833": {
+    "receipt_id": "X51005447833",
+    "split": "dev",
+    "store": "SUN WONG KUT SDN BHD",
+    "date": "21/02/18",
+    "total": 8817
+  },
+  "X51005447844": {
+    "receipt_id": "X51005447844",
+    "split": "dev",
+    "store": "RESTAURANT JIAWEI JIAWEI HOUSE",
+    "date": "23/2/2018",
+    "total": 11000
+  },
+  "X51005453801": {
+    "receipt_id": "X51005453801",
+    "split": "dev",
+    "store": "GL HANDICRAFT & TAIL ORING",
+    "date": "20/03/2018",
+    "total": 10200
+  },
+  "X51005568890": {
+    "receipt_id": "X51005568890",
+    "split": "dev",
+    "store": "HON HWA HARDWARE TRADING",
+    "date": "05/01/2017",
+    "total": 500
+  },
+  "X51005587261": {
+    "receipt_id": "X51005587261",
+    "split": "dev",
+    "store": "CHOP YEW LIAN",
+    "date": "23/03/17",
+    "total": 3000
+  },
+  "X51005663278": {
+    "receipt_id": "X51005663278",
+    "split": "dev",
+    "store": "IKANO HANDEL SDN BHD",
+    "date": "23/12/17",
+    "total": 7330
+  },
+  "X51005663297": {
+    "receipt_id": "X51005663297",
+    "split": "dev",
+    "store": "BEYOND BROTHERS HARDWARE",
+    "date": "14/03/2018",
+    "total": 59945
+  },
+  "X51005677336": {
+    "receipt_id": "X51005677336",
+    "split": "dev",
+    "store": "SYARIKAT PERNIAGAAN GIN KEE",
+    "date": "27/01/2018",
+    "total": 2226
+  },
+  "X51005711404": {
+    "receipt_id": "X51005711404",
+    "split": "dev",
+    "store": "RESTORAN WAN SHENG",
+    "date": "14-03-2018",
+    "total": 480
+  },
+  "X51005711443": {
+    "receipt_id": "X51005711443",
+    "split": "dev",
+    "store": "RESTORAN WAN SHENG",
+    "date": "23-03-2018",
+    "total": 670
+  },
+  "X51005711445": {
+    "receipt_id": "X51005711445",
+    "split": "dev",
+    "store": "RESTORAN WAN SHENG",
+    "date": "12-03-2018",
+    "total": 700
+  },
+  "X51005711449": {
+    "receipt_id": "X51005711449",
+    "split": "dev",
+    "store": "RESTORAN WAN SHENG",
+    "date": "07-03-2018",
+    "total": 480
+  },
+  "X51005715007": {
+    "receipt_id": "X51005715007",
+    "split": "dev",
+    "store": "KAISON FURNISHING SDN BHD",
+    "date": "25-03-18",
+    "total": 1870
+  },
+  "X51005719863": {
+    "receipt_id": "X51005719863",
+    "split": "dev",
+    "store": "SEN LEE HEONG RESTAURANT",
+    "date": "12-01-2018",
+    "total": 7740
+  },
+  "X51005719914": {
+    "receipt_id": "X51005719914",
+    "split": "dev",
+    "store": "MR. D. I. Y. (KUCHAI) SDN BHD",
+    "date": "16-03-18",
+    "total": 5330
+  },
+  "X51005724625": {
+    "receipt_id": "X51005724625",
+    "split": "dev",
+    "store": "KEDAI PAPAN YEW CHUAN",
+    "date": "12/03/2018",
+    "total": 28355
+  },
+  "X51005724628": {
+    "receipt_id": "X51005724628",
+    "split": "dev",
+    "store": "KEDAI PAPAN YEW CHUAN",
+    "date": "10/03/2018",
+    "total": 8480
+  },
+  "X51005746140": {
+    "receipt_id": "X51005746140",
+    "split": "dev",
+    "store": "YONG CEN ENTERPRISE",
+    "date": "02/03/2018",
+    "total": 6335
+  },
+  "X51005806698": {
+    "receipt_id": "X51005806698",
+    "split": "dev",
+    "store": "ADVANCO COMPANY",
+    "date": "28/02/2018",
+    "total": 1045
+  },
+  "X51005806718": {
+    "receipt_id": "X51005806718",
+    "split": "dev",
+    "store": "HUGO TRADING SDN BHD",
+    "date": "13/01/2018",
+    "total": 4080
+  },
+  "X51006008057": {
+    "receipt_id": "X51006008057",
+    "split": "dev",
+    "store": "TRENDYMAX (M) SDN. BHD.",
+    "date": "15/01/2018",
+    "total": 32910
+  },
+  "X51006008197": {
+    "receipt_id": "X51006008197",
+    "split": "dev",
+    "store": "RELAIS TOTAL OULMES",
+    "date": "30/03/2018",
+    "total": 5600
+  },
+  "X51006329183": {
+    "receipt_id": "X51006329183",
+    "split": "dev",
+    "store": "SEMBOYAN TEGAS SDN BHD",
+    "date": "06-03-2018",
+    "total": 2700
+  },
+  "X51006329395": {
+    "receipt_id": "X51006329395",
+    "split": "dev",
+    "store": "B & BEST RESTAURANT",
+    "date": "10/02/2017",
+    "total": 740
+  },
+  "X51006388044": {
+    "receipt_id": "X51006388044",
+    "split": "dev",
+    "store": "PERNIAGAAN RIANG RIA",
+    "date": "10-05-2017",
+    "total": 2260
+  },
+  "X51006388066": {
+    "receipt_id": "X51006388066",
+    "split": "dev",
+    "store": "HERO DISTRIBUTION SDN BHD",
+    "date": "17/05/17",
+    "total": 4150
+  },
+  "X51006414392": {
+    "receipt_id": "X51006414392",
+    "split": "dev",
+    "store": "DI HUAN YA RESTAURANT",
+    "date": "07/04/2018",
+    "total": 3500
+  },
+  "X51006414519": {
+    "receipt_id": "X51006414519",
+    "split": "dev",
+    "store": "HASHA PETROKIOSK",
+    "date": "06/04/2018",
+    "total": 5000
+  },
+  "X51006502540": {
+    "receipt_id": "X51006502540",
+    "split": "dev",
+    "store": "GERBANG ALAF RESTAURANTS SDN BHD",
+    "date": "27/04/2018",
+    "total": 10905
+  },
+  "X51006556738": {
+    "receipt_id": "X51006556738",
+    "split": "dev",
+    "store": "GARDENIA BAKERIES (KL) SDN BHD",
+    "date": "03/08/2017",
+    "total": 5188
+  },
+  "X51006556821": {
+    "receipt_id": "X51006556821",
+    "split": "dev",
+    "store": "GARDENIA BAKERIES (KL) SDN BHD",
+    "date": "02/09/2017",
+    "total": 4857
+  },
+  "X51006556829": {
+    "receipt_id": "X51006556829",
+    "split": "dev",
+    "store": "GARDENIA BAKERIES (KL) SDN BHD",
+    "date": "24/09/2017",
+    "total": 3855
+  },
+  "X51006556861": {
+    "receipt_id": "X51006556861",
+    "split": "dev",
+    "store": "GARDENIA BAKERIES (KL) SDN BHD",
+    "date": "08/09/2017",
+    "total": 2320
+  },
+  "X51006557508": {
+    "receipt_id": "X51006557508",
+    "split": "dev",
+    "store": "GARDENIA BAKERIES (KL) SDN BHD",
+    "date": "26/10/2017",
+    "total": 5419
+  },
+  "X51006619328": {
+    "receipt_id": "X51006619328",
+    "split": "dev",
+    "store": "YIN MA (M) SDN.BHD.",
+    "date": "31 JAN 2016",
+    "total": 540
+  },
+  "X51006619550": {
+    "receipt_id": "X51006619550",
+    "split": "dev",
+    "store": "HAI-O RAYA BHD",
+    "date": "15/12/2016",
+    "total": 4770
+  },
+  "X51006619563": {
+    "receipt_id": "X51006619563",
+    "split": "dev",
+    "store": "99 SPEED MART S/B",
+    "date": "21-11-16",
+    "total": 3180
+  },
+  "X51006620181": {
+    "receipt_id": "X51006620181",
+    "split": "dev",
+    "store": "NADEJE PLATINUM SDN BHD",
+    "date": "2016/05/01",
+    "total": 5130
+  },
+  "X51006647933": {
+    "receipt_id": "X51006647933",
+    "split": "dev",
+    "store": "RESTORAN HOETIM",
+    "date": "28/05/2018",
+    "total": 8300
+  },
+  "X51006912974": {
+    "receipt_id": "X51006912974",
+    "split": "dev",
+    "store": "UNIHAKKA INTERNATIONAL SDN BHD",
+    "date": "30 MAY 2018",
+    "total": 870
+  },
+  "X51007103578": {
+    "receipt_id": "X51007103578",
+    "split": "dev",
+    "store": "MR. D.I.Y. (M) SDN BHD",
+    "date": "06-04-18",
+    "total": 3120
+  },
+  "X51007103639": {
+    "receipt_id": "X51007103639",
+    "split": "dev",
+    "store": "MR. D.I.Y. (M) SDN BHD",
+    "date": "19-04-18",
+    "total": 1540
+  },
+  "X51007225399": {
+    "receipt_id": "X51007225399",
+    "split": "dev",
+    "store": "ENW HARDWARE CENTRE (M) SDN. BHD.",
+    "date": "14/04/2018",
+    "total": 15600
+  },
+  "X51007231346": {
+    "receipt_id": "X51007231346",
+    "split": "dev",
+    "store": "DE JELITA STESEN MINYAK",
+    "date": "02/05/18",
+    "total": 6000
+  },
+  "X51007262315": {
+    "receipt_id": "X51007262315",
+    "split": "dev",
+    "store": "GERBANG ALAF RESTAURANTS SDN BHD",
+    "date": "21/05/2018",
+    "total": 7030
+  },
+  "X51007339095": {
+    "receipt_id": "X51007339095",
+    "split": "dev",
+    "store": "SANYU STATIONERY SHOP",
+    "date": "05/09/2017",
+    "total": 1490
+  },
+  "X51007339097": {
+    "receipt_id": "X51007339097",
+    "split": "dev",
+    "store": "SANYU STATIONERY SHOP",
+    "date": "10/04/2017",
+    "total": 870
+  },
+  "X51007339121": {
+    "receipt_id": "X51007339121",
+    "split": "dev",
+    "store": "SANYU STATIONERY SHOP",
+    "date": "12/09/2017",
+    "total": 870
+  },
+  "X51007339127": {
+    "receipt_id": "X51007339127",
+    "split": "dev",
+    "store": "SANYU STATIONERY SHOP",
+    "date": "24/10/2017",
+    "total": 300
+  },
+  "X51007579726": {
+    "receipt_id": "X51007579726",
+    "split": "dev",
+    "store": "RAPID RAIL SDN BHD",
+    "date": "18/06/2018",
+    "total": 3000
+  },
+  "X51007843145": {
+    "receipt_id": "X51007843145",
+    "split": "dev",
+    "store": "ESJAY FUEL ENTERPRISE",
+    "date": "30-06-2018",
+    "total": 5000
+  },
+  "X51007846268": {
+    "receipt_id": "X51007846268",
+    "split": "dev",
+    "store": "UNIHAKKA INTERNATIONAL SDN BHD",
+    "date": "02 JUN 2018",
+    "total": 1035
+  },
+  "X51007846353": {
+    "receipt_id": "X51007846353",
+    "split": "dev",
+    "store": "THE TOAST F&B SDN BHD",
+    "date": "16/06/2018",
+    "total": 2815
+  },
+  "X51007846396": {
+    "receipt_id": "X51007846396",
+    "split": "dev",
+    "store": "GERBANG ALAF RESTAURANTS SDN BHD",
+    "date": "24/06/2018",
+    "total": 735
+  },
+  "X51008042792": {
+    "receipt_id": "X51008042792",
+    "split": "dev",
+    "store": "RESTORAN WAN SHENG",
+    "date": "06-05-2018",
+    "total": 500
+  },
+  "X51008099100": {
+    "receipt_id": "X51008099100",
+    "split": "dev",
+    "store": "PAPPARICH BMC",
+    "date": "29 JUN 18",
+    "total": 4690
+  },
+  "X51008128065": {
+    "receipt_id": "X51008128065",
+    "split": "dev",
+    "store": "99 SPEED MART S/B",
+    "date": "03-05-18",
+    "total": 1990
+  },
+  "X51008164420": {
+    "receipt_id": "X51008164420",
+    "split": "dev",
+    "store": "POPULAR BOOK CO. (M) SDN BHD",
+    "date": "03/04/18",
+    "total": 730
+  },
+  "X51008164525": {
+    "receipt_id": "X51008164525",
+    "split": "dev",
+    "store": "PASAR RAYA MEGA MAJU (SEMENYIH) SDN BHD",
+    "date": "03/07/2018",
+    "total": 3045
+  },
+  "X51008164996": {
+    "receipt_id": "X51008164996",
+    "split": "dev",
+    "store": "ONE ONE THREE SEAFOOD RESTAURANT SDN BHD",
+    "date": "17-06-2018",
+    "total": 5800
+  },
+  "X51005361946": {
+    "receipt_id": "X51005361946",
+    "split": "test",
+    "store": "MR. D.I.Y. (M) SDN BHD",
+    "date": "14-03-18",
+    "total": 3710
+  },
+  "X51005442334": {
+    "receipt_id": "X51005442334",
+    "split": "test",
+    "store": "UNIHAKKA INTERNATIONAL SDN BHD",
+    "date": "26 MAR 2018",
+    "total": 820
+  },
+  "X51005442378": {
+    "receipt_id": "X51005442378",
+    "split": "test",
+    "store": "PAGOH REST AND SERVICE AREA",
+    "date": "23/03/2018",
+    "total": 1000
+  },
+  "X51005447842": {
+    "receipt_id": "X51005447842",
+    "split": "test",
+    "store": "PASARAYA BORONG PINTAR SDN BHD",
+    "date": "14/03/2018",
+    "total": 90
+  },
+  "X51005663301": {
+    "receipt_id": "X51005663301",
+    "split": "test",
+    "store": "LIM SENG THO HARDWARE TRADING",
+    "date": "03/02/2018",
+    "total": 700
+  },
+  "X51005677328": {
+    "receipt_id": "X51005677328",
+    "split": "test",
+    "store": "SYARIKAT PERNIAGAAN GIN KEE",
+    "date": "12/02/2018",
+    "total": 530
+  },
+  "X51005705784": {
+    "receipt_id": "X51005705784",
+    "split": "test",
+    "store": "KEDAI BUKU NEW ACHEIVERS",
+    "date": "15/09/2017",
+    "total": 4800
+  },
+  "X51005711456": {
+    "receipt_id": "X51005711456",
+    "split": "test",
+    "store": "MIZU MENTAI SDN. BHD.",
+    "date": "31-03-2018",
+    "total": 6555
+  },
+  "X51005722699": {
+    "receipt_id": "X51005722699",
+    "split": "test",
+    "store": "POPULAR BOOK CO. (M) SDN BHD",
+    "date": "11/02/18",
+    "total": 1180
+  },
+  "X51005745244": {
+    "receipt_id": "X51005745244",
+    "split": "test",
+    "store": "URBAN IDEA SDN BHD",
+    "date": "14/02/2018",
+    "total": 1190
+  },
+  "X51006008093": {
+    "receipt_id": "X51006008093",
+    "split": "test",
+    "store": "POPULAR BOOK CO. (M) SDN BHD",
+    "date": "06/03/18",
+    "total": 1215
+  },
+  "X51006311714": {
+    "receipt_id": "X51006311714",
+    "split": "test",
+    "store": "GUARDIAN HEALTH AND BEAUTY SDN BHD",
+    "date": "01/01/18",
+    "total": 2245
+  },
+  "X51006311767": {
+    "receipt_id": "X51006311767",
+    "split": "test",
+    "store": "TONYMOLY VIVA CITY",
+    "date": "29/03/2018",
+    "total": 4895
+  },
+  "X51006327976": {
+    "receipt_id": "X51006327976",
+    "split": "test",
+    "store": "PREMIO STATIONERY SDN BHD",
+    "date": "08/02/2017",
+    "total": 2545
+  },
+  "X51006414431": {
+    "receipt_id": "X51006414431",
+    "split": "test",
+    "store": "UNIHAKKA INTERNATIONAL SDN BHD",
+    "date": "03 APR 2018",
+    "total": 710
+  },
+  "X51006557193": {
+    "receipt_id": "X51006557193",
+    "split": "test",
+    "store": "GARDENIA BAKERIES (KL) SDN BHD",
+    "date": "14/10/2017",
+    "total": 3380
+  },
+  "X51006619758": {
+    "receipt_id": "X51006619758",
+    "split": "test",
+    "store": "99 SPEED MART S/B",
+    "date": "24-01-16",
+    "total": 1360
+  },
+  "X51006619784": {
+    "receipt_id": "X51006619784",
+    "split": "test",
+    "store": "SECURITY & OA TRADING",
+    "date": "7/6/2016",
+    "total": 39900
+  },
+  "X51006619869": {
+    "receipt_id": "X51006619869",
+    "split": "test",
+    "store": "MONSIEUR ( M ) SDN. BHD.",
+    "date": "12/06/2016",
+    "total": 2320
+  },
+  "X51006856981": {
+    "receipt_id": "X51006856981",
+    "split": "test",
+    "store": "GUARDIAN HEALTH AND BEAUTY SDN BHD",
+    "date": "07/07/17",
+    "total": 1378
+  },
+  "X51006867435": {
+    "receipt_id": "X51006867435",
+    "split": "test",
+    "store": "GUARDIAN HEALTH AND BEAUTY SDN BHD",
+    "date": "18/05/18",
+    "total": 228
+  },
+  "X51007103649": {
+    "receipt_id": "X51007103649",
+    "split": "test",
+    "store": "MR. D.I.Y. (M) SDN BHD",
+    "date": "21-04-18",
+    "total": 4890
+  },
+  "X51007339150": {
+    "receipt_id": "X51007339150",
+    "split": "test",
+    "store": "SANYU STATIONERY SHOP",
+    "date": "18/07/2017",
+    "total": 3500
+  },
+  "X51007846361": {
+    "receipt_id": "X51007846361",
+    "split": "test",
+    "store": "118 MJ MOOKATA HOUSE",
+    "date": "11-06-2018",
+    "total": 10240
+  },
+  "X51008030560": {
+    "receipt_id": "X51008030560",
+    "split": "test",
+    "store": "RESTORAN DE COFFEE O",
+    "date": "03/04/2018",
+    "total": 1160
+  },
+  "X51008042779": {
+    "receipt_id": "X51008042779",
+    "split": "test",
+    "store": "RESTORAN WAN SHENG",
+    "date": "05-05-2018",
+    "total": 760
+  },
+  "X51008114281": {
+    "receipt_id": "X51008114281",
+    "split": "test",
+    "store": "99 SPEED MART S/B",
+    "date": "04-06-18",
+    "total": 2340
+  },
+  "X51008123447": {
+    "receipt_id": "X51008123447",
+    "split": "test",
+    "store": "DION REALTIES SDN BHD",
+    "date": "28/05/18",
+    "total": 500
+  },
+  "X51008142034": {
+    "receipt_id": "X51008142034",
+    "split": "test",
+    "store": "MEGAH RETAIL SDN BHD",
+    "date": "09/05/2018",
+    "total": 470
+  },
+  "X51008142065": {
+    "receipt_id": "X51008142065",
+    "split": "test",
+    "store": "KEDAI PAPAN YEW CHUAN",
+    "date": "23/05/2018",
+    "total": 16271
+  }
+}
