@@ -1,14 +1,9 @@
+
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
-
-/**
- * Route table. To add a page:
- *   1. create src/pages/<Name>Page.jsx
- *   2. add a <Route> inside the ProtectedRoute group below
- *   3. add its API calls to src/api/ (they reuse the auth token automatically)
- */
+import AllReceiptsPage from "./pages/AllReceiptsPage.jsx";
 export default function App() {
   return (
     <Routes>
@@ -16,8 +11,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<DashboardPage />} />
-        {/* <Route path="/receipts" element={<ReceiptsPage />} /> */}
-        {/* <Route path="/budget" element={<BudgetPage />} /> */}
+        <Route path="/receipts" element={<AllReceiptsPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
