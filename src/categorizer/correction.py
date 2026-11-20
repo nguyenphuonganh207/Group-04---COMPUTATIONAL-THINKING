@@ -97,6 +97,19 @@ def learn_from_log(log):
     return learned
 
 
+def _normalize_code(choice):
+    """Chuẩn hóa mã người dùng nhập ở chế độ tương tác (VD: '1' -> '01', '0=01' -> '01', 'other' -> 'Other')."""
+    s = choice.strip()
+    if "=" in s:
+        _, _, s = s.partition("=")
+        s = s.strip()
+    if s.isdigit() and len(s) == 1:
+        s = f"0{s}"
+    elif s.lower() == "other":
+        s = CATEGORY_OTHER
+    return s
+
+
 def interactive_correct(record, log=None, input_fn=input, output_fn=print):
     # Hỏi người dùng sửa nhãn từng item đang là "Other" trong record
     if log is None:
@@ -112,10 +125,20 @@ def interactive_correct(record, log=None, input_fn=input, output_fn=print):
     output_fn(f"\nTìm thấy {len(others)} item đang ở nhóm Other:")
     for idx, item in others:
         prompt = f"  [{idx}] {item['name']} (line_total={item['line_total']}) -> Nhập mã mới (Enter để giữ Other): "
-        choice = input_fn(prompt).strip()
-        if not choice:
-            continue
-        apply_correction(record, idx, choice, log)
+        while True:
+            try:
+                raw_choice = input_fn(prompt)
+            except (EOFError, KeyboardInterrupt):
+                output_fn("\nĐã dừng nhập sửa nhãn.")
+                return log
+            choice = _normalize_code(raw_choice)
+            if not choice:
+                break
+            try:
+                apply_correction(record, idx, choice, log)
+                break
+            except ValueError as exc:
+                output_fn(f"  [!] {exc}. Vui lòng nhập lại (ví dụ: 01, 02, 05, 06, 07, 09, 11, 13 hoặc Enter để bỏ qua).")
     return log
 
 
@@ -172,16 +195,28 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     path = Path(args.receipt_json)
+    if not path.exists():
+        print(f"[!] Không tìm thấy file {path!r}. Hãy tạo file trước (ví dụ: python -m src raw/box/X51005442361.txt -o {path})")
+        return 1
     record = json.loads(path.read_text(encoding="utf-8"))
     log_path = Path(args.log) if args.log else path.with_suffix(".corrections.json")
     log = load_log(log_path)
 
+    if record.get("validation", {}).get("status") == STATUS_REJECTED or not record.get("items"):
+        print(f"[!] Hóa đơn {path.name} có trạng thái REJECTED (không có item nào), không thể sửa nhãn.")
+        return 1
+
     if args.set:
         for pair in args.set:
             idx_str, sep, cat_code = pair.partition("=")
-            if not sep:
-                raise ValueError(f"Định dạng sai: {pair!r} (cần INDEX=CATEGORY, ví dụ 2=09)")
-            apply_correction(record, int(idx_str), cat_code.strip(), log)
+            if not sep or not idx_str.strip().isdigit():
+                print(f"[!] Định dạng sai: {pair!r} (cần INDEX=CATEGORY, ví dụ -s 0=01)")
+                return 1
+            try:
+                apply_correction(record, int(idx_str.strip()), _normalize_code(cat_code), log)
+            except (IndexError, ValueError) as exc:
+                print(f"[!] Không thể sửa {pair!r}: {exc}")
+                return 1
     else:
         interactive_correct(record, log)
 
