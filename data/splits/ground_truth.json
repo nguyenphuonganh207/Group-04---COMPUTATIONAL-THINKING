@@ -487,7 +487,8 @@
     "split": "dev",
     "store": "DOMMAL FOOD SERVICES SDN BHD",
     "date": "26/03/18",
-    "total": 6060
+    "total": 3300,
+    "note": "Fixed SROIE raw label: 6060 was SUB-TOTAL; GRAND TOTAL after 27.60 discount is 3300 (GST 1.87 inclusive)"
   },
   "X51005722699": {
     "receipt_id": "X51005722699",
