@@ -2,11 +2,12 @@
 
 import csv
 import io
+import math
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
-from schemas import ParsedReceipt, ParseIssue
+from .schemas import ParsedReceipt, ParseIssue
 
 REQUIRED_COLUMNS = {"merchant", "date", "total"}
 MAX_CSV_ROWS = 5000
@@ -29,12 +30,57 @@ _TEXT_DATE_FORMATS = ["%b %d, %Y", "%B %d, %Y", "%d %b %Y", "%d %B %Y"]
 
 # ---------- Helpers ----------
 def decode_bytes(raw: bytes) -> str:
+    return decode_bytes_with_warning(raw)[0]
+
+
+def decode_bytes_with_warning(raw: bytes) -> tuple[str, str | None]:
     for enc in ("utf-8-sig", "utf-16"):
         try:
-            return raw.decode(enc)
+            return raw.decode(enc), None
         except UnicodeError:
             continue
-    return raw.decode("latin-1")
+    return raw.decode("latin-1"), "Invalid UTF-8/UTF-16; decoded with latin-1 fallback"
+
+
+def parse_ocr_box_text(
+    content: str,
+) -> tuple[str, list[dict], list[str], bool]:
+    raw_lines = [(index, line) for index, line in enumerate(content.splitlines(), 1) if line.strip()]
+    parsed_lines = []
+    errors = []
+
+    for line_number, raw in raw_lines:
+        parts = raw.split(",", 8)
+        if len(parts) != 9:
+            errors.append(f"OCR line {line_number}: expected 8 coordinates and text")
+            continue
+        try:
+            coordinates = [float(value.strip()) for value in parts[:8]]
+        except ValueError:
+            errors.append(f"OCR line {line_number}: invalid coordinate")
+            continue
+        if not all(math.isfinite(value) for value in coordinates):
+            errors.append(f"OCR line {line_number}: non-finite coordinate")
+            continue
+
+        text = parts[8].strip()
+        if not text:
+            errors.append(f"OCR line {line_number}: empty OCR text")
+            continue
+
+        xs = coordinates[0::2]
+        ys = coordinates[1::2]
+        parsed_lines.append({
+            "text": text,
+            "region": "BODY",
+            "boxes": [{"bbox": [min(xs), min(ys), max(xs), max(ys)]}],
+        })
+
+    if not parsed_lines:
+        return content, [], [], False
+
+    normalized = "\n".join(line["text"] for line in parsed_lines)
+    return normalized, parsed_lines, errors, True
 
 
 def parse_amount(text: str) -> Decimal:
@@ -105,7 +151,12 @@ def detect_currency(text: str) -> str | None:
 
 
 # ---------- TXT ----------
-def parse_txt(filename: str, content: str) -> tuple[list[ParsedReceipt], list[ParseIssue]]:
+def parse_txt(
+    filename: str,
+    content: str,
+    *,
+    allow_largest_amount_fallback: bool = True,
+) -> tuple[list[ParsedReceipt], list[ParseIssue]]:
     lines = [ln.strip() for ln in content.splitlines() if ln.strip()]
     if not lines:
         return [], [ParseIssue(file=filename, message="File is empty")]
@@ -139,6 +190,10 @@ def parse_txt(filename: str, content: str) -> tuple[list[ParsedReceipt], list[Pa
                 except ValueError:
                     continue
     if total is None:
+        if not allow_largest_amount_fallback:
+            return [], [
+                ParseIssue(file=filename, message="Could not find a TOTAL line")
+            ]
         candidates = []
         for ln in lines:
             for n in _AMOUNT_RE.findall(ln):

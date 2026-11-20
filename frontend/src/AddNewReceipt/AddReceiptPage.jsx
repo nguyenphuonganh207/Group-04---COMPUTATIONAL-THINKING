@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { parseReceipts } from "../api/receipts"; // dùng chung auth token của nhóm
+import { parseReceipts } from "../api/receiptUpload";
 import "./AddReceiptPage.css";
 
 /* ---------- Cấu hình ---------- */

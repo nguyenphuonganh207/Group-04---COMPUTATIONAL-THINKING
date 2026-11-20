@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .routers import auth, dashboard, public
+from .AddNewReceipt.receipts_router import router as receipt_parser_router
 
 app = FastAPI(title="Smart Receipt API", version="0.1.0")
 
@@ -29,3 +30,4 @@ def health() -> dict[str, str]:
 
 
 app.include_router(api)
+app.include_router(receipt_parser_router)

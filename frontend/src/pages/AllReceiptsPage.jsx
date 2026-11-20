@@ -1,5 +1,6 @@
 
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./AllReceiptsPage.css";
 
 const initialReceipts = [
@@ -31,6 +32,7 @@ const dateFormat = (value) =>
   });
 
 export default function AllReceiptsPage() {
+  const navigate = useNavigate();
   const [receipts, setReceipts] = useState(initialReceipts);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All categories");
@@ -185,7 +187,7 @@ export default function AllReceiptsPage() {
             </button>
             <button
               className="add-receipt-button"
-              onClick={() => window.location.href = "/add-receipt"}
+              onClick={() => navigate("/receipts/new")}
             >
               + Add new receipt
             </button>

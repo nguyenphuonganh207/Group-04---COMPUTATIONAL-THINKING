@@ -27,6 +27,15 @@ class ParseIssue(BaseModel):
     message: str
 
 
+class GuardrailResult(BaseModel):
+    file: str
+    status: str
+    is_receipt: bool | None = None
+    score: int | None = None
+    reasons: list[str] = Field(default_factory=list)
+
+
 class ParseResponse(BaseModel):
     receipts: list[ParsedReceipt]
     errors: list[ParseIssue] = Field(default_factory=list)
+    guardrail_results: list[GuardrailResult] = Field(default_factory=list)
