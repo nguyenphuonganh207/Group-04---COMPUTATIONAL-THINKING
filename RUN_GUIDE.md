@@ -113,7 +113,7 @@ python measure_normalizer.py data/dev/ --out normalizer_report.json
 | Tham số | Nơi chỉnh | Người phụ trách | Giá trị đã chốt |
 |---|---|---|---|
 | Tolerance số học (từ dòng làm tròn) | **[ĐIỀN: file/hàm]** | Hà | **[ĐIỀN]** |
-| Threshold category (dưới ngưỡng → `Other`) | **[ĐIỀN: file/hàm]** | Thư | **[ĐIỀN]** |
+| Threshold category (dưới ngưỡng → `Other`) | **src/categorizer/categorizer.py** | Thư | **0.6** |
 | Trọng số điểm guardrail, ngưỡng chấp nhận (mặc định ≥ 5) | **[ĐIỀN: file/hàm]** | Nguyên | **[ĐIỀN]** |
 | Đường dẫn module/hàm của từng bước | bảng `STAGES` trong `src/pipeline/pipeline.py` | Phương Anh | xem mục 6 |
 
