@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getWorkspace } from "../api/receipts.js";
+import { getCategories, getWorkspace } from "../api/receipts.js";
+import EditableLabel from "../components/EditableLabel.jsx";
+import "./OverviewPage.css";
 
 const fmtRM = (cents) =>
   cents === null || cents === undefined ? "—" : `RM ${(cents / 100).toFixed(2)}`;
@@ -8,12 +10,35 @@ const fmtRM = (cents) =>
 const DONUT_COLORS = ["#6f47e6", "#a5c868", "#f39c6b", "#b8aef5", "#56b4d3", "#e57373"];
 
 export default function OverviewPage({ onNavigate }) {
-  const [workspace, setWorkspace] = useState(null);
   const navigate = useNavigate();
+  const [workspace, setWorkspace] = useState(null);
+  const [categoryMeta, setCategoryMeta] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    getWorkspace().then(setWorkspace).catch(() => {});
+    Promise.all([getWorkspace(), getCategories()])
+      .then(([nextWorkspace, nextCategories]) => {
+        setWorkspace(nextWorkspace);
+        setCategoryMeta(nextCategories);
+      })
+      .catch((requestError) => setError(requestError.message));
   }, []);
+
+  async function handleReceiptChanged(updatedReceipt) {
+    const receiptId = updatedReceipt.record.receipt_id;
+    setWorkspace((current) => current && ({
+      ...current,
+      receipts: current.receipts.map((receipt) =>
+        receipt.record.receipt_id === receiptId ? updatedReceipt : receipt,
+      ),
+    }));
+
+    try {
+      setWorkspace(await getWorkspace());
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
 
   const sum = workspace?.summary || {};
   const rep = workspace?.reports || {};
@@ -71,7 +96,8 @@ export default function OverviewPage({ onNavigate }) {
         </div>
       </div>
 
-      {/* 3 thẻ KPI chuẩn thiết kế */}
+      {error && <p className="error" role="alert">{error}</p>}
+
       <section className="sr-kpi-grid">
         <div className="sr-kpi sr-kpi--purple">
           <div className="sr-kpi__top">
@@ -275,6 +301,63 @@ export default function OverviewPage({ onNavigate }) {
             })}
           </tbody>
         </table>
+      </section>
+
+      <section className="card-panel overview-items-panel">
+        <div className="overview-items-heading">
+          <div>
+            <h2>Mặt hàng theo hóa đơn</h2>
+            <p className="muted">Nhấn nhãn Other để gán hoặc hoàn tác nhóm COICOP.</p>
+          </div>
+          <span className="muted">{workspace?.receipts?.length || 0} hóa đơn</span>
+        </div>
+        {(workspace?.receipts || []).map((receiptState) => {
+          const record = receiptState.record;
+          const items = record.items || [];
+          return (
+            <section className="overview-receipt-items" key={record.receipt_id}>
+              <header>
+                <strong>{record.store || record.receipt_id}</strong>
+                <span className="muted">{record.receipt_id} · {record.date || "—"}</span>
+              </header>
+              <div className="overview-items-scroll">
+                <table className="items-table overview-item-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Mặt hàng</th>
+                      <th>Số lượng</th>
+                      <th>Thành tiền</th>
+                      <th>Nhóm COICOP</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item) => (
+                      <tr key={`${record.receipt_id}-${item.index}`}>
+                        <td>{item.index + 1}</td>
+                        <td>{item.name || "—"}</td>
+                        <td>{item.quantity ?? "—"}</td>
+                        <td>{fmtRM(item.line_total)}</td>
+                        <td>
+                          <EditableLabel
+                            receiptId={record.receipt_id}
+                            item={item}
+                            categories={categoryMeta?.coicop_names || coicop}
+                            otherCode={categoryMeta?.other}
+                            onChanged={handleReceiptChanged}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                    {items.length === 0 && (
+                      <tr><td colSpan="5" className="muted">Không có mặt hàng đã tách.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })}
       </section>
     </div>
   );

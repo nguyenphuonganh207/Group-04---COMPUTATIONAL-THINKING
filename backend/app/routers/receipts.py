@@ -32,9 +32,17 @@ from src.loader.loader import load_ocr_file  # noqa: E402
 from src.pipeline.pipeline import Pipeline  # noqa: E402
 from src.semantic_splitter.semantic_routing import build_lines  # noqa: E402
 
+from .manual_labels import (  # noqa: E402
+    ManualLabelStore,
+    display_label,
+    item_name,
+    with_display_categories,
+)
+
 router = APIRouter(prefix="/receipts", tags=["receipts"])
 
 _PIPELINE = Pipeline()
+_MANUAL = ManualLabelStore()
 _RECORDS: dict[str, dict[str, Any]] = {}
 _LINES: dict[str, list[dict[str, Any]]] = {}
 _LOGS: dict[str, list[dict[str, Any]]] = {}
@@ -99,6 +107,12 @@ class CorrectRequest(BaseModel):
     learn: bool = True
 
 
+class ManualLabelRequest(BaseModel):
+    receipt_id: str
+    item_index: int
+    manual_label: str | None = None
+
+
 class SaveWorkspaceRequest(BaseModel):
     receipt_id: str
 
@@ -148,6 +162,7 @@ def _ensure_seeded() -> None:
         rec = _PIPELINE.process_file(path)
         categorize_receipt(rec)
         rid = rec["receipt_id"]
+        _MANUAL.clear(rid)
         _RECORDS[rid] = copy.deepcopy(rec)
         _LINES[rid] = _extract_preview_lines(path)
         _LOGS[rid] = []
@@ -159,16 +174,24 @@ def _ensure_seeded() -> None:
 def _serialize_state(receipt_id: str) -> dict[str, Any]:
     rec = _RECORDS[receipt_id]
     log = _LOGS.get(receipt_id, [])
+    labels = _MANUAL.get(receipt_id)
     items_out = []
     for idx, it in enumerate(rec.get("items") or []):
+        predicted = it.get("category")
+        manual = labels.get(idx)
+        shown = display_label(predicted, manual)
         items_out.append({
             **it,
             "index": idx,
-            "needs_review": needs_review(it),
-            "method": _method_tag(it),
-            "category_name": COICOP_NAMES.get(it["category"], "Chưa xác định (Cần người dùng gán nhãn)"),
+            "needs_review": False if manual else needs_review(it),
+            "method": "manual" if manual else _method_tag(it),
+            "predicted_label": predicted,
+            "manual_label": manual,
+            "display_label": shown,
+            "category_name": COICOP_NAMES.get(shown, "Chưa xác định (Cần người dùng gán nhãn)"),
         })
-    curr_totals = category_totals(rec)
+    view = _view_rec(receipt_id, rec)
+    curr_totals = category_totals(view)
     init_totals = _INITIAL_TOTALS.get(receipt_id, curr_totals)
     return {
         "record": {**rec, "items": items_out},
@@ -177,11 +200,22 @@ def _serialize_state(receipt_id: str) -> dict[str, Any]:
         "category_totals": curr_totals,
         "sum_before": sum(init_totals.values()),
         "sum_after": sum(curr_totals.values()),
-        "other_ratio": round(other_ratio(rec.get("items") or []), 4),
+        "other_ratio": round(other_ratio(view.get("items") or []), 4),
+        "manual_label_count": len(labels),
         "correction_count": correction_count(log),
         "corrections_log": log,
         "learned_rules": dict(LEARNED_RULES),
         "coicop_names": COICOP_NAMES,
+    }
+
+
+def _view_rec(receipt_id: str, rec: dict[str, Any]) -> dict[str, Any]:
+    labels = _MANUAL.get(receipt_id)
+    if not labels:
+        return rec
+    return {
+        **rec,
+        "items": with_display_categories(rec.get("items") or [], labels),
     }
 
 
@@ -231,9 +265,10 @@ def get_workspace() -> dict[str, Any]:
             agg_before[c] = agg_before.get(c, 0) + val
         for c, val in st["category_totals"].items():
             agg_after[c] = agg_after.get(c, 0) + val
-        for it in rec.get("items") or []:
-            all_items.append(it)
-            cat_code = it["category"]
+        for it in st["record"].get("items") or []:
+            shown = {**it, "category": it.get("display_label", it["category"])}
+            all_items.append(shown)
+            cat_code = shown["category"]
             agg_item_counts[cat_code] = agg_item_counts.get(cat_code, 0) + 1
 
     active_logs = {rid: _LOGS.get(rid, []) for rid in _WORKSPACE_IDS if rid in _RECORDS}
@@ -300,6 +335,7 @@ def analyze_receipt(body: AnalyzeRequest) -> dict[str, Any]:
     _RECORDS[rid] = copy.deepcopy(rec)
     _LINES[rid] = preview_lines
     _LOGS[rid] = []
+    _MANUAL.clear(rid)
     _INITIAL_TOTALS[rid] = category_totals(rec)
     if body.auto_save and rid not in _WORKSPACE_IDS:
         _WORKSPACE_IDS.insert(0, rid)
@@ -338,6 +374,44 @@ def correct_item(body: CorrectRequest) -> dict[str, Any]:
     except (IndexError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _serialize_state(rid)
+
+
+@router.post("/manual-label")
+def set_manual_label(body: ManualLabelRequest) -> dict[str, Any]:
+    _ensure_seeded()
+    rec = _RECORDS.get(body.receipt_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {body.receipt_id}")
+
+    items = rec.get("items") or []
+    if not 0 <= body.item_index < len(items):
+        raise HTTPException(status_code=400, detail=f"Mặt hàng #{body.item_index} không tồn tại")
+
+    item = items[body.item_index]
+    if item.get("category") != CATEGORY_OTHER:
+        raise HTTPException(status_code=400, detail="Chỉ gán tay cho mặt hàng có nhãn dự đoán Other")
+    if body.manual_label is not None and body.manual_label not in COICOP_NAMES:
+        raise HTTPException(status_code=400, detail=f"Mã COICOP không hợp lệ: {body.manual_label}")
+
+    _MANUAL.set(body.receipt_id, body.item_index, body.manual_label)
+    return _serialize_state(body.receipt_id)
+
+
+@router.get("/manual-labels/export")
+def export_manual_labels() -> dict[str, Any]:
+    pairs = []
+    for rid in sorted(_MANUAL.receipt_ids()):
+        items = _RECORDS.get(rid, {}).get("items") or []
+        for index, code in sorted(_MANUAL.get(rid).items()):
+            if index < len(items):
+                pairs.append({
+                    "receipt_id": rid,
+                    "item_index": index,
+                    "item_name": item_name(items[index]),
+                    "predicted_label": items[index].get("category"),
+                    "manual_label": code,
+                })
+    return {"count": len(pairs), "pairs": pairs}
 
 
 @router.post("/budgets")

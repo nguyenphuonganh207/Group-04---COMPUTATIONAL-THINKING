@@ -3,9 +3,9 @@ import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import AppShell from "./components/AppShell.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import OverviewPage from "./pages/OverviewPage.jsx";
-import AllReceiptsPage from "./pages/AllReceiptsPage.jsx";
 import ReportsPage from "./pages/ReportsPage.jsx";
 import BudgetsPage from "./pages/BudgetsPage.jsx";
+import AllReceiptsPage from "./pages/AllReceiptsPage.jsx";
 import AddReceiptPage from "./AddNewReceipt/AddReceiptPage.jsx";
 import ReceiptReviewPage from "./AddNewReceipt/ReceiptReviewPage.jsx";
 
