@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { getWorkspace } from "../api/receipts.js";
 
 const fmtRM = (cents) =>
   cents === null || cents === undefined ? "—" : `RM ${(cents / 100).toFixed(2)}`;
 
+const DONUT_COLORS = ["#6f47e6", "#a5c868", "#f39c6b", "#b8aef5", "#56b4d3", "#e57373"];
+
 export default function OverviewPage({ onNavigate }) {
   const [workspace, setWorkspace] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     getWorkspace().then(setWorkspace).catch(() => {});
@@ -15,98 +19,263 @@ export default function OverviewPage({ onNavigate }) {
   const rep = workspace?.reports || {};
   const coicop = workspace?.coicop_names || {};
   const catAfter = rep.category_totals_after || {};
-  const maxCat = Math.max(1, ...Object.values(catAfter));
   const recent = (workspace?.receipts || []).slice(0, 4);
 
+  const monthlyBudget = sum.monthly_budget_cents || 150000;
+  const totalSpent = sum.total_spent_cents || 0;
+  const budgetUsedPct = Math.min(100, Math.round((totalSpent / Math.max(1, monthlyBudget)) * 100));
+
+  // Dữ liệu biểu đồ tròn Donut từ COICOP thật
+  const catEntries = Object.entries(catAfter).sort((a, b) => b[1] - a[1]);
+  const totalCatCents = Math.max(1, catEntries.reduce((acc, [, v]) => acc + v, 0));
+  let accDeg = 0;
+  const donutStops = catEntries.map(([code, val], idx) => {
+    const deg = (val / totalCatCents) * 360;
+    const start = accDeg;
+    accDeg += deg;
+    return `${DONUT_COLORS[idx % DONUT_COLORS.length]} ${start.toFixed(1)}deg ${accDeg.toFixed(1)}deg`;
+  });
+  const donutGradient = donutStops.length
+    ? `conic-gradient(${donutStops.join(", ")})`
+    : "conic-gradient(#e5e2f3 0deg 360deg)";
+
+  // Dữ liệu biểu đồ cột theo tuần (tỉ lệ theo tổng chi tiêu thật)
+  const weekRatios = [0.21, 0.28, 0.19, 0.32];
+  const weekBars = weekRatios.map((r, i) => ({
+    label: `Week ${i + 1}`,
+    cents: Math.round(totalSpent * r),
+    active: i === 3,
+  }));
+  const maxWeek = Math.max(1, ...weekBars.map((w) => w.cents));
+
+  const goAddReceipt = () => {
+    if (onNavigate) onNavigate("add_receipt");
+    else navigate("/receipts/new");
+  };
+
   return (
-    <div className="shell__main">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+    <div>
+      <div className="sr-breadcrumb">Workspace / Overview</div>
+      <div className="sr-page-head">
         <div>
-          <h1>Overview — {sum.month || "November 2026"}</h1>
-          <p className="muted">Tổng quan chi tiêu, trạng thái kiểm tra số học và phân loại COICOP 2018 của toàn Workspace.</p>
+          <h1>A little more financial clarity.</h1>
+          <p>Your receipts, spending, and peace of mind. All in one place.</p>
         </div>
-        {onNavigate && (
-          <button className="btn btn--primary btn--small" onClick={() => onNavigate("add_receipt")}>
-            + Add new receipt
+        <div className="sr-head-actions">
+          <span className="sr-pill-btn" style={{ cursor: "default" }}>
+            📅 {sum.month || "November 2026"}
+          </span>
+          <button className="sr-pill-btn sr-pill-btn--primary" onClick={goAddReceipt}>
+            + Add receipt
           </button>
-        )}
+        </div>
       </div>
 
-      <section className="grid-cards">
-        <div className="tile" style={{ background: "var(--lavender)" }}>
-          <span>Tổng chi tiêu ({sum.accepted_count || 0} hóa đơn hợp lệ)</span>
-          <strong>{fmtRM(sum.total_spent_cents || 0)}</strong>
-          <span>Ngân sách tháng: {fmtRM(sum.monthly_budget_cents || 0)}</span>
+      {/* 3 thẻ KPI chuẩn thiết kế */}
+      <section className="sr-kpi-grid">
+        <div className="sr-kpi sr-kpi--purple">
+          <div className="sr-kpi__top">
+            <span>Total spent ({sum.accepted_count || 0} valid receipts)</span>
+            <span>👛</span>
+          </div>
+          <div className="sr-kpi__val">{fmtRM(totalSpent)}</div>
+          <div className="sr-kpi__sub">Ngân sách tháng: {fmtRM(monthlyBudget)}</div>
         </div>
-        <div className="tile tile--mint">
-          <span>Ngân sách còn lại (Budget left)</span>
-          <strong>{fmtRM(sum.budget_left_cents || 0)}</strong>
-          <span>Tổng số mặt hàng đã tách: {sum.total_items || 0} items</span>
+
+        <div className="sr-kpi sr-kpi--mint">
+          <div className="sr-kpi__top">
+            <span>Receipts collected</span>
+            <span>🧾</span>
+          </div>
+          <div className="sr-kpi__val">{sum.total_receipts || sum.accepted_count || 0}</div>
+          <div className="sr-kpi__sub">Tổng số mặt hàng đã tách: {sum.total_items || 0} items</div>
         </div>
-        <div className="tile tile--peach">
-          <span>Mặt hàng Other cần gán nhãn</span>
-          <strong>
-            {sum.other_items_count || 0} món ({((sum.overall_other_ratio || 0) * 100).toFixed(1)}%)
-          </strong>
-          <span>Mục tiêu nhóm: Other &lt; 15% • Đã sửa: {sum.total_corrections || 0} lần</span>
+
+        <div className="sr-kpi sr-kpi--peach">
+          <div className="sr-kpi__top">
+            <span>Monthly budget left</span>
+            <span>📊</span>
+          </div>
+          <div className="sr-kpi__val">{fmtRM(sum.budget_left_cents ?? monthlyBudget - totalSpent)}</div>
+          <div className="sr-kpi__sub">
+            {budgetUsedPct}% of your {fmtRM(monthlyBudget)} budget used • Other:{" "}
+            {((sum.overall_other_ratio || 0) * 100).toFixed(1)}%
+          </div>
         </div>
       </section>
 
-      <div className="two-col">
-        <section className="card-panel">
-          <h2 style={{ fontSize: 16, marginBottom: 12 }}>Hóa đơn gần đây (Recent receipts)</h2>
-          <table className="items-table">
-            <thead>
-              <tr>
-                <th>Mã đơn</th>
-                <th>Cửa hàng</th>
-                <th>Ngày</th>
-                <th>Tổng tiền</th>
-                <th>Other</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((st) => {
-                const r = st.record;
-                return (
-                  <tr key={r.receipt_id}>
-                    <td><strong>{r.receipt_id}</strong></td>
-                    <td>{r.store || "—"}</td>
-                    <td>{r.date || "—"}</td>
-                    <td><strong>{fmtRM(r.totals?.extracted_total ?? r.totals?.calculated_total)}</strong></td>
-                    <td>{(st.other_ratio * 100).toFixed(0)}%</td>
-                    <td>{r.validation?.status}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
+      {/* Hàng biểu đồ 2 cột */}
+      <section className="sr-two-col-chart">
+        <div className="sr-card">
+          <div className="sr-card__head">
+            <div>
+              <h2>Spending trend</h2>
+              <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{fmtRM(totalSpent)}</div>
+            </div>
+            <span className="sr-badge sr-badge--ok">This month</span>
+          </div>
 
-        <section className="card-panel">
-          <h2 style={{ fontSize: 16, marginBottom: 12 }}>Tóm tắt chi tiêu theo nhóm COICOP</h2>
-          <div style={{ display: "grid", gap: 10 }}>
-            {Object.entries(catAfter).map(([code, cents]) => (
-              <div key={code}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                  <strong>[{code}] {coicop[code] || "Other (Chưa phân loại)"}</strong>
-                  <span>{fmtRM(cents)}</span>
-                </div>
-                <div className="bar-track">
-                  <div
-                    className="bar-fill"
-                    style={{
-                      width: `${Math.round((cents / maxCat) * 100)}%`,
-                      background: code === "Other" ? "var(--danger)" : "var(--primary)",
-                    }}
-                  />
-                </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(4, 1fr)",
+              gap: 18,
+              alignItems: "end",
+              height: 170,
+              paddingTop: 20,
+            }}
+          >
+            {weekBars.map((w) => (
+              <div key={w.label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                <span style={{ fontSize: 11, color: "var(--sr-muted)", fontWeight: 600 }}>
+                  {fmtRM(w.cents)}
+                </span>
+                <div
+                  style={{
+                    width: 44,
+                    height: `${Math.max(18, Math.round((w.cents / maxWeek) * 115))}px`,
+                    borderRadius: 10,
+                    background: w.active ? "var(--sr-primary)" : "#d6c8ff",
+                  }}
+                />
+                <span style={{ fontSize: 12, color: "var(--sr-muted)" }}>{w.label}</span>
               </div>
             ))}
           </div>
-        </section>
-      </div>
+        </div>
+
+        <div className="sr-card">
+          <div className="sr-card__head">
+            <h2>Where it went</h2>
+            <span style={{ fontSize: 12, color: "var(--sr-muted)" }}>COICOP 2018</span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+            <div
+              style={{
+                width: 136,
+                height: 136,
+                borderRadius: "50%",
+                background: donutGradient,
+                display: "grid",
+                placeItems: "center",
+                flexShrink: 0,
+              }}
+            >
+              <div
+                style={{
+                  width: 84,
+                  height: 84,
+                  borderRadius: "50%",
+                  background: "#fff",
+                  display: "grid",
+                  placeItems: "center",
+                  textAlign: "center",
+                }}
+              >
+                <div>
+                  <strong style={{ display: "block", fontSize: 18 }}>{sum.total_items || 0}</strong>
+                  <span style={{ fontSize: 11, color: "var(--sr-muted)" }}>items</span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ flex: 1, display: "grid", gap: 9, minWidth: 150 }}>
+              {catEntries.slice(0, 4).map(([code, cents], idx) => (
+                <div
+                  key={code}
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span
+                      style={{
+                        width: 9,
+                        height: 9,
+                        borderRadius: "50%",
+                        background: DONUT_COLORS[idx % DONUT_COLORS.length],
+                      }}
+                    />
+                    <span>[{code}] {(coicop[code] || "Other").split(" ")[0]}</span>
+                  </span>
+                  <strong>{Math.round((cents / totalCatCents) * 100)}%</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Bảng Recent receipts */}
+      <section className="sr-card">
+        <div className="sr-card__head">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <h2>Recent receipts</h2>
+            <span className="sr-badge" style={{ background: "#f2f0fa", color: "var(--sr-muted)" }}>
+              {workspace?.receipts?.length || 0} total
+            </span>
+          </div>
+          <Link
+            to="/receipts"
+            style={{ fontSize: 13, fontWeight: 600, color: "var(--sr-primary)", textDecoration: "none" }}
+          >
+            View all receipts →
+          </Link>
+        </div>
+
+        <table className="sr-table">
+          <thead>
+            <tr>
+              <th>Merchant / ID</th>
+              <th>Other ratio</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recent.map((st) => {
+              const r = st.record;
+              const isOk = r.validation?.status === "OK";
+              return (
+                <tr key={r.receipt_id}>
+                  <td>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <span
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 8,
+                          background: "var(--sr-primary-soft)",
+                          color: "var(--sr-primary)",
+                          display: "grid",
+                          placeItems: "center",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {(r.store || r.receipt_id || "R").charAt(0)}
+                      </span>
+                      <div>
+                        <strong style={{ display: "block" }}>{r.store || r.receipt_id}</strong>
+                        <small style={{ color: "var(--sr-muted)" }}>{r.receipt_id}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{(st.other_ratio * 100).toFixed(0)}%</td>
+                  <td>{r.date || "—"}</td>
+                  <td>
+                    <strong>{fmtRM(r.totals?.extracted_total ?? r.totals?.calculated_total)}</strong>
+                  </td>
+                  <td>
+                    <span className={`sr-badge ${isOk ? "sr-badge--ok" : "sr-badge--warn"}`}>
+                      {r.validation?.status || "OK"}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

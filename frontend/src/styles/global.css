@@ -108,3 +108,14 @@ button, input { font: inherit; }
   .auth__hero { padding: 32px 24px; }
   .hero { margin-block: 0; max-width: none; }
 }
+
+.shell__main { max-width: 1180px; margin: 0 auto; gap: 20px; }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.two-col { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+.card-panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.items-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.items-table th, .items-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.bar-track { height: 8px; background: var(--notice); border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; }
+.select-input { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }

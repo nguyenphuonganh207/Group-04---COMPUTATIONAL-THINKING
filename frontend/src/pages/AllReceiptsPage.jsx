@@ -144,36 +144,7 @@ export default function AllReceiptsPage() {
 
   return (
     <div className="receipts-app">
-      <aside className="receipts-sidebar">
-        <div className="receipts-brand">
-          <span className="brand-symbol">▦</span>
-          <span>Smart<br />Receipt</span>
-        </div>
-
-        <div className="workspace-label">PERSONAL WORKSPACE</div>
-
-        <nav className="receipts-nav">
-          <a href="/dashboard">▦ <span>Overview</span></a>
-          <a href="/receipts" className="active">▤ <span>Receipts</span></a>
-          <a href="/reports">▥ <span>Reports</span></a>
-          <a href="/budgets">▧ <span>Budgets</span></a>
-        </nav>
-
-        <div className="sidebar-tip">
-          <strong>Small receipts.<br />Big clarity.</strong>
-          <p>Keep every expense in one happy place.</p>
-        </div>
-
-        <div className="sidebar-profile">
-          <div className="profile-avatar">AM</div>
-          <div>
-            <strong>Alex Morgan</strong>
-            <small>Personal account</small>
-          </div>
-        </div>
-      </aside>
-
-      <main className="receipts-main">
+      <div className="receipts-main" style={{ padding: 0 }}>
         <header className="receipts-header">
           <div>
             <div className="breadcrumb">Workspace / Receipts</div>
@@ -363,7 +334,7 @@ export default function AllReceiptsPage() {
             </div>
           </footer>
         </section>
-      </main>
+      </div>
 
       {selectedReceipt && (
         <div
