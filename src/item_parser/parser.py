@@ -15,8 +15,10 @@ QTY_AT_START = re.compile(r"^\s*(\d{1,3})\s*[xX]\s+")
 # A fuel item line such as "FUELSAVE 95 22.73 LITRE PUMP # 02 RM 50.00 C" is kept.
 SKIP_LINE = re.compile(
     r"\b(?:GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE"
-    r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL)"
-    r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY)|DIS\d+)\b"
+    r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL)|STTL"
+    r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY|PROMO)|PERIOD\s+OFFER"
+    r"|SVC\s+CHG|MDS\s+CHARGE|BALANCE\s+(?:BEFORE|AFTER)|DIS\d+)\b"
+    r"|^\s*@\s*\d*\s*[xX]?\b"
     r"|^\s*QTY\s*:?\s*\d"
     r"|^\s*[\d.]+\s+LITRES?\s+PUMP\b",
     re.IGNORECASE,
