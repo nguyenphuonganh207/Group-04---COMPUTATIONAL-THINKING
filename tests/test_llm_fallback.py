@@ -17,13 +17,14 @@ def _isolate(monkeypatch, tmp_path):
     monkeypatch.setattr(llm, "CACHE_PATH", tmp_path / "llm_cache.json")
     monkeypatch.setattr(llm, "_cache", None)
     monkeypatch.delenv("SMART_RECEIPT_LLM", raising=False)
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     monkeypatch.delenv("SMART_RECEIPT_LLM_MIN_CONF", raising=False)
 
 
 def enable(monkeypatch, reply, calls=None):
     monkeypatch.setenv("SMART_RECEIPT_LLM", "1")
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
 
     def fake(name, store):
         if calls is not None:
@@ -32,7 +33,7 @@ def enable(monkeypatch, reply, calls=None):
             raise reply
         return reply
 
-    monkeypatch.setattr(llm, "_call_openai", fake)
+    monkeypatch.setattr(llm, "_call_llm", fake)
 
 
 def reply(category, confidence):
@@ -41,7 +42,7 @@ def reply(category, confidence):
 
 def test_mac_dinh_tat_khong_goi_api(monkeypatch):
     calls = []
-    monkeypatch.setattr(llm, "_call_openai", lambda n, s: calls.append(n) or reply("06", 0.9))
+    monkeypatch.setattr(llm, "_call_llm", lambda n, s: calls.append(n) or reply("06", 0.9))
     assert cat.categorize("MYSTERY ITEM XYZ") == ("Other", 0.0)
     assert calls == []
 
@@ -119,3 +120,60 @@ def test_categorize_receipt_truyen_ten_cua_hang(monkeypatch):
     cat.categorize_receipt(record)
     assert record["items"][0]["category"] == "11"
     assert calls == [("ZORBLAX KIMPO", "UNIHAKKA")]
+
+
+def test_chap_nhan_google_api_key(monkeypatch):
+    monkeypatch.setenv("SMART_RECEIPT_LLM", "1")
+    monkeypatch.setenv("GOOGLE_API_KEY", "k")
+    assert llm.is_enabled()
+
+
+def test_loi_429_thu_lai_roi_thanh_cong(monkeypatch):
+    """Gói miễn phí hay trả 429: thử lại, lần sau OK thì dùng kết quả."""
+    import io
+    import json as _json
+    import urllib.error
+
+    monkeypatch.setenv("SMART_RECEIPT_LLM", "1")
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    calls = {"n": 0}
+
+    class FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            text = reply("02", 0.9)
+            return _json.dumps({"candidates": [{"content": {"parts": [{"text": text}]}}]}).encode()
+
+    def fake_urlopen(req, timeout=0):
+        calls["n"] += 1
+        assert req.headers.get("X-goog-api-key") == "k"
+        assert "generativelanguage.googleapis.com" in req.full_url
+        if calls["n"] == 1:
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, io.BytesIO(b"{}"))
+        return FakeResp()
+
+    monkeypatch.setattr(llm.urllib.request, "urlopen", fake_urlopen)
+    assert cat.categorize("ASAHI SUPER DRY") == ("02", 0.8)
+    assert calls["n"] == 2
+
+
+def test_loi_429_het_luot_thu_lai_thi_giu_other(monkeypatch):
+    import io
+    import urllib.error
+
+    monkeypatch.setenv("SMART_RECEIPT_LLM", "1")
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+
+    def always_429(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, io.BytesIO(b"{}"))
+
+    monkeypatch.setattr(llm.urllib.request, "urlopen", always_429)
+    assert cat.categorize("QQQ FOUR") == ("Other", 0.0)
+    assert not llm.CACHE_PATH.exists()
