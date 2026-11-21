@@ -2,15 +2,16 @@
 
 Mặc định TẮT. Bật bằng biến môi trường:
     SMART_RECEIPT_LLM=1
-    OPENAI_API_KEY=<khóa của bạn>            (không ghi khóa vào repo)
-    SMART_RECEIPT_LLM_MODEL=gpt-4o-mini      (tùy chọn)
+    GEMINI_API_KEY=<khóa của bạn>            (lấy miễn phí tại https://aistudio.google.com/apikey;
+                                              cũng nhận GOOGLE_API_KEY; không ghi khóa vào repo)
+    SMART_RECEIPT_LLM_MODEL=gemini-2.5-flash (tùy chọn)
     SMART_RECEIPT_LLM_MIN_CONF=0.6           (tùy chọn, ngưỡng; chỉ chỉnh bằng dev)
 
 Nguyên tắc:
   - Chỉ gửi TÊN item (và tên cửa hàng nếu có) lên API, không gửi giá hay ảnh hóa đơn.
   - Lỗi mạng, thiếu khóa, trả lời sai định dạng, mã lạ, điểm thấp => trả None (giữ Other).
   - Kết quả hợp lệ được cache vào results/categorizer/llm_cache.json để chạy lại giống nhau
-    và không tốn phí lần hai.
+    và không tốn lượt gọi lần hai (quan trọng với giới hạn RPM/RPD của gói miễn phí).
   - confidence từ LLM chỉ là điểm heuristic (không phải xác suất) và bị chặn trần LLM_MAX_CONF
     để luôn thấp hơn kết quả từ luật (0.9).
 Chỉ dùng thư viện chuẩn (urllib), không cần cài thêm gói.
@@ -18,15 +19,18 @@ Chỉ dùng thư viện chuẩn (urllib), không cần cài thêm gói.
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-PROMPT_VERSION = "v1"
-API_URL = "https://api.openai.com/v1/chat/completions"
-DEFAULT_MODEL = "gpt-4o-mini"
+PROMPT_VERSION = "v2-gemini"
+API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+DEFAULT_MODEL = "gemini-2.5-flash"
 LLM_MAX_CONF = 0.8
 TIMEOUT_SECONDS = 20
+MAX_RETRIES = 2          # thử lại khi gặp 429 (hết RPM gói miễn phí) hoặc 503 (quá tải)
+RETRY_WAIT_SECONDS = 6
 
 CACHE_PATH = Path(__file__).resolve().parents[2] / "results" / "categorizer" / "llm_cache.json"
 
@@ -65,10 +69,12 @@ SYSTEM_PROMPT = (
 )
 
 
+def _api_key():
+    return (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+
+
 def is_enabled():
-    return os.environ.get("SMART_RECEIPT_LLM", "").strip() in ("1", "true", "True", "yes") and bool(
-        os.environ.get("OPENAI_API_KEY", "").strip()
-    )
+    return os.environ.get("SMART_RECEIPT_LLM", "").strip() in ("1", "true", "True", "yes") and bool(_api_key())
 
 
 def _model():
@@ -106,29 +112,33 @@ def _cache_key(name, store):
     return f"{PROMPT_VERSION}|{_model()}|{(store or '').upper().strip()}|{name.upper().strip()}"
 
 
-def _call_openai(name, store):
-    """Gọi API, trả về chuỗi JSON thô của mô hình. Tách riêng để test có thể thay thế."""
+def _call_llm(name, store):
+    """Gọi Gemini API, trả về chuỗi JSON thô của mô hình. Tách riêng để test có thể thay thế."""
     user = f"Item: {name}\nStore: {store or 'unknown'}"
+    gen_cfg = {"temperature": 0, "responseMimeType": "application/json"}
+    if "2.5-flash" in _model():
+        gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}  # phân loại đơn giản: tắt "suy nghĩ" cho nhanh
     body = {
-        "model": _model(),
-        "temperature": 0,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user},
-        ],
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": user}]}],
+        "generationConfig": gen_cfg,
     }
-    req = urllib.request.Request(
-        API_URL,
-        data=json.dumps(body).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"].strip(),
-        },
-    )
-    with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    return data["choices"][0]["message"]["content"]
+    url = f"{API_BASE}/{_model()}:generateContent"
+    payload = json.dumps(body).encode("utf-8")
+    headers = {"Content-Type": "application/json", "x-goog-api-key": _api_key()}
+
+    for attempt in range(MAX_RETRIES + 1):
+        req = urllib.request.Request(url, data=payload, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 503) and attempt < MAX_RETRIES:
+                time.sleep(RETRY_WAIT_SECONDS * (attempt + 1))
+                continue
+            raise
+    return data["candidates"][0]["content"]["parts"][0]["text"]
 
 
 def _parse(raw):
@@ -157,7 +167,7 @@ def classify(name, store=None):
     key = _cache_key(name, store)
     if key not in cache:
         try:
-            parsed = _parse(_call_openai(name, store))
+            parsed = _parse(_call_llm(name, store))
         except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError):
             return None  # lỗi tạm thời: không cache, lần sau thử lại
         if parsed is None:
