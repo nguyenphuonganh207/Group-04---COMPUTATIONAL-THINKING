@@ -1,6 +1,10 @@
 # Extra tolerance (smallest currency unit) on top of the printed rounding.
 # Tuned on the dev set in week 2.
 BASE_TOLERANCE = 0
+
+# Largest part of the tolerance that may come from the printed rounding (smallest unit).
+# Cash rounding is a few cents at most; a larger value is an extraction error.
+MAX_ROUNDING_TOLERANCE = 10
 TAX_INCLUDED_WARNING = "Prices appear to include tax (tax was not added)"
 
 def line_amount(item: dict) -> int:
@@ -43,7 +47,12 @@ def check_totals(
     subtotal = sum(line_amount(i) for i in items)
     tax_added = subtotal + tax - discount
     tax_included = subtotal - discount
-    tolerance = max(abs(rounding), base_tolerance)
+    # A huge printed rounding (e.g. the total read as rounding) must not widen the tolerance.
+    tolerance = max(min(abs(rounding), MAX_ROUNDING_TOLERANCE), base_tolerance)
+    if abs(rounding) > MAX_ROUNDING_TOLERANCE:
+        warnings.append(
+            f"Printed rounding {rounding} is larger than {MAX_ROUNDING_TOLERANCE}; tolerance capped"
+        )
 
     if not items:
         warnings.append("No items were parsed")
