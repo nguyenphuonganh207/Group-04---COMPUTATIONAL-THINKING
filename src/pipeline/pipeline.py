@@ -154,7 +154,8 @@ class Pipeline:
             return STAGES[stage].stub(*args)
 
     # ---- xử lý -------------------------------------------------------------
-    def _complete_item(self, raw: Dict[str, Any], warnings: List[str]) -> Optional[Dict[str, Any]]:
+    def _complete_item(self, raw: Dict[str, Any], warnings: List[str],
+                       store: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """Đưa item thô của Hà về đúng schema (đủ trường, tiền là int)."""
         name = str(raw.get("name") or "").strip()
         qty = raw.get("quantity")
@@ -171,7 +172,16 @@ class Pipeline:
 
         category, confidence = raw.get("category"), raw.get("confidence")
         if category is None or confidence is None:
-            res = self._call("categorizer", (name,), warnings)
+            func, is_stub = self._resolve("categorizer")
+            if not is_stub and store is not None:
+                try:
+                    res = func(name, store=store)
+                except TypeError:
+                    res = self._call("categorizer", (name,), warnings)
+                except Exception:  # noqa: BLE001
+                    res = self._call("categorizer", (name,), warnings)
+            else:
+                res = self._call("categorizer", (name,), warnings)
             if isinstance(res, dict):
                 category, confidence = res.get("category"), res.get("confidence")
             else:
@@ -219,7 +229,7 @@ class Pipeline:
 
         body = [ln for ln in lines if ln.get("region") == "BODY"]
         raw_items = self._call("item_parser", (body,), warnings) or []
-        items = [it for it in (self._complete_item(r, warnings) for r in raw_items) if it]
+        items = [it for it in (self._complete_item(r, warnings, store=rec["store"]) for r in raw_items) if it]
         rec["items"] = items
 
         cands = hf.get("total_candidates")
