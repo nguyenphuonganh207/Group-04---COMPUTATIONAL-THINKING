@@ -250,12 +250,15 @@ def _merge(rule_items: List[dict], llm_items: List[Dict[str, Any]]) -> List[dict
     for item in llm_items:
         hit = next((k for k, r in enumerate(pool) if r["line_total"] == item["line_total"]), None)
         unit_price = None
+        quantity = item["quantity"]
         if hit is not None:
             rule_item = pool.pop(hit)
-            same_quantity = abs(float(rule_item["quantity"]) - float(item["quantity"])) < 1e-9
-            if rule_item.get("unit_price") is not None and same_quantity:
+            # If the rule mathematically verified quantity * unit_price == line_total,
+            # trust the rule quantity over the LLM (which may confuse delivery columns like ISS vs SALE).
+            if rule_item.get("unit_price") is not None:
+                quantity = rule_item["quantity"]
                 unit_price = rule_item["unit_price"]
-        merged.append({"name": item["name"], "quantity": item["quantity"],
+        merged.append({"name": item["name"], "quantity": quantity,
                        "unit_price": unit_price, "line_total": item["line_total"]})
     return merged
 
