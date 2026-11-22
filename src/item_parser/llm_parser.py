@@ -411,7 +411,23 @@ def refine_items(rule_items: List[dict], body_lines: List[dict]) -> List[dict]:
 
     STATS["accepted"] += 1
     negatives = [i for i in rule_items if i["line_total"] < 0]  # discount lines stay as the rules found them
-    return _merge(rule_items, llm_items) + restored + negatives
+    # Items with line_total == 0 are stripped by the `> 0` filter and never merged;
+    # put them back unless the arbiter already restored them (avoid duplicates).
+    # Guard: only carry back items whose name is real and printed in the OCR text.
+    # Phantom rule artefacts (names made of numbers or codes) are silently dropped.
+    restored_amounts = Counter(i["line_total"] for i in restored)
+    zero_items = []
+    for item in rule_items:
+        if item["line_total"] == 0:
+            name = (item.get("name") or "").strip()
+            real_name = (name
+                         and not _is_weak_name(name)
+                         and _names_come_from_text([item], lines))
+            if restored_amounts[0] > 0:
+                restored_amounts[0] -= 1  # this zero slot is taken by a restored item
+            elif real_name:
+                zero_items.append(item)
+    return _merge(rule_items, llm_items) + restored + zero_items + negatives
 
 def parse_items_hybrid(lines: List[dict]) -> List[dict]:
     """Rule-based parser first; the LLM only when the result looks suspicious."""
