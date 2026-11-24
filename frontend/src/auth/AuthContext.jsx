@@ -1,0 +1,41 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import * as authApi from "../api/auth.js";
+import { tokenStore } from "../api/client.js";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  // True while we check a stored token on first load.
+  const [loading, setLoading] = useState(() => Boolean(tokenStore.get()));
+
+  useEffect(() => {
+    if (!tokenStore.get()) return;
+    authApi
+      .getMe()
+      .then(setUser)
+      .catch(() => tokenStore.clear())
+      .finally(() => setLoading(false));
+  }, []);
+
+  const accept = useCallback((res) => {
+    tokenStore.set(res.access_token);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const login = useCallback((email, password) => authApi.login(email, password).then(accept), [accept]);
+  const loginDemo = useCallback(() => authApi.loginDemo().then(accept), [accept]);
+  const logout = useCallback(() => {
+    tokenStore.clear();
+    setUser(null);
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, loading, login, loginDemo, logout }),
+    [user, loading, login, loginDemo, logout]
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export const useAuth = () => useContext(AuthContext);
