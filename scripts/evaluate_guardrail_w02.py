@@ -150,7 +150,7 @@ def main():
             })
 
     write_csv(OUT_DIR / "guardrail_dev_results.csv", dev_rows)
-    write_csv(OUT_DIR / "guardrail_threshold_comparison.csv", threshold_rows)
+    write_csv(OUT_DIR / "guardrail_dev_threshold_comparison.csv", threshold_rows)
     write_csv(OUT_DIR / "guardrail_negative_results.csv", negative_rows)
 
     # Tổng hợp kết quả negative theo threshold.
@@ -255,7 +255,7 @@ def main():
     print("\nOutput files:")
     for name in [
         "guardrail_dev_results.csv",
-        "guardrail_threshold_comparison.csv",
+        "guardrail_dev_threshold_comparison.csv",
         "guardrail_negative_results.csv",
         "guardrail_metrics.json",
         "guardrail_w02_report.md",

@@ -10,10 +10,10 @@
       "rejected": 34,
       "recall_percent": 85.83,
       "false_rejection_percent": 14.17,
-      "runtime_total_seconds": 0.0679,
-      "runtime_mean_ms": 0.2827,
-      "runtime_median_ms": 0.2696,
-      "runtime_p95_ms": 0.4169
+      "runtime_total_seconds": 0.1046,
+      "runtime_mean_ms": 0.4357,
+      "runtime_median_ms": 0.3399,
+      "runtime_p95_ms": 1.0695
     },
     {
       "threshold": 4,
@@ -22,10 +22,10 @@
       "rejected": 34,
       "recall_percent": 85.83,
       "false_rejection_percent": 14.17,
-      "runtime_total_seconds": 0.0673,
-      "runtime_mean_ms": 0.2803,
-      "runtime_median_ms": 0.2681,
-      "runtime_p95_ms": 0.4136
+      "runtime_total_seconds": 0.0796,
+      "runtime_mean_ms": 0.3318,
+      "runtime_median_ms": 0.291,
+      "runtime_p95_ms": 0.6987
     },
     {
       "threshold": 5,
@@ -34,10 +34,10 @@
       "rejected": 34,
       "recall_percent": 85.83,
       "false_rejection_percent": 14.17,
-      "runtime_total_seconds": 0.0674,
-      "runtime_mean_ms": 0.281,
-      "runtime_median_ms": 0.2679,
-      "runtime_p95_ms": 0.4194
+      "runtime_total_seconds": 0.0701,
+      "runtime_mean_ms": 0.2922,
+      "runtime_median_ms": 0.2755,
+      "runtime_p95_ms": 0.4381
     },
     {
       "threshold": 6,
@@ -46,10 +46,10 @@
       "rejected": 34,
       "recall_percent": 85.83,
       "false_rejection_percent": 14.17,
-      "runtime_total_seconds": 0.0674,
-      "runtime_mean_ms": 0.2806,
-      "runtime_median_ms": 0.2678,
-      "runtime_p95_ms": 0.4115
+      "runtime_total_seconds": 0.0681,
+      "runtime_mean_ms": 0.2839,
+      "runtime_median_ms": 0.272,
+      "runtime_p95_ms": 0.412
     },
     {
       "threshold": 7,
@@ -58,10 +58,10 @@
       "rejected": 36,
       "recall_percent": 85.0,
       "false_rejection_percent": 15.0,
-      "runtime_total_seconds": 0.0704,
-      "runtime_mean_ms": 0.2934,
-      "runtime_median_ms": 0.2803,
-      "runtime_p95_ms": 0.4665
+      "runtime_total_seconds": 0.068,
+      "runtime_mean_ms": 0.2832,
+      "runtime_median_ms": 0.2732,
+      "runtime_p95_ms": 0.4077
     },
     {
       "threshold": 8,
@@ -70,10 +70,10 @@
       "rejected": 50,
       "recall_percent": 79.17,
       "false_rejection_percent": 20.83,
-      "runtime_total_seconds": 0.0669,
-      "runtime_mean_ms": 0.2788,
-      "runtime_median_ms": 0.2665,
-      "runtime_p95_ms": 0.4119
+      "runtime_total_seconds": 0.0681,
+      "runtime_mean_ms": 0.2838,
+      "runtime_median_ms": 0.2725,
+      "runtime_p95_ms": 0.4358
     }
   ],
   "negative_threshold_metrics": [

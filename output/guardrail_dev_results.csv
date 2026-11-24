@@ -1,121 +1,241 @@
-receipt_id,accepted,score,reason
-X00016469612,True,7,
-X00016469622,True,8,
-X00016469670,True,8,
-X51005200938,True,8,
-X51005255805,True,8,
-X51005268472,True,8,
-X51005301659,True,8,
-X51005301667,True,8,
-X51005306399,True,8,
-X51005361912,True,8,
-X51005361946,True,8,
-X51005365179,True,8,
-X51005433541,True,8,
-X51005433548,False,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement; Missing TOTAL keyword with monetary amount (+3)"
-X51005441402,True,8,
-X51005441408,True,8,
-X51005442333,True,8,
-X51005442334,True,8,
-X51005442341,False,4,Insufficient evidence score: 4/8 (minimum 5 required); Missing TOTAL keyword with monetary amount (+3); Missing tax keyword (GST/VAT/SST) (+1)
-X51005442376,True,8,
-X51005442378,True,8,
-X51005442388,True,7,
-X51005442394,True,8,
-X51005444040,True,8,
-X51005444041,True,8,
-X51005444044,True,7,
-X51005447833,True,8,
-X51005447842,True,8,
-X51005447844,True,7,
-X51005447852,True,7,
-X51005447861,True,8,
-X51005453801,True,8,
-X51005568827,True,8,
-X51005568890,True,8,
-X51005568891,True,8,
-X51005568895,True,8,
-X51005587254,True,8,
-X51005587261,True,8,
-X51005605286,True,8,
-X51005663274,True,8,
-X51005663278,True,8,
-X51005663280,True,8,
-X51005663297,True,8,
-X51005663300,True,8,
-X51005663301,True,8,
-X51005663307,True,8,
-X51005663310,True,8,
-X51005675099,True,8,
-X51005676537,True,8,
-X51005677328,True,8,
-X51005677336,True,8,
-X51005705784,True,8,
-X51005710963,True,8,
-X51005711401,True,8,
-X51005711404,True,8,
-X51005711443,True,8,
-X51005711444,True,8,
-X51005711445,True,8,
-X51005711449,True,8,
-X51005711456,True,8,
-X51005712017,True,8,
-X51005715007,True,8,
-X51005719823,True,8,
-X51005719855,True,8,
-X51005719863,True,8,
-X51005719873,True,8,
-X51005719888,False,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement; Missing TOTAL keyword with monetary amount (+3)"
-X51005719912,True,8,
-X51005719914,False,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement; Missing TOTAL keyword with monetary amount (+3)"
-X51005719917,False,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement; Missing TOTAL keyword with monetary amount (+3)"
-X51005722699,True,8,
-X51005724552,True,8,
-X51005724611,True,8,
-X51005724625,True,8,
-X51005724628,True,8,
-X51005745244,True,8,
-X51005746140,True,8,
-X51005746210,True,8,
-X51005757243,True,8,
-X51005757304,True,8,
-X51005757308,True,8,
-X51005763940,True,6,
-X51005763958,True,8,
-X51005806698,True,8,
-X51005806718,False,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement; Missing TOTAL keyword with monetary amount (+3)"
-X51006008057,True,8,
-X51006008093,True,8,
-X51006008197,True,7,
-X51006311714,True,8,
-X51006311758,True,8,
-X51006311767,True,8,
-X51006327976,True,8,
-X51006328913,True,7,
-X51006329183,True,8,
-X51006329388,True,7,
-X51006329395,True,8,
-X51006329399,True,8,
-X51006332649,True,7,
-X51006335547,True,8,
-X51006349081,True,8,
-X51006349085,True,8,
-X51006388044,True,8,
-X51006388066,True,8,
-X51006388068,False,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement; Missing TOTAL keyword with monetary amount (+3)"
-X51006389865,True,8,
-X51006392122,True,8,
-X51006414392,True,8,
-X51006414431,True,8,
-X51006414512,False,3,Insufficient evidence score: 3/8 (minimum 5 required); Missing TOTAL keyword with monetary amount (+3); Only 2/3 right-aligned price-ending lines detected (+2/3); Missing tax keyword (GST/VAT/SST) (+1)
-X51006414519,True,8,
-X51006414593,True,8,
-X51006414638,False,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement; Missing TOTAL keyword with monetary amount (+3)"
-X51006414700,True,8,
-X51006414719,True,8,
-X51006414728,True,7,
-X51006466055,True,7,
-X51006466070,True,8,
-X51006466778,False,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement; Missing TOTAL keyword with monetary amount (+3)"
-X51006502540,True,8,
-X51006554841,True,8,
+﻿receipt_id,ground_truth,predicted_receipt,score,threshold,reasons,runtime_ms
+X00016469612,RECEIPT,True,7,5,,0.2531
+X00016469622,RECEIPT,True,8,5,,0.2326
+X00016469670,RECEIPT,True,8,5,,0.3313
+X51005200938,RECEIPT,True,8,5,,0.392
+X51005255805,RECEIPT,True,8,5,,0.2621
+X51005268472,RECEIPT,True,8,5,,0.5126
+X51005301659,RECEIPT,True,8,5,,0.2795
+X51005301667,RECEIPT,True,8,5,,0.4609
+X51005306399,RECEIPT,True,8,5,,0.2361
+X51005361912,RECEIPT,True,8,5,,0.2327
+X51005361946,RECEIPT,True,8,5,,0.2827
+X51005365179,RECEIPT,True,8,5,,0.2641
+X51005433541,RECEIPT,True,8,5,,0.1866
+X51005433548,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.331
+X51005441402,RECEIPT,True,8,5,,0.2316
+X51005441408,RECEIPT,True,8,5,,0.2024
+X51005442333,RECEIPT,True,8,5,,0.2168
+X51005442334,RECEIPT,True,8,5,,0.1923
+X51005442341,RECEIPT,False,4,5,Insufficient evidence score: 4/8 (minimum 5 required) | Missing TOTAL keyword with monetary amount (+3) | Missing tax keyword (GST/VAT/SST) (+1),0.1015
+X51005442376,RECEIPT,True,8,5,,0.1926
+X51005442378,RECEIPT,True,8,5,,0.2455
+X51005442388,RECEIPT,True,7,5,,0.1545
+X51005442394,RECEIPT,True,8,5,,0.1975
+X51005444040,RECEIPT,True,8,5,,0.2909
+X51005444041,RECEIPT,True,8,5,,0.3596
+X51005444044,RECEIPT,True,7,5,,0.1547
+X51005447833,RECEIPT,True,8,5,,0.2147
+X51005447842,RECEIPT,True,8,5,,0.2437
+X51005447844,RECEIPT,True,7,5,,0.3402
+X51005447852,RECEIPT,True,7,5,,0.1535
+X51005447861,RECEIPT,True,8,5,,0.3666
+X51005453801,RECEIPT,True,8,5,,0.2005
+X51005568827,RECEIPT,True,8,5,,0.31
+X51005568890,RECEIPT,True,8,5,,0.2191
+X51005568891,RECEIPT,True,8,5,,0.4012
+X51005568895,RECEIPT,True,8,5,,0.3569
+X51005587254,RECEIPT,True,8,5,,0.3736
+X51005587261,RECEIPT,True,8,5,,0.3085
+X51005605286,RECEIPT,True,8,5,,0.2183
+X51005663274,RECEIPT,True,8,5,,0.2205
+X51005663278,RECEIPT,True,8,5,,0.2448
+X51005663280,RECEIPT,True,8,5,,0.3639
+X51005663297,RECEIPT,True,8,5,,0.7313
+X51005663300,RECEIPT,True,8,5,,0.2174
+X51005663301,RECEIPT,True,8,5,,0.2236
+X51005663307,RECEIPT,True,8,5,,0.424
+X51005663310,RECEIPT,True,8,5,,0.2268
+X51005675099,RECEIPT,True,8,5,,0.3133
+X51005676537,RECEIPT,True,8,5,,0.2702
+X51005677328,RECEIPT,True,8,5,,0.235
+X51005677336,RECEIPT,True,8,5,,0.2234
+X51005705784,RECEIPT,True,8,5,,0.4113
+X51005710963,RECEIPT,True,8,5,,0.2309
+X51005711401,RECEIPT,True,8,5,,0.183
+X51005711404,RECEIPT,True,8,5,,0.2135
+X51005711443,RECEIPT,True,8,5,,0.2366
+X51005711444,RECEIPT,True,8,5,,0.1944
+X51005711445,RECEIPT,True,8,5,,0.2136
+X51005711449,RECEIPT,True,8,5,,0.1945
+X51005711456,RECEIPT,True,8,5,,0.3702
+X51005712017,RECEIPT,True,8,5,,0.2328
+X51005715007,RECEIPT,True,8,5,,0.3016
+X51005719823,RECEIPT,True,8,5,,0.3021
+X51005719855,RECEIPT,True,8,5,,0.2735
+X51005719863,RECEIPT,True,8,5,,0.2494
+X51005719873,RECEIPT,True,8,5,,0.3108
+X51005719888,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.2496
+X51005719912,RECEIPT,True,8,5,,0.3815
+X51005719914,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.499
+X51005719917,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.5046
+X51005722699,RECEIPT,True,8,5,,0.2757
+X51005724552,RECEIPT,True,8,5,,0.3009
+X51005724611,RECEIPT,True,8,5,,0.3079
+X51005724625,RECEIPT,True,8,5,,0.3592
+X51005724628,RECEIPT,True,8,5,,0.3041
+X51005745244,RECEIPT,True,8,5,,0.2485
+X51005746140,RECEIPT,True,8,5,,0.269
+X51005746210,RECEIPT,True,8,5,,0.4685
+X51005757243,RECEIPT,True,8,5,,0.2673
+X51005757304,RECEIPT,True,8,5,,0.1893
+X51005757308,RECEIPT,True,8,5,,0.3478
+X51005763940,RECEIPT,True,6,5,,0.4078
+X51005763958,RECEIPT,True,8,5,,0.2992
+X51005806698,RECEIPT,True,8,5,,0.2561
+X51005806718,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.2758
+X51006008057,RECEIPT,True,8,5,,0.4213
+X51006008093,RECEIPT,True,8,5,,0.293
+X51006008197,RECEIPT,True,7,5,,0.1478
+X51006311714,RECEIPT,True,8,5,,0.3441
+X51006311758,RECEIPT,True,8,5,,0.3263
+X51006311767,RECEIPT,True,8,5,,0.298
+X51006327976,RECEIPT,True,8,5,,0.4381
+X51006328913,RECEIPT,True,7,5,,0.2116
+X51006329183,RECEIPT,True,8,5,,0.3425
+X51006329388,RECEIPT,True,7,5,,0.209
+X51006329395,RECEIPT,True,8,5,,0.1756
+X51006329399,RECEIPT,True,8,5,,0.2704
+X51006332649,RECEIPT,True,7,5,,0.2691
+X51006335547,RECEIPT,True,8,5,,0.229
+X51006349081,RECEIPT,True,8,5,,0.2627
+X51006349085,RECEIPT,True,8,5,,0.293
+X51006388044,RECEIPT,True,8,5,,0.1732
+X51006388066,RECEIPT,True,8,5,,0.2893
+X51006388068,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3814
+X51006389865,RECEIPT,True,8,5,,0.2385
+X51006392122,RECEIPT,True,8,5,,0.2596
+X51006414392,RECEIPT,True,8,5,,0.2692
+X51006414431,RECEIPT,True,8,5,,0.1839
+X51006414512,RECEIPT,False,3,5,Insufficient evidence score: 3/8 (minimum 5 required) | Missing TOTAL keyword with monetary amount (+3) | Only 2/3 right-aligned price-ending lines detected (+2/3) | Missing tax keyword (GST/VAT/SST) (+1),0.1941
+X51006414519,RECEIPT,True,8,5,,0.2941
+X51006414593,RECEIPT,True,8,5,,0.2228
+X51006414638,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.339
+X51006414700,RECEIPT,True,8,5,,0.2843
+X51006414719,RECEIPT,True,8,5,,0.2501
+X51006414728,RECEIPT,True,7,5,,0.2498
+X51006466055,RECEIPT,True,7,5,,0.3694
+X51006466070,RECEIPT,True,8,5,,0.1626
+X51006466778,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.132
+X51006502540,RECEIPT,True,8,5,,0.2823
+X51006554841,RECEIPT,True,8,5,,0.2434
+X51006555125,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.1554
+X51006556656,RECEIPT,True,8,5,,0.4317
+X51006556657,RECEIPT,True,8,5,,0.3634
+X51006556723,RECEIPT,True,8,5,,0.3046
+X51006556728,RECEIPT,True,8,5,,0.4753
+X51006556730,RECEIPT,True,6,5,,0.256
+X51006556738,RECEIPT,True,8,5,,0.4086
+X51006556806,RECEIPT,True,8,5,,0.3512
+X51006556808,RECEIPT,True,8,5,,0.4293
+X51006556821,RECEIPT,True,8,5,,0.3797
+X51006556826,RECEIPT,True,8,5,,0.4195
+X51006556829,RECEIPT,True,8,5,,0.3642
+X51006556830,RECEIPT,True,8,5,,0.3433
+X51006556840,RECEIPT,True,8,5,,0.3458
+X51006556861,RECEIPT,True,8,5,,0.3325
+X51006557164,RECEIPT,True,8,5,,0.3457
+X51006557193,RECEIPT,True,8,5,,0.3431
+X51006557202,RECEIPT,True,8,5,,0.3903
+X51006557208,RECEIPT,True,8,5,,0.3397
+X51006557508,RECEIPT,True,8,5,,0.423
+X51006619328,RECEIPT,True,8,5,,0.3047
+X51006619496,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.335
+X51006619507,RECEIPT,True,8,5,,0.2567
+X51006619550,RECEIPT,True,8,5,,0.564
+X51006619563,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.2077
+X51006619567,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3383
+X51006619570,RECEIPT,True,8,5,,0.3325
+X51006619758,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.2257
+X51006619779,RECEIPT,True,8,5,,0.2344
+X51006619783,RECEIPT,True,8,5,,0.2561
+X51006619784,RECEIPT,True,8,5,,0.2598
+X51006619869,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.2988
+X51006620181,RECEIPT,True,8,5,,0.1948
+X51006620182,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3536
+X51006620186,RECEIPT,True,8,5,,0.4536
+X51006620189,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.4155
+X51006620437,RECEIPT,True,7,5,,0.1657
+X51006647933,RECEIPT,True,8,5,,0.1994
+X51006733494,RECEIPT,True,7,5,,0.2233
+X51006828201,RECEIPT,True,8,5,,0.3593
+X51006856981,RECEIPT,True,8,5,,0.328
+X51006867435,RECEIPT,True,8,5,,0.3037
+X51006912974,RECEIPT,True,8,5,,0.1933
+X51006913018,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.5865
+X51006913023,RECEIPT,True,8,5,,0.2012
+X51006913024,RECEIPT,True,8,5,,0.1999
+X51006913030,RECEIPT,True,8,5,,0.1994
+X51006913051,RECEIPT,True,8,5,,0.2753
+X51007103578,RECEIPT,True,8,5,,0.3495
+X51007103639,RECEIPT,True,8,5,,0.2684
+X51007103649,RECEIPT,True,8,5,,0.2608
+X51007225399,RECEIPT,True,8,5,,0.3612
+X51007225417,RECEIPT,True,8,5,,0.3056
+X51007225442,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.285
+X51007231274,RECEIPT,True,8,5,,0.1865
+X51007231275,RECEIPT,True,8,5,,0.1691
+X51007231344,RECEIPT,True,8,5,,0.2222
+X51007231346,RECEIPT,True,8,5,,0.2683
+X51007262315,RECEIPT,True,8,5,,0.3878
+X51007339095,RECEIPT,True,8,5,,0.3538
+X51007339097,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3583
+X51007339105,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3427
+X51007339106,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3785
+X51007339107,RECEIPT,True,8,5,,0.3478
+X51007339112,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.4041
+X51007339117,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.4005
+X51007339118,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3409
+X51007339121,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3355
+X51007339127,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3415
+X51007339133,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3433
+X51007339134,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3381
+X51007339135,RECEIPT,True,8,5,,0.3275
+X51007339150,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3511
+X51007339156,RECEIPT,True,8,5,,0.3134
+X51007339167,RECEIPT,True,8,5,,0.3461
+X51007339639,RECEIPT,True,8,5,,0.3425
+X51007339647,RECEIPT,True,8,5,,0.33
+X51007579725,RECEIPT,True,8,5,,0.2
+X51007579726,RECEIPT,True,8,5,,0.3198
+X51007843145,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.2681
+X51007846268,RECEIPT,True,8,5,,0.2329
+X51007846282,RECEIPT,True,8,5,,0.2804
+X51007846305,RECEIPT,True,8,5,,0.6125
+X51007846307,RECEIPT,True,8,5,,0.1881
+X51007846353,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.3181
+X51007846361,RECEIPT,True,7,5,,0.2736
+X51007846368,RECEIPT,True,8,5,,0.8382
+X51007846396,RECEIPT,True,8,5,,0.2232
+X51007846398,RECEIPT,True,8,5,,0.211
+X51007846451,RECEIPT,False,5,5,"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement | Missing TOTAL keyword with monetary amount (+3)",0.28
+X51008030560,RECEIPT,True,8,5,,0.2391
+X51008042779,RECEIPT,True,8,5,,0.2112
+X51008042780,RECEIPT,True,8,5,,0.2106
+X51008042792,RECEIPT,True,8,5,,0.2008
+X51008099048,RECEIPT,True,8,5,,0.2999
+X51008099049,RECEIPT,True,8,5,,0.263
+X51008099073,RECEIPT,True,8,5,,0.2877
+X51008099081,RECEIPT,True,8,5,,0.1935
+X51008099084,RECEIPT,True,8,5,,0.2134
+X51008099087,RECEIPT,True,8,5,,0.2135
+X51008099100,RECEIPT,True,8,5,,0.2694
+X51008114281,RECEIPT,True,8,5,,0.1779
+X51008123447,RECEIPT,True,8,5,,0.1722
+X51008123450,RECEIPT,True,8,5,,0.1726
+X51008123451,RECEIPT,True,8,5,,0.2371
+X51008123580,RECEIPT,True,8,5,,0.266
+X51008123586,RECEIPT,True,8,5,,0.3228
+X51008128065,RECEIPT,True,8,5,,0.1766
+X51008142034,RECEIPT,True,8,5,,0.2582
+X51008142059,RECEIPT,True,8,5,,0.3422
+X51008142060,RECEIPT,True,8,5,,0.3155
+X51008142065,RECEIPT,True,8,5,,0.4151
+X51008145505,RECEIPT,True,8,5,,0.2327
+X51008164420,RECEIPT,True,8,5,,0.2779
+X51008164525,RECEIPT,True,8,5,,0.2422
+X51008164996,RECEIPT,True,8,5,,0.2747
+X51008164998,RECEIPT,True,8,5,,0.2508
+X51009008095,RECEIPT,True,8,5,,0.1964
+X51009453804,RECEIPT,True,8,5,,0.1865
+X51009568881,RECEIPT,True,8,5,,0.253
