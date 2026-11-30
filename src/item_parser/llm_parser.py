@@ -325,6 +325,7 @@ CODE_LIKE_NAME = re.compile(
     r"^(?:SR|SF|SV)\b"          # tax or section code before the name ("SR: ...")
     r"|^(?:\d+\s*[.)#:]|[A-Z]{1,3}\d{1,3}\s|\d{1,3}\s+\D|[:.\-]\s*\S)"  # "1. X", "29#X", "B1 X", "1 X", ":X"
     r"|\bI\d{6,}-"              # item code ("I00100000056-PORK")
+    r"|^DPT\.\d+$"              # department code ("DPT.05")
     r"|\d{8,}"                  # barcode
     r"|\*[A-Z]{0,2}\s*$"        # tax marker at the end ("*S")
     r"|\s@\s*\d*\s*$"           # "@" or "@ 1" at the end

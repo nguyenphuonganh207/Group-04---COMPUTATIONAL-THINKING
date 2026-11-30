@@ -137,16 +137,39 @@ def _split_qty_unit(tokens: list, line_total: int, explicit_qty=None):
     return None
 
 
-# Noise at the end of a name: long barcodes, symbols and a lone 1 ("CHEESE SLICE 1").
-TRAILING_NOISE = re.compile(r"^(?:\d{8,}|[@*#]+|1)$")
+# Noise at the end of a name: long barcodes, symbols, a lone 1, or bracketed tax codes.
+TRAILING_NOISE = re.compile(r"^(?:\d{8,}|[@*#^]+|1|\[(?:SR|ZRL?|TX|[TSE])\])$", re.IGNORECASE)
+_TRAILING_AT_UNIT = re.compile(r"^(?:SET|PCS?|UNIT|EA|BOX|PKT)$", re.IGNORECASE)
 
 
 def _strip_trailing_noise(name: str) -> str:
     tokens = name.split()
-    while len(tokens) > 1 and TRAILING_NOISE.match(tokens[-1]):
-        tokens.pop()
+    while len(tokens) > 1:
+        if TRAILING_NOISE.match(tokens[-1]):
+            tokens.pop()
+        elif len(tokens) > 2 and tokens[-2] == "@" and _TRAILING_AT_UNIT.match(tokens[-1]):
+            tokens.pop()
+            tokens.pop()
+        else:
+            break
     clean = " ".join(tokens)
     return name if _is_weak_name(clean) else clean
+
+
+def _expand_star_tokens(tokens: list) -> list:
+    """Split 'unit*qty' or 'qty*unit' tokens (e.g. '7.90*3') for arithmetic matching."""
+    expanded = []
+    for token in tokens:
+        if "*" in token:
+            parts = token.split("*", 1)
+            left, right = parts[0], parts[1]
+            if (UNIT_TOKEN.match(left) and QTY_TOKEN.match(right)) or (
+                QTY_TOKEN.match(left) and UNIT_TOKEN.match(right)
+            ):
+                expanded.extend([left, right])
+                continue
+        expanded.append(token)
+    return expanded
 
 def parse_item(text: str):
     """Parse one BODY line. Return an item dict, or None if the line is not an item."""
@@ -170,7 +193,7 @@ def parse_item(text: str):
 
     unit_price = None
     name = rest.strip()
-    split = _split_qty_unit(rest.split(), line_total, explicit_qty)
+    split = _split_qty_unit(_expand_star_tokens(rest.split()), line_total, explicit_qty)
     if split:
         qty, unit_price, tokens = split
         quantity = _plain_number(qty)  # confirmed by arithmetic, always kept
