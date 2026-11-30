@@ -4,7 +4,7 @@ from .money import to_cents
 
 # Price at the end of a line. It may follow the "RM" currency marker and may be
 # followed by a tax or service code of up to 3 letters (e.g. "2.60 S", "150.00 SVC").
-PRICE_AT_END = re.compile(r"(?:\bRM\s*)?(-?\d+\.\d{2})\s*[A-Za-z]{0,3}\s*$")
+PRICE_AT_END = re.compile(r"(?:\bRM\s*)?(-\d+\.\d{2}|\d+\.\d{2}-?)\s*[A-Za-z]{0,3}\s*$")
 # Optional quantity at the start of a line (e.g. "2 x "). At most 3 digits, so a
 # barcode followed by an X is not read as a quantity.
 QTY_AT_START = re.compile(r"^\s*(\d{1,3})\s*[xX]\s+")
