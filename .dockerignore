@@ -1,0 +1,61 @@
+# Git & VCS
+.git
+.gitignore
+
+# Python virtual environments & caches
+.venv
+backend/.venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Node / Frontend (built separately in ./frontend context)
+node_modules
+frontend
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+backend/.env
+
+# Heavy output, evaluation, docs & temporary directories
+extracted_data
+result
+results
+output
+error_examples
+ref
+task
+idea
+docs
+eval
+tests
+backend/tests
+scripts
+skill
+
+# Root standalone artifacts & reports
+*.pdf
+*.zip
+*.log
+export_extracted_data.py
+ground_truth.json
+knowledge.md
+
+# Bulk OCR datasets — keep only lightweight startup & negative samples
+data/*
+!data/sample_receipt.txt
+!data/negative_samples
+!data/negative_samples/**
+
+raw/*
+!raw/box
+raw/box/*
+!raw/box/X51005442361.txt
+!raw/box/X51005676535.txt
+!raw/box/X51008164992.txt
