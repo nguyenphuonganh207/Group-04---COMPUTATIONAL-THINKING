@@ -294,6 +294,20 @@ def find_body_start(
     price_idx = find_first_price_line(lines)
     if price_idx is None:
         return len(lines), BodyStartMethod.NOT_FOUND, None, None
+    if price_idx == 0:
+        # Phòng thủ ảnh scan dính số tiền thừa từ mép tờ hóa đơn trước ngay dòng L001:
+        # nếu phía dưới vẫn còn khối metadata/tiêu đề đầu phiếu và dòng giá thật trước
+        # first_total thì bỏ qua dòng giá rác ở L001.
+        stop = first_total if first_total is not None else len(lines)
+        last_header_meta: int | None = None
+        for idx in range(1, stop):
+            text = lines[idx].text
+            if is_metadata(text) or _is_title_line(text):
+                last_header_meta = idx
+        if last_header_meta is not None:
+            later_price = find_first_price_line(lines, start=last_header_meta + 1)
+            if later_price is not None and later_price < stop:
+                price_idx = later_price
     if is_footer_start(lines, price_idx):
         # Dòng giá đầu tiên đã là dòng tổng tiền -> BODY rỗng.
         return price_idx, BodyStartMethod.FIRST_PRICE_LINE, None, price_idx

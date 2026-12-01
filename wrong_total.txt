@@ -1,70 +1,33 @@
-# Wrong total: 67/627 | Correct: 560/627 (89.31%)
-# Reasons: Sai dòng (lấy nhầm dòng GST/thuế): 32, Sai dòng (bỏ sót dòng ROUNDING tổng): 13, Sai dòng: 10, Sai dòng (lấy nhầm tiền khách đưa): 6, Sai dòng (cắt sai vùng BODY/FOOTER): 2, Sai GT (GT trống): 1, Sai OCR (hỏng nhãn TOTAL): 1, Sai OCR (hỏng định dạng số ở dòng TOTAL): 1, Sai dòng (mất dấu âm): 1
-# Format: filename | predicted | expected | reason
-X51005268400.txt | 0.00 | 15.00 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51005433522.txt | 8.20 |  | Sai GT (GT trống)
-X51005433553.txt | 12.36 | 13.10 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51005711454.txt | 72.95 | 72.93 | Sai dòng
-X51005719902.txt | 1.42 | 25.15 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51005719917.txt | 33.00 | 60.60 | Sai dòng
-X51005745214.txt | 45.34 | 45.35 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51005757290.txt | 2.43 | 42.90 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51005757294.txt | 0.60 | 10.60 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51005757323.txt | 1.58 | 28.00 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51005757324.txt | 2.88 | 50.80 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51005757346.txt | 1.48 | 26.10 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51005757351.txt | 0.84 | 14.90 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51005757353.txt | 0.70 | 12.30 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006327976.txt | 25.44 | 25.45 | Sai dòng
-X51006335547.txt | 0.42 | 7.50 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006387850.txt | 92.50 | 94.00 | Sai OCR (hỏng nhãn TOTAL)
-X51006387971.txt | 42.33 | 42.35 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006388066.txt | 41.48 | 41.50 | Sai dòng
-X51006389884.txt | 181.98 | 182.00 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006389888.txt | 52.08 | 52.10 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006393377.txt | 72.74 | 72.75 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006401869.txt | 1.09 | 19.20 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006414674.txt | 3.90 | 25.60 | Sai dòng
-X51006414675.txt | 12.40 | 21.60 | Sai dòng
-X51006414713.txt | 77.18 | 81.80 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006466055.txt | 19.99 | 20.00 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006466065.txt | 50.00 | 25.00 | Sai OCR (hỏng định dạng số ở dòng TOTAL)
-X51006556730.txt | 0.00 | RM40.00 | Sai dòng
-X51006556824.txt | 1.73 | -1.73 | Sai dòng (mất dấu âm)
-X51006619341.txt | 0.49 | RM 8.60 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006619342.txt | 0.19 | RM 3.30 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006619343.txt | 1.30 | RM 22.90 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006619545.txt | 10.55 | RM111.90 | Sai dòng (cắt sai vùng BODY/FOOTER)
-X51006619698.txt | 1.19 | RM 21.00 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006619709.txt | 3.25 | RM 57.40 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006619758.txt | 13.58 | 13.60 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006619765.txt | 3.66 | RM 64.70 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006619777.txt | 27.28 | 27.30 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006619785.txt | 2.10 | RM78.30 | Sai dòng (cắt sai vùng BODY/FOOTER)
-X51006619862.txt | 0.75 | RM 13.30 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006620176.txt | 0.71 | RM 12.50 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006620186.txt | 3.85 | RM 68.10 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006620187.txt | 6.83 | 6.85 | Sai dòng
-X51006620189.txt | 177.22 | 177.20 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006620190.txt | 1.22 | RM 21.50 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51006828217.txt | 14.38 | 14.40 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51006882603.txt | 16.31 | 16.30 | Sai dòng
-X51007103578.txt | 1.77 | RM 31.20 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103599.txt | 0.51 | RM 9.00 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103639.txt | 0.87 | RM 15.40 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103641.txt | 1.97 | RM 34.80 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103643.txt | 1.97 | RM 34.80 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103675.txt | 2.72 | 48.10 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103681.txt | 0.12 | 2.10 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103688.txt | 2.15 | 38.00 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103692.txt | 3.01 | 53.20 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007103702.txt | 0.28 | 5.00 | Sai dòng (lấy nhầm dòng GST/thuế)
-X51007135247.txt | 37.44 | 37.45 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51007846270.txt | 50.00 | RM21.85 | Sai dòng (lấy nhầm tiền khách đưa)
-X51007846302.txt | 50.00 | RM15.40 | Sai dòng (lấy nhầm tiền khách đưa)
-X51007846393.txt | 20.20 | RM14.20 | Sai dòng (lấy nhầm tiền khách đưa)
-X51008099049.txt | 17.20 | 17.22 | Sai dòng
-X51008114266.txt | 22.91 | 22.90 | Sai dòng (bỏ sót dòng ROUNDING tổng)
-X51008123447.txt | 10.00 | 5.00 | Sai dòng (lấy nhầm tiền khách đưa)
-X51008123450.txt | 2.00 | 1.50 | Sai dòng (lấy nhầm tiền khách đưa)
-X51008123476.txt | 10.00 | 5.00 | Sai dòng (lấy nhầm tiền khách đưa)
+# Source: ground_truth.json (cents) | Wrong total: 29/360 | Correct: 331/360 (91.94%)
+# By split: dev: 219/240 (91.25%), test: 112/120 (93.33%)
+# Reasons: Sai dòng (lấy nhầm dòng GST/thuế): 12, Sai dòng: 9, Sai dòng (bỏ sót dòng ROUNDING tổng): 4, Sai dòng (lấy nhầm tiền khách đưa): 3, Sai dòng (không trích xuất được): 1
+# Format: filename | split | predicted_cents | expected_cents | reason
+X51005433556.txt | test | 4690 | 4970 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51005705784.txt | dev | 272 | 4800 | Sai dòng
+X51005719917.txt | dev | 3300 | 6060 | Sai dòng
+X51005745244.txt | dev | 1123 | 1190 | Sai dòng
+X51005757290.txt | test | 243 | 4290 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51005757294.txt | test | 60 | 1060 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51005757308.txt | dev | 122 | 2150 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51005806718.txt | dev | None | 4080 | Sai dòng (không trích xuất được)
+X51006327976.txt | dev | 2544 | 2545 | Sai dòng
+X51006335547.txt | dev | 42 | 750 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51006388066.txt | dev | 4148 | 4150 | Sai dòng
+X51006414713.txt | test | 7718 | 8180 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51006466055.txt | dev | 1999 | 2000 | Sai dòng (bỏ sót dòng ROUNDING tổng)
+X51006556730.txt | dev | 0 | 4000 | Sai dòng
+X51006619570.txt | dev | 175 | 3090 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51006619758.txt | dev | 1358 | 1360 | Sai dòng (bỏ sót dòng ROUNDING tổng)
+X51006620182.txt | dev | 10000 | 7850 | Sai dòng
+X51006620186.txt | dev | 385 | 6810 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51006620189.txt | dev | 17722 | 17720 | Sai dòng (bỏ sót dòng ROUNDING tổng)
+X51006828200.txt | test | 2037 | 2160 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51006882603.txt | test | 1631 | 1630 | Sai dòng
+X51007103578.txt | dev | 177 | 3120 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51007103639.txt | dev | 87 | 1540 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51007103649.txt | dev | 277 | 4890 | Sai dòng (lấy nhầm dòng GST/thuế)
+X51007846393.txt | test | 2020 | 1420 | Sai dòng (lấy nhầm tiền khách đưa)
+X51008099049.txt | dev | 1720 | 1722 | Sai dòng
+X51008114266.txt | test | 2291 | 2290 | Sai dòng (bỏ sót dòng ROUNDING tổng)
+X51008123447.txt | dev | 1000 | 500 | Sai dòng (lấy nhầm tiền khách đưa)
+X51008123450.txt | dev | 200 | 150 | Sai dòng (lấy nhầm tiền khách đưa)

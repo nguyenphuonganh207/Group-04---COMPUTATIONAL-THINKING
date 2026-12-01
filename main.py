@@ -16,7 +16,7 @@ from semantic_splitter import (
 
 def main():
     project_dir = Path(__file__).parent
-    data_dir = project_dir / "data"
+    data_dir = project_dir / "data/box"
     result_dir = project_dir / "result"
     input_files = sorted(data_dir.glob("*.txt"))
     result_dir.mkdir(parents=True, exist_ok=True)
@@ -35,7 +35,7 @@ def main():
     missing_total: list[str] = []
     ambiguous_dates = 0
 
-    for receipt_index, input_path in enumerate(input_files, start=1):
+    for input_path in input_files:
         boxes = parse_ocr_file(input_path)
         lines = cluster_boxes_into_lines(boxes)
         boundary = detect_body_boundary(lines)
@@ -56,7 +56,7 @@ def main():
         if hf["date_ambiguous"]:
             ambiguous_dates += 1
 
-        output_path = result_dir / f"receipt_{receipt_index}.txt"
+        output_path = result_dir / input_path.name
         with output_path.open("w", encoding="utf-8") as output_file:
             output_file.write(
                 f"# source={input_path.name} "

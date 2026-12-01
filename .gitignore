@@ -20,3 +20,10 @@ extracted_data/
 export_extracted_data.py
 
 struture.md
+/Bao_cao_phan_tich_store_name.pdf
+/error_examples/
+/ground_truth.json
+/knowledge.md
+/ref/
+.~lock.*
+

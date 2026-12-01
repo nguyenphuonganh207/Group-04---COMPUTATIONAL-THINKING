@@ -7,9 +7,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from header_footer import (
+    clean_company_line,
     extract_date,
     extract_header_footer,
     extract_store,
+    extract_store_details,
     extract_totals,
 )
 
@@ -57,6 +59,174 @@ class ExtractStoreTest(unittest.TestCase):
             "TEL: 03-12345678",
         ]
         self.assertEqual(extract_store(headers), "GOLDEN PALACE")
+
+    def test_strip_reg_no_and_prefixes(self):
+        cases = [
+            ("99 SPEED MART S/B (519537-X)", "99 SPEED MART S/B"),
+            ("GARDENIA BAKERIES (KL) SDN BHD (139386 X)", "GARDENIA BAKERIES (KL) SDN BHD"),
+            ("CONTENTO (JM0761170-K)", "CONTENTO"),
+            ("DION REALTIES SDN BHD (CO. NO:20154-T)", "DION REALTIES SDN BHD"),
+            ("YIN MA (M) SDN.BHD.(974306-T)", "YIN MA (M) SDN.BHD."),
+            ("MONSIEUR ( M ) SDN. BHD. ( 121889-W )", "MONSIEUR ( M ) SDN. BHD."),
+            ("URBAN IDEA SDN BHD (417940-M),", "URBAN IDEA SDN BHD"),
+            ("MOONLIGHT CAKE HOUSE SDN BHD 862725-U", "MOONLIGHT CAKE HOUSE SDN BHD"),
+            ("KING'S CONFECTIONERY S/B 273500-U (GKJ)", "KING'S CONFECTIONERY S/B"),
+            ("#000002 BAIFU (M) SDN BHD", "BAIFU (M) SDN BHD"),
+            ("DIMILIKI: BANH MI CAFE SDN BHD 1110644-W", "BANH MI CAFE SDN BHD"),
+        ]
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                cleaned, _ = clean_company_line(raw)
+                self.assertEqual(cleaned, expected)
+
+    def test_preserve_valid_parens_numbers_and_mid_own_by(self):
+        keep_cases = [
+            "MR. D.I.Y. (M) SDN BHD",
+            "MR. D. I. Y. (KUCHAI) SDN BHD",
+            "BEMED (SP) SDN. BHD.",
+            "BOOK TA .K (TAMAN DAYA) SDN BHD",
+            "PASAR RAYA MEGA MAJU (SEMENYIH) SDN BHD",
+            "OLIVE9 PHARMACY SDN BHD",
+            "BHPETROL PERMAS JAYA 2",
+            "118 MJ MOOKATA HOUSE",
+            "32 PUB & BISTRO OWN BY CNU TRADING",
+        ]
+        for raw in keep_cases:
+            with self.subTest(raw=raw):
+                cleaned, reg_no = clean_company_line(raw)
+                self.assertEqual(cleaned, raw)
+                self.assertIsNone(reg_no)
+
+    def test_two_tier_legal_entity_priority(self):
+        # BHD đứng riêng + dính ĐKDN không bị rơi sang SHOPPING HOURS
+        aeon = [
+            "AEON CO. (M) BHD (126926-H)",
+            "3RD FLR, AEON TAMAN MALURI SC",
+            "SHOPPING HOURS",
+        ]
+        self.assertEqual(extract_store(aeon), "AEON CO. (M) BHD")
+
+        # Pháp nhân cứng S/B thắng từ khóa ngành CAFE
+        cafe_legal = [
+            "WIN SOON CAFE",
+            "PACIFIC ASIAN FOOD DELIGHTS S/B",
+            "( COMPANY NO : 1164418D )",
+        ]
+        self.assertEqual(extract_store(cafe_legal), "PACIFIC ASIAN FOOD DELIGHTS S/B")
+
+        # Tầng 2: không để dòng ngành BISTRO & CAFE ở L01 đè thương hiệu sạch L00
+        brand_only = [
+            "THREE STOOGES",
+            "BISTRO & CAFE",
+            "NO.12 JALAN SS2",
+        ]
+        self.assertEqual(extract_store(brand_only), "THREE STOOGES")
+
+    def test_multiline_structural_merge(self):
+        # 3 dòng có ngoặc mở chưa đóng
+        aik_huat = [
+            "AIK HUAT HARDWARE",
+            "ENTERPRISE (SETIA",
+            "ALAM) SDN BHD",
+            "822737-X",
+        ]
+        self.assertEqual(
+            extract_store(aik_huat),
+            "AIK HUAT HARDWARE ENTERPRISE (SETIA ALAM) SDN BHD",
+        )
+
+        # Dòng đuôi bắt đầu bằng CO. / ( / & / từ ngành + hậu tố
+        self.assertEqual(
+            extract_store(["POPULAR BOOK", "CO. (M) SDN BHD", "(CO. NO. 113825-W)"]),
+            "POPULAR BOOK CO. (M) SDN BHD",
+        )
+        self.assertEqual(
+            extract_store(["PASAR RAYA MEGA MAJU", "(SEMENYIH) SDN BHD", "(767840-W)"]),
+            "PASAR RAYA MEGA MAJU (SEMENYIH) SDN BHD",
+        )
+        self.assertEqual(
+            extract_store(["WESTERN EASTERN", "STATIONERY SDN. BHD", "(123456-X)"]),
+            "WESTERN EASTERN STATIONERY SDN. BHD",
+        )
+        self.assertEqual(
+            extract_store(["THE COFFEE BEAN", "& TEA LEAF (M) SDN. BHD.", "COMPANY NO.:441970-H"]),
+            "THE COFFEE BEAN & TEA LEAF (M) SDN. BHD.",
+        )
+        self.assertEqual(
+            extract_store(["KEDAI UBAT & RUNCIT HONG", "NING SDN. BHD.", "(717853-P)"]),
+            "KEDAI UBAT & RUNCIT HONG NING SDN. BHD.",
+        )
+
+    def test_cropped_previous_receipt_tail_filtered_before_window(self):
+        headers = [
+            "4.00 0.00",
+            "Z = 0%",
+            "THANK YOU AND DO VISIT US AGAIN",
+            "CASHIER [P.NISANTHI] MACHINE [003]",
+            "[19/06/17] [11:37]",
+            "POSTED",
+            "FIVE STAR CASH & CARRY",
+            "(1365663-P)",
+            "NO.1 JALAN SS 9/1, 47300 PJ",
+        ]
+        self.assertEqual(extract_store(headers), "FIVE STAR CASH & CARRY")
+
+    def test_seller_block_stops_before_address_and_bill_to(self):
+        b2b = [
+            "BEYOND BROTHERS HARDWARE",
+            "(872981-V)",
+            "LOT 1-0-2, JLN 1/50,",
+            "TAX INVOICE",
+            "BILL TO:",
+            "PDP UTEK (M) SDN BHD",
+        ]
+        self.assertEqual(extract_store(b2b), "BEYOND BROTHERS HARDWARE")
+
+        sanyu = [
+            "SANYU STATIONERY SHOP",
+            "NO. 31G&33G, JALAN SETIA INDAH",
+            "40170 SETIA ALAM",
+            "TAX INVOICE",
+            "OWNED BY :",
+            "SANYU SUPPLY SDN BHD (1135772-K)",
+        ]
+        self.assertEqual(extract_store(sanyu), "SANYU STATIONERY SHOP")
+
+        # TAX INVOICE đứng trước tên pháp nhân (chưa gặp địa chỉ) vẫn tìm được Tầng 1
+        mrt = [
+            "MRT",
+            "OPERATED BY",
+            "RAPIDKL",
+            "TAX INVOICE",
+            "RAPID RAIL SDN BHD",
+            "NO.1 JALAN PJU 1A/46",
+        ]
+        self.assertEqual(extract_store(mrt), "RAPID RAIL SDN BHD")
+
+    def test_store_details_confidence_and_reg_no(self):
+        high = extract_store_details(["99 SPEED MART S/B (519537-X)", "NO.1 JALAN ABC"])
+        self.assertEqual(high["store"], "99 SPEED MART S/B")
+        self.assertEqual(high["confidence"], "HIGH")
+        self.assertEqual(high["company_reg_no"], "519537-X")
+        self.assertEqual(high["warnings"], [])
+
+        med = extract_store_details(["GOLDEN PALACE", "TEL: 03-12345678"])
+        self.assertEqual(med["confidence"], "MEDIUM")
+        self.assertEqual(med["warnings"], [])
+
+        low = extract_store_details([], fallback_texts=["GOLDEN PALACE"])
+        self.assertEqual(low["confidence"], "LOW")
+        self.assertTrue(low["warnings"])
+
+    def test_top_header_locked_against_bottom_rerouted_header(self):
+        lines = [
+            {"line_index": 0, "region": "HEADER", "text": "THREE STOOGES", "boxes": []},
+            {"line_index": 1, "region": "BODY", "text": "COFFEE 10.00", "boxes": []},
+            {"line_index": 2, "region": "FOOTER", "text": "TOTAL 10.00", "boxes": []},
+            {"line_index": 3, "region": "HEADER", "text": "REPRINT SERVICES SDN BHD", "boxes": []},
+        ]
+        out = extract_header_footer(lines)
+        self.assertEqual(out["store"], "THREE STOOGES")
 
 
 class ExtractDateTest(unittest.TestCase):

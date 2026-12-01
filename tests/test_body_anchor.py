@@ -112,6 +112,23 @@ class DetectBodyBoundaryTest(unittest.TestCase):
         boundary = detect_body_boundary(lines)
         self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (2, 3))
 
+    def test_stray_price_at_l00_does_not_swallow_header(self):
+        lines = make_lines(
+            "4.00 0.00",
+            "THANK YOU AND DO VISIT US AGAIN",
+            "FIVE STAR CASH & CARRY",
+            "TEL/FAX : 603-7877 9712",
+            "TAX INVOICE",
+            "RECEIPT NO.[00550388] 19/06/17 11:43",
+            "9555339300051 X 1 45.00 S",
+            "[AKS]APPALAM 3KG",
+            "NET TOTAL : 45.00",
+        )
+        boundary = detect_body_boundary(lines)
+        self.assertEqual(boundary.body_start_method, BodyStartMethod.FIRST_PRICE_LINE)
+        self.assertEqual(boundary.first_price_idx, 6)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (6, 8))
+
     def test_gst_summary_header_is_not_table_header(self):  # Bẫy 4
         lines = make_lines(
             "SHOP SDN BHD", "1 COFFEE 4.00 SR", "TOTAL: 4.00", "GST SUMMARY",
