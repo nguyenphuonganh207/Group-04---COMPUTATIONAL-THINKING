@@ -17,7 +17,9 @@ SKIP_LINE = re.compile(
     r"\b(?:GST|TAX|VAT|SST|DISCOUNT|ROUNDING|CASH|CHANGE"
     r"|(?:SUB\s*-?\s*)?(?:TOTAL|TTL)|STTL"
     r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY|PROMO)|PERIOD\s+OFFER"
-    r"|SVC\s+CHG|MDS\s+CHARGE|BALANCE\s+(?:BEFORE|AFTER)|DIS\d+)\b"
+    r"|SVC\s+CHG|MDS\s+CHARGE|BALANCE\s+(?:BEFORE|AFTER)|DIS\d+"
+    r"|CASH\s+PROMOTION|TOTAL\s+SAVING|TENDER|POINTS?\s+REDEEM(?:ED)?"
+    r"|CREDIT\s+CARD|DEBIT\s+CARD|REBATE)\b"
     r"|^\s*@\s*\d*\s*[xX]?\b"
     r"|^\s*QTY\s*:?\s*\d"
     r"|^\s*[\d.]+\s+LITRES?\s+PUMP\b",
@@ -207,7 +209,7 @@ def parse_item(text: str):
     if leading_quantity is not None and explicit_qty is None and split is None:
         quantity = leading_quantity  # nothing else says how many: use the leading number
 
-    if not name:
+    if not name or (line_total == 0 and _is_weak_name(name)):
         return None
 
     return {
