@@ -29,6 +29,32 @@ class ManualLabelStore:
     def receipt_ids(self) -> list[str]:
         return list(self._data)
 
+    def clear_all(self) -> None:
+        self._data.clear()
+
+    def export_raw(self) -> dict[str, dict[str, str]]:
+        return {
+            rid: {str(idx): code for idx, code in labels.items()}
+            for rid, labels in self._data.items()
+            if labels
+        }
+
+    def load_raw(self, raw: dict[str, dict[str, str]] | None) -> None:
+        self._data.clear()
+        if not isinstance(raw, dict):
+            return
+        for rid, labels in raw.items():
+            if not isinstance(labels, dict):
+                continue
+            parsed: dict[int, str] = {}
+            for idx_str, code in labels.items():
+                try:
+                    parsed[int(idx_str)] = str(code)
+                except (TypeError, ValueError):
+                    continue
+            if parsed:
+                self._data[str(rid)] = parsed
+
 
 def item_name(item: dict[str, Any]) -> str:
     return str(item.get("name") or "")

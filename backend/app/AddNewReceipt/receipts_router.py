@@ -1,8 +1,14 @@
-from pathlib import PurePath
+import sys
+from pathlib import Path, PurePath
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from guardrail import check_receipt
+ROOT_DIR = Path(__file__).resolve().parents[3]
+for _p in (ROOT_DIR, ROOT_DIR / "src"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from src.guardrail import check_receipt  # noqa: E402
 
 from .parsers import decode_bytes_with_warning, parse_csv, parse_ocr_box_text, parse_txt
 from .schemas import GuardrailResult, ParseIssue, ParseResponse

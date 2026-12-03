@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import copy
+import re
 import sys
 import tempfile
+import uuid
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
@@ -32,6 +35,7 @@ from src.loader.loader import load_ocr_file  # noqa: E402
 from src.pipeline.pipeline import Pipeline  # noqa: E402
 from src.semantic_splitter.semantic_routing import build_lines  # noqa: E402
 
+from .. import storage  # noqa: E402
 from .manual_labels import (  # noqa: E402
     ManualLabelStore,
     display_label,
@@ -48,8 +52,9 @@ _LINES: dict[str, list[dict[str, Any]]] = {}
 _LOGS: dict[str, list[dict[str, Any]]] = {}
 _INITIAL_TOTALS: dict[str, dict[str, int]] = {}
 _WORKSPACE_IDS: list[str] = []
+_LOADED_DATA_DIR: str | None = None
 
-_BUDGETS: dict[str, Any] = {
+_DEFAULT_BUDGETS: dict[str, Any] = {
     "monthly_total_cents": 150000,  # RM 1,500.00
     "by_category_cents": {
         "01": 30000,
@@ -63,6 +68,7 @@ _BUDGETS: dict[str, Any] = {
         "13": 10000,
     },
 }
+_BUDGETS: dict[str, Any] = copy.deepcopy(_DEFAULT_BUDGETS)
 
 SAMPLES: list[dict[str, str]] = [
     {
@@ -123,6 +129,26 @@ class BudgetUpdateRequest(BaseModel):
     amount_cents: int | None = None
 
 
+class ImportedReceiptItem(BaseModel):
+    merchant: str
+    date: str
+    total: Decimal | float | int | str
+    category: str | None = None
+    currency: str = "USD"
+    notes: str | None = None
+    items: list[str] = Field(default_factory=list)
+    source_file: str = "uploaded_receipt.txt"
+    source_row: int | None = None
+    warnings: list[str] = Field(default_factory=list)
+    guardrail_status: str | None = None
+    guardrail_score: int | None = None
+    guardrail_reasons: list[str] = Field(default_factory=list)
+
+
+class ImportParsedRequest(BaseModel):
+    receipts: list[ImportedReceiptItem] = Field(default_factory=list)
+
+
 def _extract_preview_lines(path: Path) -> list[dict[str, str]]:
     try:
         boxes = load_ocr_file(path).boxes
@@ -152,9 +178,53 @@ def _method_tag(item: dict[str, Any]) -> str:
     return "rule"
 
 
-def _ensure_seeded() -> None:
-    if _WORKSPACE_IDS:
+def _persist_state() -> None:
+    storage.save_workspace_state({
+        "seeded": True,
+        "records": _RECORDS,
+        "lines": _LINES,
+        "logs": _LOGS,
+        "initial_totals": _INITIAL_TOTALS,
+        "workspace_ids": _WORKSPACE_IDS,
+        "budgets": _BUDGETS,
+        "manual_labels": _MANUAL.export_raw(),
+        "learned_rules": dict(LEARNED_RULES),
+    })
+
+
+def reload_store() -> None:
+    """Reset in-memory state and reload from APP_DATA_DIR (seeding defaults if empty)."""
+    global _LOADED_DATA_DIR
+    _RECORDS.clear()
+    _LINES.clear()
+    _LOGS.clear()
+    _INITIAL_TOTALS.clear()
+    _WORKSPACE_IDS.clear()
+    _MANUAL.clear_all()
+    _BUDGETS.clear()
+    _BUDGETS.update(copy.deepcopy(_DEFAULT_BUDGETS))
+    clear_learned_rules()
+
+    saved = storage.load_workspace_state()
+    if saved and saved.get("seeded"):
+        _RECORDS.update(saved.get("records") or {})
+        _LINES.update(saved.get("lines") or {})
+        _LOGS.update(saved.get("logs") or {})
+        _INITIAL_TOTALS.update(saved.get("initial_totals") or {})
+        _WORKSPACE_IDS.extend(saved.get("workspace_ids") or [])
+        saved_budgets = saved.get("budgets")
+        if isinstance(saved_budgets, dict):
+            if isinstance(saved_budgets.get("monthly_total_cents"), int):
+                _BUDGETS["monthly_total_cents"] = saved_budgets["monthly_total_cents"]
+            if isinstance(saved_budgets.get("by_category_cents"), dict):
+                _BUDGETS["by_category_cents"].update(saved_budgets["by_category_cents"])
+        _MANUAL.load_raw(saved.get("manual_labels"))
+        saved_rules = saved.get("learned_rules")
+        if isinstance(saved_rules, dict):
+            LEARNED_RULES.update({str(k): str(v) for k, v in saved_rules.items()})
+        _LOADED_DATA_DIR = str(storage.get_app_data_dir())
         return
+
     for s in SAMPLES[:4]:
         path = ROOT / s["path"]
         if not path.exists():
@@ -169,6 +239,16 @@ def _ensure_seeded() -> None:
         _INITIAL_TOTALS[rid] = category_totals(rec)
         if rid not in _WORKSPACE_IDS:
             _WORKSPACE_IDS.append(rid)
+
+    _LOADED_DATA_DIR = str(storage.get_app_data_dir())
+    _persist_state()
+
+
+def _ensure_seeded() -> None:
+    current_dir = str(storage.get_app_data_dir())
+    if _LOADED_DATA_DIR == current_dir:
+        return
+    reload_store()
 
 
 def _serialize_state(receipt_id: str) -> dict[str, Any]:
@@ -339,7 +419,142 @@ def analyze_receipt(body: AnalyzeRequest) -> dict[str, Any]:
     _INITIAL_TOTALS[rid] = category_totals(rec)
     if body.auto_save and rid not in _WORKSPACE_IDS:
         _WORKSPACE_IDS.insert(0, rid)
+    _persist_state()
     return _serialize_state(rid)
+
+
+_TRAILING_AMOUNT_RE = re.compile(r"^(.*?)(?:\s+(?:RM|SGD|USD|\$)?\s*(\d+(?:\.\d{1,2})?))\s*$")
+
+
+def _to_cents(value: Decimal | float | int | str) -> int:
+    try:
+        dec = Decimal(str(value).strip())
+    except (InvalidOperation, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Giá trị tổng tiền không hợp lệ: {value}") from exc
+    return max(0, int((dec * Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP)))
+
+
+def _build_imported_items(raw_items: list[str], total_cents: int, fallback_name: str) -> list[dict[str, Any]]:
+    cleaned = [line.strip() for line in raw_items if isinstance(line, str) and line.strip()]
+    if not cleaned:
+        return [{
+            "name": fallback_name or "Receipt purchase",
+            "quantity": 1,
+            "unit_price": total_cents,
+            "line_total": total_cents,
+        }]
+
+    parsed: list[dict[str, Any]] = []
+    has_any_amount = False
+    for line in cleaned:
+        match = _TRAILING_AMOUNT_RE.match(line)
+        if match and match.group(1).strip():
+            amount = _to_cents(match.group(2))
+            has_any_amount = True
+            parsed.append({
+                "name": match.group(1).strip(),
+                "quantity": 1,
+                "unit_price": amount,
+                "line_total": amount,
+            })
+        else:
+            parsed.append({
+                "name": line,
+                "quantity": 1,
+                "unit_price": 0,
+                "line_total": 0,
+            })
+
+    if not has_any_amount:
+        per_item = total_cents // len(parsed)
+        remainder = total_cents - per_item * len(parsed)
+        for idx, item in enumerate(parsed):
+            amt = per_item + (remainder if idx == 0 else 0)
+            item["unit_price"] = amt
+            item["line_total"] = amt
+    return parsed
+
+
+@router.post("/import-parsed")
+def import_parsed_receipts(body: ImportParsedRequest) -> dict[str, Any]:
+    """Lưu danh sách hóa đơn đã qua bước Parse/Review vào Workspace chung (BE-03)."""
+    _ensure_seeded()
+    if not body.receipts:
+        raise HTTPException(status_code=400, detail="Danh sách hóa đơn cần lưu đang rỗng.")
+
+    saved_ids: list[str] = []
+    skipped: list[dict[str, str]] = []
+
+    for idx, item in enumerate(body.receipts):
+        g_status = (item.guardrail_status or "").strip().upper()
+        if g_status == "REJECTED":
+            skipped.append({
+                "source_file": item.source_file,
+                "merchant": item.merchant,
+                "reason": "Guardrail REJECTED",
+            })
+            continue
+
+        total_cents = _to_cents(item.total)
+        items_list = _build_imported_items(item.items, total_cents, item.merchant)
+        calc_total = sum(it["line_total"] for it in items_list)
+
+        base_stem = re.sub(r"[^A-Za-z0-9_-]+", "_", Path(item.source_file).stem).strip("_") or "RECEIPT"
+        row_suffix = f"_r{item.source_row}" if item.source_row is not None else ""
+        rid = f"IMP_{base_stem}{row_suffix}_{uuid.uuid4().hex[:6]}"
+
+        val_status = "NEEDS_REVIEW" if (item.warnings or g_status == "NEEDS_REVIEW") else "OK"
+        rec: dict[str, Any] = {
+            "receipt_id": rid,
+            "source_file": item.source_file,
+            "currency": item.currency or "USD",
+            "notes": item.notes,
+            "guardrail": {
+                "is_receipt": True,
+                "score": item.guardrail_score if item.guardrail_score is not None else 5,
+                "reasons": list(item.guardrail_reasons),
+            },
+            "store": item.merchant.strip() or "Unknown Merchant",
+            "date": item.date,
+            "items": items_list,
+            "totals": {
+                "extracted_total": total_cents,
+                "calculated_total": calc_total,
+            },
+            "validation": {
+                "status": val_status,
+                "warnings": list(item.warnings),
+            },
+        }
+        categorize_receipt(rec)
+        if item.category and item.category in COICOP_NAMES:
+            for line_item in rec["items"]:
+                if line_item.get("category") == CATEGORY_OTHER:
+                    line_item["category"] = item.category
+                    line_item["confidence"] = 0.99
+
+        _RECORDS[rid] = copy.deepcopy(rec)
+        _LINES[rid] = [
+            {"region": "BODY", "text": text}
+            for text in item.items
+            if isinstance(text, str) and text.strip()
+        ]
+        _LOGS[rid] = []
+        _MANUAL.clear(rid)
+        _INITIAL_TOTALS[rid] = category_totals(rec)
+        if rid not in _WORKSPACE_IDS:
+            _WORKSPACE_IDS.insert(0, rid)
+        saved_ids.append(rid)
+
+    if saved_ids:
+        _persist_state()
+
+    return {
+        "saved_ids": saved_ids,
+        "saved_count": len(saved_ids),
+        "skipped": skipped,
+        "workspace": get_workspace(),
+    }
 
 
 @router.post("/save")
@@ -350,6 +565,7 @@ def save_to_workspace(body: SaveWorkspaceRequest) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {rid}")
     if rid not in _WORKSPACE_IDS:
         _WORKSPACE_IDS.insert(0, rid)
+        _persist_state()
     return get_workspace()
 
 
@@ -358,6 +574,7 @@ def delete_from_workspace(receipt_id: str) -> dict[str, Any]:
     _ensure_seeded()
     if receipt_id in _WORKSPACE_IDS:
         _WORKSPACE_IDS.remove(receipt_id)
+        _persist_state()
     return get_workspace()
 
 
@@ -373,6 +590,7 @@ def correct_item(body: CorrectRequest) -> dict[str, Any]:
         apply_correction(rec, body.item_index, body.new_category, log, learn=body.learn)
     except (IndexError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _persist_state()
     return _serialize_state(rid)
 
 
@@ -394,11 +612,13 @@ def set_manual_label(body: ManualLabelRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=f"Mã COICOP không hợp lệ: {body.manual_label}")
 
     _MANUAL.set(body.receipt_id, body.item_index, body.manual_label)
+    _persist_state()
     return _serialize_state(body.receipt_id)
 
 
 @router.get("/manual-labels/export")
 def export_manual_labels() -> dict[str, Any]:
+    _ensure_seeded()
     pairs = []
     for rid in sorted(_MANUAL.receipt_ids()):
         items = _RECORDS.get(rid, {}).get("items") or []
@@ -421,10 +641,13 @@ def update_budget(body: BudgetUpdateRequest) -> dict[str, Any]:
         _BUDGETS["monthly_total_cents"] = body.monthly_total_cents
     if body.category_code and body.amount_cents is not None and body.amount_cents >= 0:
         _BUDGETS["by_category_cents"][body.category_code] = body.amount_cents
+    _persist_state()
     return get_workspace()
 
 
 @router.post("/clear-learned")
 def reset_learned() -> dict[str, Any]:
+    _ensure_seeded()
     clear_learned_rules()
+    _persist_state()
     return {"learned_rules": dict(LEARNED_RULES)}

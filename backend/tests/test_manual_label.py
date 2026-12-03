@@ -36,8 +36,7 @@ def manual_label_receipt(monkeypatch):
     receipts._LOGS[receipt_id] = []
     receipts._INITIAL_TOTALS[receipt_id] = receipts.category_totals(record)
     receipts._MANUAL.clear(receipt_id)
-    if receipt_id not in receipts._WORKSPACE_IDS:
-        receipts._WORKSPACE_IDS.append(receipt_id)
+    receipts._WORKSPACE_IDS[:] = [receipt_id]
 
     yield client, receipt_id, record
 

@@ -1,8 +1,10 @@
+import time
+
 from fastapi.testclient import TestClient
 
+from app import google_auth
 from app.database import init_db
 from app.main import app
-from app.routers import auth as auth_router
 
 init_db()
 client = TestClient(app)
@@ -53,24 +55,53 @@ def test_register_and_login_flow():
     assert bad.status_code == 401
 
 
-def test_google_firebase_signup_and_account_linking(monkeypatch):
-    # 1. Pure Google Sign-Up (new email)
+def test_auth_providers_reflects_google_client_id(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
+    r_off = client.get("/api/auth/providers")
+    assert r_off.status_code == 200
+    assert r_off.json()["google_enabled"] is False
+    assert r_off.json()["google_client_id"] is None
+
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "smart-receipt.apps.googleusercontent.com")
+    r_on = client.get("/api/auth/providers")
+    assert r_on.status_code == 200
+    assert r_on.json()["google_enabled"] is True
+    assert r_on.json()["google_client_id"] == "smart-receipt.apps.googleusercontent.com"
+
+
+def test_google_direct_signup_account_linking_and_validation(monkeypatch):
+    client_id = "smart-receipt.apps.googleusercontent.com"
+
+    # 0. Missing GOOGLE_CLIENT_ID -> 503
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
+    assert client.post("/api/auth/google", json={"credential": "any-token"}).status_code == 503
+
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", client_id)
+
+    # 1. Pure Google Sign-Up (new email, no Firebase)
     monkeypatch.setattr(
-        auth_router,
-        "verify_firebase_id_token",
-        lambda token: {
-            "uid": "fb_uid_google_1",
+        google_auth,
+        "_fetch_tokeninfo",
+        lambda credential, timeout=5.0: {
+            "sub": "google_sub_1",
+            "aud": client_id,
+            "iss": "https://accounts.google.com",
             "email": "google.user@example.com",
             "name": "Google User",
             "picture": "https://example.com/avatar.png",
-            "email_verified": True,
+            "email_verified": "true",
+            "exp": str(int(time.time()) + 3600),
         },
     )
-    r = client.post("/api/auth/google", json={"id_token": "fake-firebase-id-token-123"})
+    r = client.post("/api/auth/google", json={"credential": "fake-google-id-token-123"})
     assert r.status_code == 200
     data = r.json()
     assert data["user"]["auth_provider"] == "google"
     assert data["user"]["avatar_url"] == "https://example.com/avatar.png"
+
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {data['access_token']}"})
+    assert me.status_code == 200
+    assert me.json()["email"] == "google.user@example.com"
 
     # Google-only user cannot login with empty/wrong local password
     local_try = client.post(
@@ -80,19 +111,37 @@ def test_google_firebase_signup_and_account_linking(monkeypatch):
 
     # 2. Existing local user signs in with Google -> links account (auth_provider='both')
     monkeypatch.setattr(
-        auth_router,
-        "verify_firebase_id_token",
-        lambda token: {
-            "uid": "fb_uid_khoi",
+        google_auth,
+        "_fetch_tokeninfo",
+        lambda credential, timeout=5.0: {
+            "sub": "google_sub_khoi",
+            "aud": client_id,
+            "iss": "https://accounts.google.com",
             "email": "khoi@example.com",
             "name": "Anh Khoi",
             "picture": "https://example.com/khoi.png",
-            "email_verified": True,
+            "email_verified": "true",
+            "exp": str(int(time.time()) + 3600),
         },
     )
-    linked = client.post("/api/auth/google", json={"id_token": "fake-firebase-id-token-456"})
+    linked = client.post("/api/auth/google", json={"credential": "fake-google-id-token-456"})
     assert linked.status_code == 200
     assert linked.json()["user"]["auth_provider"] == "both"
+
+    # 3. Wrong audience -> 401
+    monkeypatch.setattr(
+        google_auth,
+        "_fetch_tokeninfo",
+        lambda credential, timeout=5.0: {
+            "sub": "google_sub_bad",
+            "aud": "other-app.apps.googleusercontent.com",
+            "iss": "https://accounts.google.com",
+            "email": "bad@example.com",
+            "email_verified": "true",
+            "exp": str(int(time.time()) + 3600),
+        },
+    )
+    assert client.post("/api/auth/google", json={"credential": "bad-aud"}).status_code == 401
 
 
 def test_protected_route_requires_token():
@@ -101,10 +150,15 @@ def test_protected_route_requires_token():
 
 def test_summary_with_token():
     token = client.post("/api/auth/demo").json()["access_token"]
+    ws_summary = client.get("/api/receipts/workspace").json()["summary"]
     r = client.get("/api/dashboard/summary", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
-    assert r.json()["receipts_count"] == 48
+    body = r.json()
+    assert body["receipts_count"] == ws_summary["total_receipts"]
+    assert body["total_spent_cents"] == ws_summary["total_spent_cents"]
+    assert body["budget_left_cents"] == ws_summary["budget_left_cents"]
 
 
 def test_public_preview():
     assert client.get("/api/public/preview").status_code == 200
+
