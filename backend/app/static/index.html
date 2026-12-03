@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Receipt – Group 04 Fintech Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --lavender: #ebe4ff;
+        --primary: #6d44f5;
+        --primary-dark: #5832d8;
+        --primary-soft: #f2edff;
+        --primary-bg: #f8f6ff;
+        --ink: #161524;
+        --muted: #68657d;
+        --line: #e6e4f0;
+        --notice: #f5f4fa;
+        --mint: #dff3e4;
+        --peach: #ffe6dc;
+        --green: #16803c;
+        --amber: #d97706;
+        --danger: #e11d48;
+        --shadow-sm: 0 2px 8px rgba(22, 21, 36, 0.04);
+        --shadow-md: 0 10px 30px rgba(22, 21, 36, 0.07);
+        font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f4f3f9; -webkit-font-smoothing: antialiased; }
+      h1, h2, h3, p { margin: 0; }
+      button, input, select { font: inherit; }
+      .muted { color: var(--muted); }
+
+      /* Floating Toast */
+      .toast-box {
+        position: fixed; bottom: 22px; right: 24px; z-index: 9999;
+        background: #161524; color: #fff; padding: 12px 18px; border-radius: 12px;
+        box-shadow: 0 14px 34px rgba(22, 21, 36, 0.25); font-size: 13.5px; font-weight: 500;
+        display: flex; align-items: center; gap: 10px;
+        animation: slideUp 0.22s ease-out;
+      }
+      @keyframes slideUp {
+        from { transform: translateY(14px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+
+      /* 1. Login Page (Hân) */
+      .auth { min-height: 100vh; display: grid; grid-template-columns: 52fr 48fr; background: #fff; }
+      .auth__hero {
+        background: linear-gradient(145deg, #e9e1ff 0%, #ded2ff 100%);
+        padding: 36px 48px; display: flex; flex-direction: column; justify-content: space-between;
+      }
+      .brand { display: inline-flex; align-items: center; gap: 10px; }
+      .brand__icon {
+        width: 36px; height: 36px; border-radius: 10px;
+        background: linear-gradient(135deg, #7c52ff 0%, #5832d8 100%); color: #fff;
+        display: grid; place-items: center; font-weight: 700; font-size: 13px;
+        box-shadow: 0 4px 12px rgba(109, 68, 245, 0.3);
+      }
+      .brand__name { font-weight: 700; font-size: 15px; line-height: 1.1; }
+      .hero { max-width: 440px; margin-block: 32px; }
+      .hero__eyebrow { color: var(--primary); font-weight: 600; font-size: 15px; margin-bottom: 14px; }
+      .hero__title { font-size: clamp(32px, 3.6vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -0.02em; }
+      .hero__lead { margin-top: 16px; color: var(--muted); font-size: 16px; line-height: 1.55; max-width: 380px; }
+      .hero__foot { color: var(--muted); font-size: 14px; }
+      .preview {
+        margin-top: 28px; background: #fff; border-radius: 18px; padding: 22px 24px;
+        box-shadow: var(--shadow-md);
+      }
+      .preview__head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); }
+      .preview__head h2 { font-size: 15px; font-weight: 600; color: var(--ink); }
+      .preview__total { font-size: 30px; font-weight: 700; margin: 6px 0 16px; letter-spacing: -0.02em; }
+      .preview__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .tile {
+        border-radius: 14px; padding: 15px 17px; display: flex; flex-direction: column; gap: 5px;
+        box-shadow: var(--shadow-sm); transition: transform 0.15s ease;
+      }
+      .tile:hover { transform: translateY(-2px); }
+      .tile strong { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+      .tile span { font-size: 12.5px; color: var(--muted); }
+      .tile--mint { background: var(--mint); }
+      .tile--peach { background: var(--peach); }
+      .tile--lavender { background: var(--lavender); }
+      .tile--white { background: #fff; border: 1px solid var(--line); }
+      .auth__form { display: grid; place-items: center; padding: 40px 24px; }
+      .form { width: 100%; max-width: 340px; display: flex; flex-direction: column; }
+      .form__title { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+      .form__sub { margin: 8px 0 28px; color: var(--muted); font-size: 16px; }
+      .field { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+      .form input {
+        height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px;
+        background: #fff; color: var(--ink); margin-bottom: 18px; font-size: 15px; width: 100%;
+      }
+      .notice {
+        background: var(--primary-soft); border: 1px solid #dcd0ff; border-radius: 12px;
+        padding: 13px 15px; margin: 4px 0 18px; display: grid; gap: 5px; font-size: 13px; color: var(--ink);
+      }
+      .notice strong { color: var(--primary); font-weight: 700; }
+      .error { min-height: 20px; margin-bottom: 8px; font-size: 13px; color: var(--danger); }
+      .btn {
+        height: 38px; border-radius: 10px; font-weight: 600; font-size: 13.5px; cursor: pointer;
+        border: 1px solid transparent; padding: 0 16px; transition: all 0.15s ease;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      }
+      .btn--primary {
+        background: linear-gradient(135deg, #784ff7 0%, #5c34df 100%);
+        color: #fff; box-shadow: 0 4px 12px rgba(109, 68, 245, 0.25);
+      }
+      .btn--primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+      .btn--ghost { background: #fff; color: var(--primary); border-color: var(--line); }
+      .btn--ghost:hover { background: var(--primary-soft); border-color: #cbbaff; }
+      .btn--small { height: 34px; padding: 0 13px; font-size: 12.5px; }
+
+      /* Sidebar Layout */
+      .al-shell { display: grid; grid-template-columns: 224px 1fr; min-height: 100vh; background: #f4f3f9; }
+      .al-sidebar {
+        display: flex; flex-direction: column; gap: 14px; padding: 22px 16px;
+        background: #fff; border-right: 1px solid var(--line);
+      }
+      .al-workspace {
+        width: 100%; height: 36px; padding: 0 10px; font-size: 12.5px; font-weight: 500; color: #333344;
+        background: #f8f7fc; border: 1px solid var(--line); border-radius: 9px;
+      }
+      .al-nav { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+      .al-nav-item {
+        display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px;
+        font-size: 13.5px; color: #525066; background: transparent; border: 0;
+        border-radius: 10px; cursor: pointer; text-align: left; transition: all 0.15s;
+      }
+      .al-nav-item:hover { background: #f6f5fb; color: var(--ink); }
+      .al-nav-item.is-active {
+        color: var(--primary); font-weight: 700; background: var(--primary-soft);
+        box-shadow: inset 3px 0 0 var(--primary);
+      }
+      .nav-badge {
+        font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+        background: var(--lavender); color: var(--primary);
+      }
+      .al-spacer { flex: 1; }
+      .al-promo {
+        padding: 15px; font-size: 12px; line-height: 1.4;
+        background: linear-gradient(135deg, #f3eeff 0%, #e7ddff 100%);
+        border-radius: 14px; border: 1px solid #ddd0ff;
+      }
+      .al-promo p { margin: 6px 0 0; font-size: 11px; color: #5f5b7a; }
+      .al-user {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        font-size: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+      }
+      .al-user small { display: block; font-size: 10.5px; color: #7b7b8a; }
+      .al-main { padding: 26px 32px; display: grid; gap: 18px; max-width: 1260px; align-content: start; }
+
+      /* AddNewReceipt */
+      .ar-breadcrumb { font-size: 12px; color: var(--muted); }
+      .ar-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+      .ar-header h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.015em; }
+      .ar-header p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+      .ar-stepper {
+        display: flex; align-items: center; justify-content: space-between; list-style: none;
+        margin: 0; padding: 14px 20px; background: #fff; border: 1px solid var(--line);
+        border-radius: 14px; box-shadow: var(--shadow-sm);
+      }
+      .ar-stepper li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+      .ar-stepper .is-active { color: var(--ink); font-weight: 700; }
+      .ar-step-num {
+        display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+        background: #f0eff7; font-size: 12px; font-weight: 700;
+      }
+      .ar-stepper .is-active .ar-step-num { background: var(--primary); color: #fff; box-shadow: 0 3px 8px rgba(109, 68, 245, 0.3); }
+      .ar-grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+      .ar-side { display: flex; flex-direction: column; gap: 14px; }
+      .ar-dropzone {
+        display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 38px 22px;
+        text-align: center; border: 2px dashed #b8a6ff; border-radius: 14px; background: var(--primary-bg);
+        transition: all 0.15s;
+      }
+      .ar-dropzone:hover { border-color: var(--primary); background: #f2ecff; }
+      .ar-code {
+        margin: 10px 0; padding: 11px; font-family: "JetBrains Mono", monospace; font-size: 11px;
+        line-height: 1.6; color: #333344; background: #f4f4f8; border-radius: 9px;
+      }
+
+      /* Shared Cards & Tables */
+      .card-panel {
+        border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px;
+        background: #fff; box-shadow: var(--shadow-sm);
+      }
+      .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+      .two-col { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: start; }
+      .select-input, .text-input {
+        height: 36px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px;
+        background: #fff; color: var(--ink); font-size: 13px; transition: border-color 0.15s;
+      }
+      .select-input:focus, .text-input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+      .items-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+      .items-table th, .items-table td { text-align: left; padding: 11px 9px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      .items-table th { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: #faf9fd; }
+      .items-table tr:hover td { background: #fbfaff; }
+      .row-review td { background: #fff5f5 !important; }
+      .row-flash td { animation: flashGreen 1.2s ease; }
+      @keyframes flashGreen {
+        0% { background: #d1fae5; }
+        100% { background: transparent; }
+      }
+
+      /* Badges & Confidence Pill */
+      .badge {
+        display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+        border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap;
+      }
+      .badge-ok { background: var(--mint); color: var(--green); }
+      .badge-review { background: #fef3c7; color: var(--amber); }
+      .badge-rejected { background: var(--peach); color: var(--danger); }
+      .badge-method-rule { background: #e0f2fe; color: #0369a1; }
+      .badge-method-fuzzy { background: #fef3c7; color: #b45309; }
+      .badge-method-learned { background: #ede9fe; color: #6d28d9; }
+      .badge-method-user { background: #dcfce7; color: #15803d; }
+      .badge-method-other { background: #ffe4e6; color: #e11d48; }
+
+      .conf-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 115px; }
+      .conf-mini-track { height: 5px; background: #eceaf5; border-radius: 99px; overflow: hidden; width: 100%; }
+      .conf-mini-fill { height: 100%; border-radius: 99px; }
+
+      .bar-track { height: 10px; background: var(--notice); border-radius: 99px; overflow: hidden; }
+      .bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+
+      /* Donut Chart Layout */
+      .donut-box {
+        display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center;
+        padding: 12px 14px; background: #faf9fe; border-radius: 14px; border: 1px solid var(--line);
+        margin-bottom: 14px;
+      }
+
+      /* Thermal Receipt Paper Preview */
+      .thermal-paper {
+        background: #fffdf7;
+        border: 1px solid #e6e0d0;
+        border-radius: 6px;
+        padding: 18px 16px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11.5px;
+        line-height: 1.55;
+        color: #2b2927;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        position: relative;
+        max-height: 430px;
+        overflow-y: auto;
+      }
+      .thermal-paper::before {
+        content: ""; display: block; height: 6px; margin: -18px -16px 12px;
+        background: repeating-linear-gradient(45deg, #6d44f5, #6d44f5 8px, #e9e1ff 8px, #e9e1ff 16px);
+        border-radius: 6px 6px 0 0;
+      }
+      .thermal-line {
+        display: flex; justify-content: space-between; gap: 8px; padding: 2px 6px; border-radius: 4px;
+      }
+      .thermal-HEADER { background: rgba(109, 68, 245, 0.07); color: #3b288f; }
+      .thermal-BODY { background: rgba(16, 185, 129, 0.08); color: #065f46; }
+      .thermal-FOOTER { background: rgba(245, 158, 11, 0.11); color: #92400e; font-weight: 600; }
+      .thermal-tag {
+        font-size: 9.5px; font-weight: 700; opacity: 0.7; flex-shrink: 0;
+      }
+
+      @media (max-width: 960px) {
+        .auth, .al-shell, .two-col, .ar-grid, .donut-box { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="toast-root"></div>
+    <script>
+      const fmtRM = (c) => (c === null || c === undefined ? "—" : "RM " + (c / 100).toFixed(2));
+      const CSV_TEMPLATE = "merchant,date,total,category,currency,notes\nWhole Foods Market,2026-11-18,86.42,Groceries,USD,Weekly shopping\n";
+
+      // Bảng màu & Icon riêng cho 9 nhóm COICOP 2018 + Other
+      const COICOP_META = {
+        "01": { icon: "🥦", color: "#10b981", short: "Thực phẩm & Đồ uống" },
+        "02": { icon: "🍺", color: "#f59e0b", short: "Rượu bia & Thuốc lá" },
+        "03": { icon: "👕", color: "#06b6d4", short: "Quần áo & Giày dép" },
+        "05": { icon: "🏠", color: "#3b82f6", short: "Gia dụng & Kim khí" },
+        "06": { icon: "💊", color: "#14b8a6", short: "Y tế & Thuốc" },
+        "07": { icon: "⛽", color: "#6366f1", short: "Giao thông & Xăng xe" },
+        "09": { icon: "📚", color: "#8b5cf6", short: "Văn phòng phẩm & Giải trí" },
+        "11": { icon: "🍽️", color: "#f97316", short: "Nhà hàng & Quán ăn" },
+        "13": { icon: "✨", color: "#ec4899", short: "Chăm sóc cá nhân" },
+        "Other": { icon: "⚠️", color: "#e11d48", short: "Chưa xác định (Other)" },
+      };
+      const metaOf = (code) => COICOP_META[code] || { icon: "📦", color: "#6d44f5", short: code };
+
+      const state = {
+        user: null,
+        tab: "overview", // "overview" | "add_receipt" | "all_receipts" | "reports" | "budgets"
+        step: 1,
+        samples: [],
+        selectedSample: "X51005442361",
+        workspace: null,
+        activeReceipt: null,
+        showThermal: false,
+        lastFlashedIdx: null,
+        searchQuery: "",
+        statusFilter: "ALL",
+        error: "",
+        loading: false,
+      };
+
+      function showToast(msg) {
+        const box = document.getElementById("toast-root");
+        if (!box) return;
+        box.innerHTML = `<div class="toast-box"><span>✨</span><span>${msg}</span></div>`;
+        setTimeout(() => { if (box) box.innerHTML = ""; }, 3200);
+      }
+
+      async function api(path, opts = {}) {
+        const res = await fetch("/api" + path, {
+          method: opts.method || "GET",
+          headers: opts.body ? { "Content-Type": "application/json" } : {},
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Lỗi kết nối server");
+        return data;
+      }
+
+      async function refreshWorkspace(selectRid = null) {
+        state.workspace = await api("/receipts/workspace");
+        const list = state.workspace.receipts || [];
+        if (selectRid) {
+          const found = list.find(r => r.record.receipt_id === selectRid);
+          if (found) state.activeReceipt = found;
+        } else if (!state.activeReceipt && list.length > 0) {
+          state.activeReceipt = list[0];
+        } else if (state.activeReceipt) {
+          const updated = list.find(r => r.record.receipt_id === state.activeReceipt.record.receipt_id);
+          if (updated) state.activeReceipt = updated;
+        }
+      }
+
+      async function loginDemo() {
+        const res = await api("/auth/demo", { method: "POST" });
+        state.user = res.user;
+        state.samples = await api("/receipts/samples");
+        await refreshWorkspace();
+        showToast("Chào mừng! Đã nạp sẵn 4 hóa đơn SROIE vào Workspace.");
+        render();
+      }
+
+      async function runSample(sampleId, goStep2 = false) {
+        state.loading = true;
+        state.error = "";
+        render();
+        try {
+          state.activeReceipt = await api("/receipts/analyze", {
+            method: "POST",
+            body: { sample_id: sampleId, auto_save: true },
+          });
+          await refreshWorkspace(state.activeReceipt.record.receipt_id);
+          if (goStep2) state.step = 2;
+          showToast(`Đã chạy Pipeline trên hóa đơn ${state.activeReceipt.record.receipt_id}`);
+        } catch (e) {
+          state.error = e.message;
+        } finally {
+          state.loading = false;
+          render();
+        }
+      }
+
+      async function uploadAndReview(files) {
+        if (!files || !files.length) return;
+        const file = files[0];
+        const raw_text = await file.text();
+        state.loading = true;
+        state.error = "";
+        render();
+        try {
+          state.activeReceipt = await api("/receipts/analyze", {
+            method: "POST",
+            body: { filename: file.name, raw_text, auto_save: true },
+          });
+          await refreshWorkspace(state.activeReceipt.record.receipt_id);
+          state.step = 2;
+          showToast(`Đã phân tích file ${file.name} thành công!`);
+        } catch (e) {
+          state.error = e.message;
+        } finally {
+          state.loading = false;
+          render();
+        }
+      }
+
+      async function changeCat(idx, newCat) {
+        if (!state.activeReceipt?.record) return;
+        const itemName = state.activeReceipt.record.items?.[idx]?.name || "";
+        try {
+          state.activeReceipt = await api("/receipts/correct", {
+            method: "POST",
+            body: {
+              receipt_id: state.activeReceipt.record.receipt_id,
+              item_index: idx,
+              new_category: newCat,
+              learn: true,
+            },
+          });
+          state.lastFlashedIdx = idx;
+          await refreshWorkspace(state.activeReceipt.record.receipt_id);
+          const m = metaOf(newCat);
+          showToast(`Đã cập nhật "${itemName}" → [${newCat}] ${m.icon} ${m.short} & lưu vào Bộ nhớ tự học!`);
+          render();
+        } catch (e) {
+          state.error = e.message;
+          render();
+        }
+      }
+
+      async function resetLearned() {
+        await api("/receipts/clear-learned", { method: "POST" });
+        showToast("Đã xóa bộ nhớ tự học.");
+        if (state.activeReceipt?.record) {
+          await runSample(state.activeReceipt.record.receipt_id);
+        } else {
+          await refreshWorkspace();
+          render();
+        }
+      }
+
+      function statusBadge(status) {
+        if (status === "OK") return `<span class="badge badge-ok">✓ OK</span>`;
+        if (status === "NEEDS_REVIEW") return `<span class="badge badge-review">⚠️ NEEDS_REVIEW</span>`;
+        return `<span class="badge badge-rejected">⛔ ${status || "REJECTED"}</span>`;
+      }
+
+      function methodBadge(it) {
+        const m = it.method;
+        if (it.category === "Other" || m === "other") {
+          return `<span class="badge badge-method-other">⚠️ Cần gán nhãn</span>`;
+        }
+        if (m === "user" || Number(it.confidence) >= 0.99) {
+          return `<span class="badge badge-method-user">👤 Người dùng sửa</span>`;
+        }
+        if (m === "learned") {
+          return `<span class="badge badge-method-learned">🧠 Bộ nhớ tự học</span>`;
+        }
+        if (m === "fuzzy_or_context") {
+          return `<span class="badge badge-method-fuzzy">🔤 Fuzzy OCR / Đa số</span>`;
+        }
+        return `<span class="badge badge-method-rule">⚡ Từ điển &amp; Luật</span>`;
+      }
+
+      /* SVG Donut Chart Generator */
+      function renderDonutSVG(totalsMap) {
+        const entries = Object.entries(totalsMap).filter(([, v]) => v > 0);
+        const total = entries.reduce((s, [, v]) => s + v, 0);
+        if (!total) return "";
+        const r = 52;
+        const c = 2 * Math.PI * r;
+        let offset = 0;
+        const circles = entries.map(([code, val]) => {
+          const frac = val / total;
+          const len = frac * c;
+          const color = metaOf(code).color;
+          const seg = `<circle cx="70" cy="70" r="${r}" fill="transparent" stroke="${color}" stroke-width="20"
+            stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}"
+            stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)" />`;
+          offset += len;
+          return seg;
+        }).join("");
+
+        const legend = entries.map(([code, val]) => {
+          const m = metaOf(code);
+          const pct = ((val / total) * 100).toFixed(1);
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:3px 0;">
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <span style="width:10px;height:10px;border-radius:3px;background:${m.color};display:inline-block;"></span>
+                <b>[${code}]</b> ${m.icon} ${m.short}
+              </span>
+              <b>${pct}%</b>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="donut-box">
+            <div style="position:relative;width:140px;height:140px;margin:0 auto;">
+              <svg width="140" height="140" viewBox="0 0 140 140">
+                <circle cx="70" cy="70" r="${r}" fill="transparent" stroke="#eceaf5" stroke-width="20" />
+                ${circles}
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+                <span style="font-size:10px;color:var(--muted);">TỔNG CỘNG</span>
+                <strong style="font-size:13px;">${fmtRM(total)}</strong>
+              </div>
+            </div>
+            <div>${legend}</div>
+          </div>
+        `;
+      }
+
+      /* ---------------- 1. LOG IN PAGE ---------------- */
+      function renderLogin() {
+        return `
+          <main class="auth">
+            <aside class="auth__hero">
+              <div class="brand">
+                <span class="brand__icon">SR</span>
+                <span class="brand__name">Smart<br/>Receipt</span>
+              </div>
+              <div class="hero">
+                <p class="hero__eyebrow">Less paper. More peace of mind.</p>
+                <h1 class="hero__title">Your money,<br/>minus the mystery.</h1>
+                <p class="hero__lead">Bring your receipts together. Understand your spending. Make room for what matters.</p>
+                <section class="preview">
+                  <header class="preview__head"><h2>A clearer picture</h2><span>November 2026</span></header>
+                  <p class="preview__total">RM 792.19</p>
+                  <div class="preview__tiles">
+                    <div class="tile tile--mint"><strong>4</strong><span>Receipts in workspace</span></div>
+                    <div class="tile tile--peach"><strong>COICOP</strong><span>2018 Categorizer</span></div>
+                  </div>
+                </section>
+              </div>
+              <p class="hero__foot">Small receipts. Big clarity. • Group 04</p>
+            </aside>
+            <section class="auth__form">
+              <div class="form">
+                <h2 class="form__title">Welcome back.</h2>
+                <p class="form__sub">A little more clarity starts here.</p>
+                <label class="field">Email address</label>
+                <input type="email" value="alex.morgan@example.com" readonly />
+                <label class="field">Password</label>
+                <input type="password" value="demopassword" readonly />
+                <div class="notice">
+                  <strong>You’re viewing a demo</strong>
+                  <span>Bấm nút bên dưới để khám phá trọn bộ 6 trang giao diện của nhóm (Log in, Add new receipt, All receipts, Overview, Reports, Budgets).</span>
+                </div>
+                <button class="btn btn--primary" style="margin-bottom:10px;" id="btn-login">Log in</button>
+                <button class="btn btn--ghost" id="btn-demo">Explore demo →</button>
+              </div>
+            </section>
+          </main>
+        `;
+      }
+
+      /* ---------------- SHARED: RECEIPT DETAIL, THERMAL PREVIEW & COICOP TABLE ---------------- */
+      function renderReceiptDetailBlock(rs) {
+        const rec = rs?.record;
+        if (!rec) return "";
+        const coicop = rs?.coicop_names || {};
+        const totals = rs?.category_totals || {};
+        const maxVal = Math.max(1, ...Object.values(totals));
+        const learnedEntries = Object.entries(state.workspace?.learned_rules || rs?.learned_rules || {});
+        const semLines = rs?.semantic_lines || [];
+
+        return `
+          <section class="grid-cards">
+            <div class="tile tile--mint">
+              <strong>🏪 ${rec.store || "(Không trích xuất được tên cửa hàng)"}</strong>
+              <span>Mã đơn: <b>${rec.receipt_id}</b> • Ngày: <b>${rec.date || "—"}</b> ${rec.date_ambiguous ? "⚠️ (Ngày mơ hồ DD/MM vs MM/DD)" : ""}</span>
+            </div>
+            <div class="tile tile--peach">
+              <strong>🛡️ Trạng thái: ${rec.validation?.status} (Guardrail ${rec.guardrail?.score}/8)</strong>
+              <span>Tổng in trên đơn: <b>${fmtRM(rec.totals?.extracted_total)}</b> • Tổng cộng item: <b>${fmtRM(rec.totals?.calculated_total)}</b></span>
+            </div>
+            <div class="tile tile--lavender">
+              <strong>📊 Tỷ lệ Other: ${(rs.other_ratio * 100).toFixed(1)}% • Đã sửa: ${rs.correction_count} lần</strong>
+              <span>Bảo toàn số học trước &amp; sau sửa: <b>${fmtRM(rs.sum_before)} = ${fmtRM(rs.sum_after)}</b></span>
+            </div>
+          </section>
+
+          ${rec.validation?.status === "REJECTED" ? `
+            <section class="card-panel" style="border-color:var(--danger);background:#fff5f7;">
+              <h2 style="font-size:17px;color:var(--danger);">⛔ Văn bản bị Receipt Guardrail từ chối (Không phải hóa đơn hợp lệ)</h2>
+              <ul style="margin:8px 0 0;padding-left:20px;font-size:13.5px;">
+                ${(rec.guardrail?.reasons || []).map(r => `<li>${r}</li>`).join("")}
+              </ul>
+            </section>
+          ` : `
+            <div class="two-col">
+              <section class="card-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                  <h2 style="font-size:16px;">1. Danh sách mặt hàng &amp; Phân loại COICOP 2018</h2>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn--ghost btn--small" id="btn-toggle-thermal">
+                      🧾 ${state.showThermal ? "Ẩn tờ bill OCR gốc" : "Xem tờ bill OCR & Vùng HEADER/BODY/FOOTER"}
+                    </button>
+                    <button class="btn btn--ghost btn--small" id="btn-export-json">📥 Tải JSON</button>
+                  </div>
+                </div>
+
+                ${state.showThermal && semLines.length ? `
+                  <div style="margin-bottom:16px;">
+                    <div style="display:flex;gap:8px;margin-bottom:8px;font-size:11.5px;">
+                      <span class="badge" style="background:rgba(109,68,245,0.12);color:#3b288f;">🟣 HEADER (Cửa hàng &amp; Ngày)</span>
+                      <span class="badge" style="background:rgba(16,185,129,0.15);color:#065f46;">🟢 BODY (Các dòng hàng hóa)</span>
+                      <span class="badge" style="background:rgba(245,158,11,0.18);color:#92400e;">🟠 FOOTER (Thuế &amp; Tổng tiền)</span>
+                    </div>
+                    <div class="thermal-paper">
+                      ${semLines.map(ln => `
+                        <div class="thermal-line thermal-${ln.region}">
+                          <span>${ln.text}</span>
+                          <span class="thermal-tag">${ln.region}</span>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                ` : ""}
+
+                <table class="items-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Tên mặt hàng (Item)</th>
+                      <th>SL</th>
+                      <th>Thành tiền</th>
+                      <th>Nguồn &amp; Độ tin cậy</th>
+                      <th>Nhóm COICOP (Đổi nhãn trực tiếp)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rec.items.map(it => {
+                      const confPct = Math.round(Number(it.confidence) * 100);
+                      const m = metaOf(it.category);
+                      return `
+                        <tr class="${it.needs_review ? "row-review" : ""} ${state.lastFlashedIdx === it.index ? "row-flash" : ""}">
+                          <td><b>${it.index}</b></td>
+                          <td>
+                            <strong>${it.name}</strong>
+                          </td>
+                          <td>${it.quantity}</td>
+                          <td><b>${fmtRM(it.line_total)}</b></td>
+                          <td>
+                            <div class="conf-wrap">
+                              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                                ${methodBadge(it)}
+                                <b style="font-size:11.5px;">${Number(it.confidence).toFixed(2)}</b>
+                              </div>
+                              <div class="conf-mini-track">
+                                <div class="conf-mini-fill" style="width:${confPct}%;background:${m.color};"></div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <select class="select-input cat-select" data-idx="${it.index}" style="border-left:4px solid ${m.color};font-weight:600;">
+                              ${Object.entries(coicop).map(([code, name]) => {
+                                const cm = metaOf(code);
+                                return `<option value="${code}" ${it.category === code ? "selected" : ""}>${cm.icon} [${code}] ${cm.short} (${name})</option>`;
+                              }).join("")}
+                              <option value="Other" ${it.category === "Other" ? "selected" : ""}>⚠️ [Other] Chưa xác định (Cần gán nhãn)</option>
+                            </select>
+                          </td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </section>
+
+              <section class="card-panel">
+                <h2 style="font-size:16px;margin-bottom:12px;">2. Tỷ trọng &amp; Biểu đồ chi tiêu COICOP</h2>
+                ${renderDonutSVG(totals)}
+                <div style="display:grid;gap:10px;">
+                  ${Object.entries(totals).map(([code, cents]) => {
+                    const m = metaOf(code);
+                    return `
+                      <div>
+                        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                          <strong>${m.icon} [${code}] ${coicop[code] || "Other (Chưa phân loại)"}</strong>
+                          <b>${fmtRM(cents)}</b>
+                        </div>
+                        <div class="bar-track">
+                          <div class="bar-fill" style="width:${Math.round((cents / maxVal) * 100)}%;background:${m.color};"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+
+                ${rs.corrections_log?.length ? `
+                  <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line);">
+                    <h3 style="font-size:13.5px;margin-bottom:6px;">📝 Lịch sử người dùng sửa nhãn (${rs.correction_count} lần):</h3>
+                    <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;">
+                      ${rs.corrections_log.map(c => `<li><strong>${c.item_name}</strong>: ${c.from} → <strong>[${c.to}] ${metaOf(c.to).icon} ${metaOf(c.to).short}</strong> (conf cũ ${c.from_confidence})</li>`).join("")}
+                    </ul>
+                  </div>
+                ` : ""}
+
+                ${learnedEntries.length ? `
+                  <div class="notice" style="margin-top:14px;margin-bottom:0;">
+                    <strong>🧠 Bộ nhớ tự học (Human-in-the-loop Memory):</strong>
+                    <span>Đã học: <b>${learnedEntries.map(([k, v]) => `${k} → [${v}] ${metaOf(v).icon}`).join(", ")}</b>. Khi chạy lại Pipeline hoặc gặp hóa đơn sau, máy sẽ tự phân loại món này (conf=0.85)!</span>
+                    <button class="btn btn--ghost btn--small" id="btn-clear-learned">Xóa bộ nhớ đã học</button>
+                  </div>
+                ` : ""}
+              </section>
+            </div>
+          `}
+        `;
+      }
+
+      /* ---------------- 2. ADD NEW RECEIPT PAGE ---------------- */
+      function renderAddReceiptTab() {
+        return `
+          <nav class="ar-breadcrumb">Workspace / Receipts / <b>Add new receipt (Upload OCR)</b></nav>
+          <header class="ar-header">
+            <div>
+              <h1>Add new receipt</h1>
+              <p>Less typing, more clarity. Bring your receipts in as SROIE .txt OCR or .csv files.</p>
+            </div>
+            <button class="btn btn--ghost btn--small" data-goto="all_receipts">← Back to All receipts</button>
+          </header>
+
+          <ol class="ar-stepper">
+            <li class="${state.step === 1 ? "is-active" : ""}">
+              <span class="ar-step-num">1</span><span>Upload files</span>
+            </li>
+            <li class="${state.step === 2 ? "is-active" : ""}">
+              <span class="ar-step-num">2</span><span>Review receipts &amp; COICOP categories</span>
+            </li>
+            <li class="${state.step === 3 ? "is-active" : ""}">
+              <span class="ar-step-num">3</span><span>Save to workspace</span>
+            </li>
+          </ol>
+
+          ${state.step === 1 ? `
+            <div class="ar-grid">
+              <section class="card-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                  <h2 style="font-size:15px;">Upload your files</h2>
+                  <span class="muted" style="font-size:12px;">TXT &amp; CSV</span>
+                </div>
+                <div class="ar-dropzone">
+                  <div style="font-size:28px;">📄</div>
+                  <strong style="font-size:15px;">Drag and drop your receipts here</strong>
+                  <small class="muted" style="font-size:12px;">.txt or .csv · Up to 10 MB per file · 20 files at a time</small>
+                  <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center;">
+                    <label class="btn btn--primary btn--small">
+                      📂 Browse .txt / .csv files
+                      <input type="file" id="inp-add-file" accept=".txt,.csv" style="display:none;" />
+                    </label>
+                  </div>
+                </div>
+                <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                  <span style="font-size:13px;font-weight:600;">Hoặc thử nhanh hóa đơn SROIE mẫu:</span>
+                  <select class="select-input" id="sel-sample-step1">
+                    ${state.samples.map(s => `<option value="${s.id}" ${s.id === state.selectedSample ? "selected" : ""}>${s.label}</option>`).join("")}
+                  </select>
+                  <button class="btn btn--primary btn--small" id="btn-next-review">${state.loading ? "Đang chạy Pipeline..." : "Review receipts →"}</button>
+                </div>
+              </section>
+
+              <aside class="ar-side">
+                <section class="card-panel">
+                  <h2 style="font-size:14px;margin-bottom:10px;">A little help with your files</h2>
+                  <p style="font-size:12px;color:var(--muted);line-height:1.55;">
+                    <b>TXT:</b> File .txt OCR của SROIE (8 tọa độ + chữ). Hệ thống chạy qua toàn bộ 6 mô-đun: Loader → Splitter → Guardrail → Fields → Item Parser → COICOP Categorizer.<br/>
+                    <b>CSV:</b> Nhiều hóa đơn trên 1 bảng.
+                  </p>
+                </section>
+                <section class="card-panel">
+                  <h2 style="font-size:14px;">Start with our CSV template</h2>
+                  <pre class="ar-code">merchant,date,total\nWhole Foods Market,2026-11-18,86.42</pre>
+                  <button class="btn btn--ghost btn--small" style="width:100%;" id="btn-dl-csv">📥 Download CSV template</button>
+                </section>
+              </aside>
+            </div>
+          ` : state.step === 2 ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <button class="btn btn--ghost btn--small" id="btn-back-step1">← Quay lại Bước 1 (Upload)</button>
+              <div style="display:flex;gap:10px;">
+                <button class="btn btn--ghost btn--small" id="btn-rerun-step2">🔄 Chạy lại Pipeline (Kiểm tra Tự học)</button>
+                <button class="btn btn--primary btn--small" id="btn-save-step3">✓ Confirm &amp; Save to workspace →</button>
+              </div>
+            </div>
+            ${renderReceiptDetailBlock(state.activeReceipt)}
+          ` : `
+            <section class="card-panel" style="text-align:center;padding:40px;">
+              <h2 style="font-size:22px;color:var(--green);margin-bottom:8px;">✓ Saved to workspace!</h2>
+              <p class="muted" style="font-size:14px;margin-bottom:18px;">
+                Hóa đơn <b>${state.activeReceipt?.record?.receipt_id || ""}</b> (${state.activeReceipt?.record?.store || ""}) đã được lưu vào All Receipts, Reports và Budgets.
+              </p>
+              <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                <button class="btn btn--ghost btn--small" id="btn-add-another">+ Add another receipt</button>
+                <button class="btn btn--ghost btn--small" data-goto="all_receipts">Xem trong All receipts</button>
+                <button class="btn btn--primary btn--small" data-goto="reports">Xem báo cáo COICOP Reports →</button>
+              </div>
+            </section>
+          `}
+        `;
+      }
+
+      /* ---------------- 3. ALL RECEIPTS PAGE ---------------- */
+      function renderAllReceiptsTab() {
+        const list = state.workspace?.receipts || [];
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = list.filter(st => {
+          const r = st.record;
+          const matchQ = !q || (r.receipt_id || "").toLowerCase().includes(q) || (r.store || "").toLowerCase().includes(q)
+            || (r.items || []).some(it => (it.name || "").toLowerCase().includes(q));
+          if (!matchQ) return false;
+          if (state.statusFilter === "OK") return r.validation?.status === "OK";
+          if (state.statusFilter === "NEEDS_REVIEW") return r.validation?.status === "NEEDS_REVIEW";
+          if (state.statusFilter === "HAS_OTHER") return st.other_ratio > 0;
+          return true;
+        });
+
+        return `
+          <div class="ar-header">
+            <div>
+              <h1>All receipts (${list.length})</h1>
+              <p class="muted" style="font-size:13.5px;">Danh sách toàn bộ hóa đơn trong Workspace. Bấm vào 1 hóa đơn để xem tờ bill, độ tin cậy &amp; sửa nhãn Other.</p>
+            </div>
+            <button class="btn btn--primary btn--small" data-goto="add_receipt">+ Add new receipt</button>
+          </div>
+
+          <section class="card-panel">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+              <input type="text" class="text-input" id="inp-search" placeholder="🔍 Tìm theo mã đơn, tên cửa hàng, tên món..." value="${state.searchQuery}" style="flex:1;min-width:220px;" />
+              <select class="select-input" id="sel-status-filter">
+                <option value="ALL" ${state.statusFilter === "ALL" ? "selected" : ""}>Tất cả trạng thái (${list.length})</option>
+                <option value="OK" ${state.statusFilter === "OK" ? "selected" : ""}>Status: OK</option>
+                <option value="NEEDS_REVIEW" ${state.statusFilter === "NEEDS_REVIEW" ? "selected" : ""}>Status: NEEDS_REVIEW (Lệch tổng / Cảnh báo)</option>
+                <option value="HAS_OTHER" ${state.statusFilter === "HAS_OTHER" ? "selected" : ""}>Có món Other cần gán nhãn</option>
+              </select>
+            </div>
+
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Mã hóa đơn</th>
+                  <th>Cửa hàng (Store)</th>
+                  <th>Ngày</th>
+                  <th>Số món</th>
+                  <th>Tỷ lệ Other</th>
+                  <th>Đã sửa</th>
+                  <th>Tổng tiền</th>
+                  <th>Validation</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(st => {
+                  const r = st.record;
+                  const isSel = state.activeReceipt?.record?.receipt_id === r.receipt_id;
+                  return `
+                    <tr style="${isSel ? "background:var(--primary-soft);" : ""}">
+                      <td><strong>${r.receipt_id}</strong></td>
+                      <td><b>${r.store || "—"}</b></td>
+                      <td>${r.date || "—"} ${r.date_ambiguous ? "⚠️" : ""}</td>
+                      <td>${(r.items || []).length}</td>
+                      <td>
+                        ${st.other_ratio > 0
+                          ? `<span class="badge badge-rejected">⚠️ ${(st.other_ratio * 100).toFixed(0)}% Other</span>`
+                          : `<span class="badge badge-ok">✓ 0% Other</span>`}
+                      </td>
+                      <td>${st.correction_count} lần</td>
+                      <td><strong>${fmtRM(r.totals?.extracted_total ?? r.totals?.calculated_total)}</strong></td>
+                      <td>${statusBadge(r.validation?.status)}</td>
+                      <td>
+                        <button class="btn ${isSel ? "btn--primary" : "btn--ghost"} btn--small btn-inspect" data-rid="${r.receipt_id}">
+                          ${isSel ? "✓ Đang mở" : "Xem &amp; Sửa nhãn"}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </section>
+
+          ${state.activeReceipt ? `
+            <div style="margin-top:4px;">
+              <h2 style="font-size:18px;margin-bottom:10px;">Chi tiết hóa đơn đang chọn: ${state.activeReceipt.record.receipt_id}</h2>
+              ${renderReceiptDetailBlock(state.activeReceipt)}
+            </div>
+          ` : ""}
+        `;
+      }
+
+      /* ---------------- 4. OVERVIEW PAGE ---------------- */
+      function renderOverviewTab() {
+        const sum = state.workspace?.summary || {};
+        const rep = state.workspace?.reports || {};
+        const coicop = state.workspace?.coicop_names || {};
+        const catAfter = rep.category_totals_after || {};
+        const maxCat = Math.max(1, ...Object.values(catAfter));
+        const recent = (state.workspace?.receipts || []).slice(0, 4);
+
+        return `
+          <div class="ar-header">
+            <div>
+              <h1>Overview — ${sum.month || "November 2026"}</h1>
+              <p class="muted" style="font-size:13.5px;">Tổng quan chi tiêu, trạng thái kiểm tra số học và biểu đồ phân loại COICOP 2018 của toàn Workspace.</p>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn btn--ghost btn--small" data-goto="reports">📊 Xem báo cáo COICOP chi tiết</button>
+              <button class="btn btn--primary btn--small" data-goto="add_receipt">+ Add new receipt</button>
+            </div>
+          </div>
+
+          <section class="grid-cards">
+            <div class="tile tile--lavender">
+              <span>💰 Tổng chi tiêu (${sum.accepted_count || 0} hóa đơn hợp lệ)</span>
+              <strong>${fmtRM(sum.total_spent_cents || 0)}</strong>
+              <span>Ngân sách tháng: ${fmtRM(sum.monthly_budget_cents || 0)}</span>
+            </div>
+            <div class="tile tile--mint">
+              <span>🎯 Ngân sách còn lại (Budget left)</span>
+              <strong>${fmtRM(sum.budget_left_cents || 0)}</strong>
+              <span>Tổng số mặt hàng đã tách: ${sum.total_items || 0} items</span>
+            </div>
+            <div class="tile tile--peach">
+              <span>🏷️ Mặt hàng Other cần gán nhãn</span>
+              <strong>${sum.other_items_count || 0} món (${((sum.overall_other_ratio || 0) * 100).toFixed(1)}%)</strong>
+              <span>Mục tiêu nhóm: Other &lt; 15% • Đã sửa: ${sum.total_corrections || 0} lần</span>
+            </div>
+            <div class="tile tile--white">
+              <span>🛡️ Kiểm tra số học (Validation)</span>
+              <strong>${(sum.accepted_count || 0) - (sum.review_receipt_count || 0)} OK / ${sum.review_receipt_count || 0} Review</strong>
+              <span>Guardrail chặn mẫu âm: 8/8 (100%)</span>
+            </div>
+          </section>
+
+          <div class="two-col">
+            <section class="card-panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h2 style="font-size:16px;">Hóa đơn trong Workspace (Bấm để xem &amp; sửa nhãn Other)</h2>
+                <button class="btn btn--ghost btn--small" data-goto="all_receipts">Xem tất cả →</button>
+              </div>
+              <table class="items-table">
+                <thead>
+                  <tr><th>Mã đơn</th><th>Cửa hàng</th><th>Ngày</th><th>Tổng tiền</th><th>Other</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  ${recent.map(st => {
+                    const r = st.record;
+                    return `
+                      <tr>
+                        <td><b>${r.receipt_id}</b></td>
+                        <td>${r.store || "—"}</td>
+                        <td>${r.date || "—"}</td>
+                        <td><b>${fmtRM(r.totals?.extracted_total ?? r.totals?.calculated_total)}</b></td>
+                        <td>${st.other_ratio > 0 ? `<span class="badge badge-rejected">${(st.other_ratio * 100).toFixed(0)}%</span>` : `<span class="badge badge-ok">0%</span>`}</td>
+                        <td>${statusBadge(r.validation?.status)}</td>
+                        <td><button class="btn btn--ghost btn--small btn-open-detail" data-rid="${r.receipt_id}">Mở &amp; Sửa</button></td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </section>
+
+            <section class="card-panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h2 style="font-size:16px;">Cơ cấu chi tiêu theo nhóm COICOP 2018</h2>
+                <button class="btn btn--ghost btn--small" data-goto="reports">Chi tiết →</button>
+              </div>
+              ${renderDonutSVG(catAfter)}
+              <div style="display:grid;gap:9px;">
+                ${Object.entries(catAfter).map(([code, cents]) => {
+                  const m = metaOf(code);
+                  return `
+                    <div>
+                      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                        <strong>${m.icon} [${code}] ${coicop[code] || "Other (Chưa phân loại)"}</strong>
+                        <b>${fmtRM(cents)}</b>
+                      </div>
+                      <div class="bar-track">
+                        <div class="bar-fill" style="width:${Math.round((cents / maxCat) * 100)}%;background:${m.color};"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      /* ---------------- 5. REPORTS PAGE ---------------- */
+      function renderReportsTab() {
+        const sum = state.workspace?.summary || {};
+        const rep = state.workspace?.reports || {};
+        const coicop = state.workspace?.coicop_names || {};
+        const beforeMap = rep.category_totals_before || {};
+        const afterMap = rep.category_totals_after || {};
+        const itemCounts = rep.category_item_counts || {};
+        const totalAfter = Math.max(1, rep.sum_after || 1);
+        const allCodes = Array.from(new Set([...Object.keys(beforeMap), ...Object.keys(afterMap)])).sort();
+        const isTargetMet = (sum.overall_other_ratio || 0) < 0.15;
+
+        return `
+          <div class="ar-header">
+            <div>
+              <h1>Reports — Báo cáo chi tiêu COICOP 2018 &amp; Đánh giá sửa nhãn</h1>
+              <p class="muted" style="font-size:13.5px;">Tổng hợp chi tiêu theo nhóm COICOP trước &amp; sau khi người dùng sửa nhãn Other (W2-04, W2-08, W3-03, W3-07).</p>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn btn--ghost btn--small" id="btn-export-report-csv">📥 Xuất báo cáo CSV</button>
+              <button class="btn btn--primary btn--small" data-goto="all_receipts">Sửa thêm nhãn Other →</button>
+            </div>
+          </div>
+
+          <section class="grid-cards">
+            <div class="tile ${isTargetMet ? "tile--mint" : "tile--peach"}">
+              <span>Tỷ lệ Fallback Other toàn Workspace</span>
+              <strong>${((sum.overall_other_ratio || 0) * 100).toFixed(1)}% (${sum.other_items_count || 0}/${sum.total_items || 0} món)</strong>
+              <span>Mục tiêu &lt; 15%: <b>${isTargetMet ? "✓ ĐẠT MỤC TIÊU" : "⚠️ CẦN SỬA THÊM NHÃN OTHER"}</b></span>
+            </div>
+            <div class="tile tile--lavender">
+              <span>Thống kê User-assisted Correction</span>
+              <strong>${sum.total_corrections || 0} lần sửa (${sum.avg_corrections_per_receipt || 0} lần/đơn)</strong>
+              <span>Bộ nhớ tự học đang lưu: ${Object.keys(state.workspace?.learned_rules || {}).length} quy tắc</span>
+            </div>
+            <div class="tile tile--white">
+              <span>Kiểm chứng bảo toàn tổng tiền</span>
+              <strong>${fmtRM(rep.sum_before || 0)} = ${fmtRM(rep.sum_after || 0)}</strong>
+              <span>Tổng trước sửa == Tổng sau sửa: <b>${rep.sum_before === rep.sum_after ? "✓ KHỚP 100%" : "LỆCH"}</b></span>
+            </div>
+          </section>
+
+          <section class="card-panel">
+            <h2 style="font-size:16px;margin-bottom:12px;">Biểu đồ &amp; Bảng đối chiếu chi tiêu COICOP (Trước vs Sau khi người dùng sửa nhãn)</h2>
+            ${renderDonutSVG(afterMap)}
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Mã COICOP</th>
+                  <th>Tên nhóm chi tiêu (COICOP 2018 Level 1)</th>
+                  <th>Số món</th>
+                  <th>Trước khi sửa nhãn</th>
+                  <th>Sau khi sửa nhãn</th>
+                  <th>Chênh lệch</th>
+                  <th>Tỷ trọng (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allCodes.map(code => {
+                  const b = beforeMap[code] || 0;
+                  const a = afterMap[code] || 0;
+                  const diff = a - b;
+                  const pct = ((a / totalAfter) * 100).toFixed(1);
+                  const m = metaOf(code);
+                  return `
+                    <tr class="${code === "Other" && a > 0 ? "row-review" : ""}">
+                      <td><strong>${m.icon} ${code}</strong></td>
+                      <td><b>${m.short}</b> <span class="muted" style="font-size:12px;">(${coicop[code] || "Cần người dùng gán nhãn"})</span></td>
+                      <td>${itemCounts[code] || 0}</td>
+                      <td>${fmtRM(b)}</td>
+                      <td><strong>${fmtRM(a)}</strong></td>
+                      <td style="color:${diff > 0 ? "var(--green)" : diff < 0 ? "var(--danger)" : "var(--muted)"};font-weight:700;">
+                        ${diff === 0 ? "—" : (diff > 0 ? "+" : "") + fmtRM(diff)}
+                      </td>
+                      <td>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                          <div class="bar-track" style="width:95px;">
+                            <div class="bar-fill" style="width:${Math.round((a / totalAfter) * 100)}%;background:${m.color};"></div>
+                          </div>
+                          <b>${pct}%</b>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </section>
+        `;
+      }
+
+      /* ---------------- 6. BUDGETS PAGE ---------------- */
+      function renderBudgetsTab() {
+        const sum = state.workspace?.summary || {};
+        const rep = state.workspace?.reports || {};
+        const coicop = state.workspace?.coicop_names || {};
+        const spentMap = rep.category_totals_after || {};
+        const budgetsMap = state.workspace?.budgets?.by_category_cents || {};
+        const monthlyBudget = state.workspace?.budgets?.monthly_total_cents || 150000;
+        const totalSpent = sum.total_spent_cents || 0;
+        const overallPct = Math.min(100, Math.round((totalSpent / Math.max(1, monthlyBudget)) * 100));
+
+        return `
+          <div class="ar-header">
+            <div>
+              <h1>Budgets — Quản lý ngân sách theo nhóm COICOP 2018</h1>
+              <p class="muted" style="font-size:13.5px;">Theo dõi hạn mức chi tiêu từng nhóm COICOP. Khi sửa nhãn Other sang nhóm nào, chi tiêu nhóm đó tự động cập nhật vào ngân sách.</p>
+            </div>
+          </div>
+
+          <section class="card-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
+              <div>
+                <h2 style="font-size:17px;">💰 Tổng ngân sách tháng: ${fmtRM(monthlyBudget)}</h2>
+                <span class="muted" style="font-size:13px;">Đã chi: <b>${fmtRM(totalSpent)}</b> (${overallPct}%) • Còn lại: <b>${fmtRM(monthlyBudget - totalSpent)}</b></span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span style="font-size:13px;font-weight:500;">Đặt tổng ngân sách (RM):</span>
+                <input type="number" class="text-input" id="inp-monthly-budget" value="${(monthlyBudget / 100).toFixed(0)}" style="width:110px;" />
+                <button class="btn btn--primary btn--small" id="btn-save-monthly-budget">Cập nhật</button>
+              </div>
+            </div>
+            <div class="bar-track" style="height:14px;">
+              <div class="bar-fill" style="width:${overallPct}%;background:${totalSpent > monthlyBudget ? "var(--danger)" : overallPct >= 80 ? "var(--amber)" : "var(--green)"};"></div>
+            </div>
+          </section>
+
+          <section class="grid-cards" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));">
+            ${Object.entries(coicop).map(([code, name]) => {
+              const limit = budgetsMap[code] || 15000;
+              const spent = spentMap[code] || 0;
+              const pct = Math.round((spent / Math.max(1, limit)) * 100);
+              const over = spent > limit;
+              const warn = !over && pct >= 80;
+              const m = metaOf(code);
+              const color = over ? "var(--danger)" : warn ? "var(--amber)" : m.color;
+              return `
+                <div class="card-panel" style="display:grid;gap:10px;border-top:4px solid ${m.color};">
+                  <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+                    <div>
+                      <strong style="font-size:14.5px;">${m.icon} [${code}] ${m.short}</strong>
+                      <div class="muted" style="font-size:11.5px;">${name}</div>
+                      <div class="muted" style="font-size:12.5px;margin-top:4px;">
+                        Đã chi: <b>${fmtRM(spent)}</b> / Hạn mức: <b>${fmtRM(limit)}</b>
+                      </div>
+                    </div>
+                    <span class="badge ${over ? "badge-rejected" : warn ? "badge-review" : "badge-ok"}">
+                      ${over ? "Vượt ngân sách!" : warn ? "Sắp chạm ngưỡng" : pct + "%"}
+                    </span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" style="width:${Math.min(100, pct)}%;background:${color};"></div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;">
+                    <span class="muted" style="font-size:12px;">Còn lại: <b>${fmtRM(limit - spent)}</b></span>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <input type="number" class="text-input inp-cat-budget" data-code="${code}" value="${(limit / 100).toFixed(0)}" style="width:82px;height:30px;font-size:12px;" />
+                      <button class="btn btn--ghost btn--small btn-save-cat-budget" data-code="${code}" style="height:30px;padding:0 10px;font-size:12px;">Lưu RM</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </section>
+        `;
+      }
+
+      /* ---------------- APP SHELL WITH SIDEBAR ---------------- */
+      function renderApp() {
+        const sum = state.workspace?.summary || {};
+        return `
+          <div class="al-shell">
+            <aside class="al-sidebar">
+              <div class="brand">
+                <span class="brand__icon">SR</span>
+                <span class="brand__name">Smart<br/>Receipt</span>
+              </div>
+              <select class="al-workspace"><option>Personal workspace</option></select>
+              <nav class="al-nav">
+                <button class="al-nav-item ${state.tab === "add_receipt" ? "is-active" : ""}" data-tab="add_receipt">
+                  <span>➕ Add new receipt</span>
+                </button>
+                <button class="al-nav-item ${state.tab === "all_receipts" ? "is-active" : ""}" data-tab="all_receipts">
+                  <span>🧾 All receipts</span>
+                  <span class="nav-badge">${sum.total_receipts || 0}</span>
+                </button>
+                <button class="al-nav-item ${state.tab === "overview" ? "is-active" : ""}" data-tab="overview">
+                  <span>🏠 Overview</span>
+                </button>
+                <button class="al-nav-item ${state.tab === "reports" ? "is-active" : ""}" data-tab="reports">
+                  <span>📊 Reports (COICOP)</span>
+                </button>
+                <button class="al-nav-item ${state.tab === "budgets" ? "is-active" : ""}" data-tab="budgets">
+                  <span>🎯 Budgets</span>
+                </button>
+              </nav>
+              <div class="al-spacer"></div>
+              <div class="al-promo">
+                <b>Small receipts.<br/>Big clarity.</b>
+                <p>Group 04 – Tư duy Tính toán (COICOP 2018 &amp; Pipeline Demo).</p>
+              </div>
+              <div class="al-user">
+                <div>
+                  <b>${state.user.name}</b>
+                  <small>Group 04 Demo</small>
+                </div>
+                <button class="btn btn--ghost btn--small" style="height:28px;padding:0 10px;font-size:11px;" id="btn-logout">Log out</button>
+              </div>
+            </aside>
+            <main class="al-main">
+              ${state.tab === "add_receipt" ? renderAddReceiptTab()
+                : state.tab === "all_receipts" ? renderAllReceiptsTab()
+                : state.tab === "reports" ? renderReportsTab()
+                : state.tab === "budgets" ? renderBudgetsTab()
+                : renderOverviewTab()}
+            </main>
+          </div>
+        `;
+      }
+
+      function render() {
+        const root = document.getElementById("app");
+        root.innerHTML = state.user ? renderApp() : renderLogin();
+        document.getElementById("btn-login")?.addEventListener("click", loginDemo);
+        document.getElementById("btn-demo")?.addEventListener("click", loginDemo);
+        document.getElementById("btn-logout")?.addEventListener("click", () => { state.user = null; render(); });
+
+        document.querySelectorAll(".al-nav-item").forEach(btn => {
+          btn.addEventListener("click", () => { state.tab = btn.dataset.tab; render(); });
+        });
+        document.querySelectorAll("[data-goto]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.tab = btn.dataset.goto;
+            if (state.tab === "add_receipt") state.step = 1;
+            render();
+          });
+        });
+
+        // Thermal preview & Export JSON / CSV
+        document.getElementById("btn-toggle-thermal")?.addEventListener("click", () => {
+          state.showThermal = !state.showThermal;
+          render();
+        });
+        document.getElementById("btn-export-json")?.addEventListener("click", () => {
+          if (!state.activeReceipt?.record) return;
+          const blob = new Blob([JSON.stringify(state.activeReceipt.record, null, 2)], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `${state.activeReceipt.record.receipt_id}.json`;
+          a.click();
+          showToast(`Đã tải xuống ${state.activeReceipt.record.receipt_id}.json`);
+        });
+        document.getElementById("btn-export-report-csv")?.addEventListener("click", () => {
+          const rep = state.workspace?.reports || {};
+          const coicop = state.workspace?.coicop_names || {};
+          const beforeMap = rep.category_totals_before || {};
+          const afterMap = rep.category_totals_after || {};
+          const counts = rep.category_item_counts || {};
+          const codes = Array.from(new Set([...Object.keys(beforeMap), ...Object.keys(afterMap)])).sort();
+          const rows = ["coicop_code,category_name,item_count,before_rm,after_rm"];
+          codes.forEach(c => {
+            rows.push(`${c},"${coicop[c] || "Other"}",${counts[c] || 0},${((beforeMap[c] || 0) / 100).toFixed(2)},${((afterMap[c] || 0) / 100).toFixed(2)}`);
+          });
+          const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "coicop_spending_report.csv";
+          a.click();
+          showToast("Đã xuất file báo cáo coicop_spending_report.csv!");
+        });
+
+        // Add new receipt events
+        document.getElementById("btn-add-another")?.addEventListener("click", () => { state.step = 1; render(); });
+        document.getElementById("btn-back-step1")?.addEventListener("click", () => { state.step = 1; render(); });
+        document.getElementById("btn-save-step3")?.addEventListener("click", async () => {
+          if (state.activeReceipt?.record) {
+            await api("/receipts/save", { method: "POST", body: { receipt_id: state.activeReceipt.record.receipt_id } });
+            await refreshWorkspace(state.activeReceipt.record.receipt_id);
+          }
+          state.step = 3;
+          showToast("Đã lưu hóa đơn vào Workspace!");
+          render();
+        });
+        document.getElementById("sel-sample-step1")?.addEventListener("change", (e) => { state.selectedSample = e.target.value; });
+        document.getElementById("btn-next-review")?.addEventListener("click", () => runSample(state.selectedSample, true));
+        document.getElementById("btn-rerun-step2")?.addEventListener("click", () => runSample(state.selectedSample, true));
+        document.getElementById("inp-add-file")?.addEventListener("change", (e) => uploadAndReview(e.target.files));
+        document.getElementById("btn-dl-csv")?.addEventListener("click", () => {
+          const blob = new Blob([CSV_TEMPLATE], { type: "text/csv;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "receipts-template.csv";
+          a.click();
+        });
+
+        // All receipts events
+        document.getElementById("inp-search")?.addEventListener("input", (e) => {
+          state.searchQuery = e.target.value;
+          render();
+          const el = document.getElementById("inp-search");
+          el?.focus();
+          el?.setSelectionRange(state.searchQuery.length, state.searchQuery.length);
+        });
+        document.getElementById("sel-status-filter")?.addEventListener("change", (e) => {
+          state.statusFilter = e.target.value;
+          render();
+        });
+        document.querySelectorAll(".btn-inspect").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const found = (state.workspace?.receipts || []).find(r => r.record.receipt_id === btn.dataset.rid);
+            if (found) { state.activeReceipt = found; render(); }
+          });
+        });
+        document.querySelectorAll(".btn-open-detail").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const found = (state.workspace?.receipts || []).find(r => r.record.receipt_id === btn.dataset.rid);
+            if (found) { state.activeReceipt = found; state.tab = "all_receipts"; render(); }
+          });
+        });
+
+        // COICOP correction events
+        document.getElementById("btn-clear-learned")?.addEventListener("click", resetLearned);
+        document.querySelectorAll(".cat-select").forEach((sel) => {
+          sel.addEventListener("change", (e) => changeCat(Number(sel.dataset.idx), e.target.value));
+        });
+
+        // Budgets events
+        document.getElementById("btn-save-monthly-budget")?.addEventListener("click", async () => {
+          const val = Number(document.getElementById("inp-monthly-budget")?.value || 0);
+          state.workspace = await api("/receipts/budgets", { method: "POST", body: { monthly_total_cents: Math.round(val * 100) } });
+          showToast(`Đã cập nhật tổng ngân sách tháng: RM ${val.toFixed(2)}`);
+          render();
+        });
+        document.querySelectorAll(".btn-save-cat-budget").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const code = btn.dataset.code;
+            const inp = document.querySelector(`.inp-cat-budget[data-code="${code}"]`);
+            const val = Number(inp?.value || 0);
+            state.workspace = await api("/receipts/budgets", {
+              method: "POST",
+              body: { category_code: code, amount_cents: Math.round(val * 100) },
+            });
+            showToast(`Đã lưu hạn mức nhóm [${code}] ${metaOf(code).short}: RM ${val.toFixed(2)}`);
+            render();
+          });
+        });
+      }
+
+      render();
+    </script>
+  </body>
+</html>

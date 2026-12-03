@@ -1,8 +1,19 @@
+import sys
+from pathlib import Path
+
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+
+# Đảm bảo import được src/pipeline, src/categorizer, src/guardrail
+ROOT_DIR = Path(__file__).resolve().parents[2]
+for p in (ROOT_DIR, ROOT_DIR / "src"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
 from .config import settings
-from .routers import auth, dashboard, public
+from .routers import auth, dashboard, public, receipts
+from .AddNewReceipt.receipts_router import router as receipt_parser_router
 
 app = FastAPI(title="Smart Receipt API", version="0.1.0")
 
@@ -13,14 +24,11 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-# Every router mounts under /api. To add a page's backend (receipts, budgets,
-# reports, settings): create app/routers/<name>.py and include it below.
 api = APIRouter(prefix="/api")
 api.include_router(auth.router)
 api.include_router(dashboard.router)
 api.include_router(public.router)
-# api.include_router(receipts.router)   # next
-# api.include_router(budgets.router)
+api.include_router(receipts.router)
 
 
 @api.get("/health", tags=["meta"])
@@ -29,3 +37,11 @@ def health() -> dict[str, str]:
 
 
 app.include_router(api)
+app.include_router(receipt_parser_router)
+
+STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def serve_dashboard():
+    return FileResponse(STATIC_INDEX)
