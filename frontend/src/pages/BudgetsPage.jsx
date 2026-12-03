@@ -1,19 +1,27 @@
 import { useEffect, useState } from "react";
 import { getWorkspace, updateBudget } from "../api/receipts.js";
-
-const fmtRM = (cents) =>
-  cents === null || cents === undefined ? "—" : `RM ${(cents / 100).toFixed(2)}`;
+import { formatRM } from "../lib/format.js";
 
 export default function BudgetsPage() {
   const [workspace, setWorkspace] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
+
   const [monthlyInput, setMonthlyInput] = useState(1500);
   const [editingMonthly, setEditingMonthly] = useState(false);
+  const [savingMonthly, setSavingMonthly] = useState(false);
+
   const [catInputs, setCatInputs] = useState({});
   const [editingCat, setEditingCat] = useState({});
+  const [savingCat, setSavingCat] = useState({});
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
     getWorkspace()
       .then((ws) => {
+        if (!active) return;
         setWorkspace(ws);
         setMonthlyInput(Math.round((ws.budgets?.monthly_total_cents || 150000) / 100));
         const byCat = ws.budgets?.by_category_cents || {};
@@ -23,22 +31,62 @@ export default function BudgetsPage() {
         });
         setCatInputs(init);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (active) setError(err?.message || "Could not load budget data.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function saveMonthly() {
-    const ws = await updateBudget({ monthly_total_cents: Math.round(Number(monthlyInput || 0) * 100) });
-    setWorkspace(ws);
-    setEditingMonthly(false);
+    if (savingMonthly) return;
+    const numericVal = Number(monthlyInput);
+    if (Number.isNaN(numericVal) || numericVal < 0) {
+      setError("Monthly budget must be a non-negative number.");
+      return;
+    }
+    setSavingMonthly(true);
+    setError("");
+    setFeedback("");
+    try {
+      const ws = await updateBudget({ monthly_total_cents: Math.round(numericVal * 100) });
+      setWorkspace(ws);
+      setEditingMonthly(false);
+      setFeedback("Updated monthly budget.");
+    } catch (err) {
+      setError(err?.message || "Could not update monthly budget.");
+    } finally {
+      setSavingMonthly(false);
+    }
   }
 
   async function saveCategory(code) {
-    const ws = await updateBudget({
-      category_code: code,
-      amount_cents: Math.round(Number(catInputs[code] || 0) * 100),
-    });
-    setWorkspace(ws);
-    setEditingCat((prev) => ({ ...prev, [code]: false }));
+    if (savingCat[code]) return;
+    const numericVal = Number(catInputs[code]);
+    if (Number.isNaN(numericVal) || numericVal < 0) {
+      setError(`Budget for [${code}] must be a non-negative number.`);
+      return;
+    }
+    setSavingCat((prev) => ({ ...prev, [code]: true }));
+    setError("");
+    setFeedback("");
+    try {
+      const ws = await updateBudget({
+        category_code: code,
+        amount_cents: Math.round(numericVal * 100),
+      });
+      setWorkspace(ws);
+      setEditingCat((prev) => ({ ...prev, [code]: false }));
+      setFeedback(`Updated budget for category [${code}].`);
+    } catch (err) {
+      setError(err?.message || `Could not update budget for [${code}].`);
+    } finally {
+      setSavingCat((prev) => ({ ...prev, [code]: false }));
+    }
   }
 
   const sum = workspace?.summary || {};
@@ -73,14 +121,23 @@ export default function BudgetsPage() {
         </div>
       </div>
 
+      {error && <p className="error" role="alert">{error}</p>}
+      {feedback && (
+        <p role="status" style={{ fontSize: 13, color: "#1f6b3b", marginBottom: 12 }}>
+          {feedback}
+        </p>
+      )}
+
       {/* Thẻ Your monthly budget 3 cột chuẩn thiết kế */}
       <section className="sr-card" style={{ marginBottom: 22 }}>
         <div className="sr-card__head">
           <h2>Your monthly budget</h2>
           {!editingMonthly ? (
             <button
+              type="button"
               className="sr-pill-btn"
               style={{ height: 32, fontSize: 12 }}
+              disabled={loading}
               onClick={() => setEditingMonthly(true)}
             >
               ✎ Edit budget
@@ -89,7 +146,10 @@ export default function BudgetsPage() {
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <input
                 type="number"
+                min="0"
+                step="10"
                 value={monthlyInput}
+                disabled={savingMonthly}
                 onChange={(e) => setMonthlyInput(e.target.value)}
                 style={{
                   width: 105,
@@ -99,8 +159,23 @@ export default function BudgetsPage() {
                   border: "1px solid var(--sr-border)",
                 }}
               />
-              <button className="sr-pill-btn sr-pill-btn--primary" style={{ height: 32 }} onClick={saveMonthly}>
-                Lưu RM
+              <button
+                type="button"
+                className="sr-pill-btn sr-pill-btn--primary"
+                style={{ height: 32 }}
+                disabled={savingMonthly}
+                onClick={saveMonthly}
+              >
+                {savingMonthly ? "Saving…" : "Lưu RM"}
+              </button>
+              <button
+                type="button"
+                className="sr-pill-btn"
+                style={{ height: 32, fontSize: 12 }}
+                disabled={savingMonthly}
+                onClick={() => setEditingMonthly(false)}
+              >
+                Cancel
               </button>
             </div>
           )}
@@ -116,11 +191,15 @@ export default function BudgetsPage() {
         >
           <div>
             <small style={{ color: "var(--sr-muted)" }}>Monthly limit</small>
-            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>{fmtRM(monthlyBudget)}</div>
+            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>
+              {loading ? "…" : formatRM(monthlyBudget)}
+            </div>
           </div>
           <div>
             <small style={{ color: "var(--sr-muted)" }}>Spent so far</small>
-            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>{fmtRM(totalSpent)}</div>
+            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>
+              {loading ? "…" : formatRM(totalSpent)}
+            </div>
           </div>
           <div>
             <small style={{ color: "var(--sr-muted)" }}>Still available</small>
@@ -132,7 +211,7 @@ export default function BudgetsPage() {
                 color: stillAvailable < 0 ? "var(--sr-danger)" : "var(--sr-primary)",
               }}
             >
-              {fmtRM(stillAvailable)}
+              {loading ? "…" : formatRM(stillAvailable)}
             </div>
           </div>
         </div>
@@ -178,7 +257,7 @@ export default function BudgetsPage() {
       <section
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
           gap: 16,
           marginBottom: 20,
         }}
@@ -190,6 +269,7 @@ export default function BudgetsPage() {
           const isOver = spent > limit;
           const isNear = !isOver && pct >= 80;
           const isEditing = Boolean(editingCat[code]);
+          const isSavingThis = Boolean(savingCat[code]);
 
           return (
             <div key={code} className="sr-card" style={{ display: "grid", gap: 12 }}>
@@ -215,6 +295,7 @@ export default function BudgetsPage() {
 
                 {!isEditing ? (
                   <button
+                    type="button"
                     onClick={() => setEditingCat((prev) => ({ ...prev, [code]: true }))}
                     style={{
                       border: "none",
@@ -231,6 +312,9 @@ export default function BudgetsPage() {
                   <div style={{ display: "flex", gap: 6 }}>
                     <input
                       type="number"
+                      min="0"
+                      step="10"
+                      disabled={isSavingThis}
                       value={catInputs[code] ?? Math.round(limit / 100)}
                       onChange={(e) => setCatInputs({ ...catInputs, [code]: e.target.value })}
                       style={{
@@ -242,19 +326,30 @@ export default function BudgetsPage() {
                       }}
                     />
                     <button
+                      type="button"
                       className="sr-pill-btn sr-pill-btn--primary"
                       style={{ height: 30, padding: "0 10px", fontSize: 12 }}
+                      disabled={isSavingThis}
                       onClick={() => saveCategory(code)}
                     >
-                      Lưu
+                      {isSavingThis ? "…" : "Lưu"}
+                    </button>
+                    <button
+                      type="button"
+                      className="sr-pill-btn"
+                      style={{ height: 30, padding: "0 8px", fontSize: 12 }}
+                      disabled={isSavingThis}
+                      onClick={() => setEditingCat((prev) => ({ ...prev, [code]: false }))}
+                    >
+                      ×
                     </button>
                   </div>
                 )}
               </div>
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                <strong style={{ fontSize: 22 }}>{fmtRM(spent)}</strong>
-                <span style={{ fontSize: 12.5, color: "var(--sr-muted)" }}>of {fmtRM(limit)}</span>
+                <strong style={{ fontSize: 22 }}>{formatRM(spent)}</strong>
+                <span style={{ fontSize: 12.5, color: "var(--sr-muted)" }}>of {formatRM(limit)}</span>
               </div>
 
               <div className="sr-bar">
@@ -268,7 +363,7 @@ export default function BudgetsPage() {
               </div>
 
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--sr-muted)" }}>
-                <span>{fmtRM(limit - spent)} left</span>
+                <span>{formatRM(limit - spent)} left</span>
                 <span>{pct}% used</span>
               </div>
 

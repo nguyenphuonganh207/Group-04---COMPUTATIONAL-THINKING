@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getCategories, getWorkspace } from "../api/receipts.js";
 import EditableLabel from "../components/EditableLabel.jsx";
+import { formatRM } from "../lib/format.js";
 import "./OverviewPage.css";
-
-const fmtRM = (cents) =>
-  cents === null || cents === undefined ? "—" : `RM ${(cents / 100).toFixed(2)}`;
 
 const DONUT_COLORS = ["#6f47e6", "#a5c868", "#f39c6b", "#b8aef5", "#56b4d3", "#e57373"];
 
@@ -13,30 +11,44 @@ export default function OverviewPage({ onNavigate }) {
   const navigate = useNavigate();
   const [workspace, setWorkspace] = useState(null);
   const [categoryMeta, setCategoryMeta] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
     Promise.all([getWorkspace(), getCategories()])
       .then(([nextWorkspace, nextCategories]) => {
+        if (!active) return;
         setWorkspace(nextWorkspace);
         setCategoryMeta(nextCategories);
       })
-      .catch((requestError) => setError(requestError.message));
+      .catch((requestError) => {
+        if (active) setError(requestError?.message || "Could not load workspace overview.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function handleReceiptChanged(updatedReceipt) {
     const receiptId = updatedReceipt.record.receipt_id;
-    setWorkspace((current) => current && ({
-      ...current,
-      receipts: current.receipts.map((receipt) =>
-        receipt.record.receipt_id === receiptId ? updatedReceipt : receipt,
-      ),
-    }));
+    setWorkspace((current) =>
+      current && {
+        ...current,
+        receipts: current.receipts.map((receipt) =>
+          receipt.record.receipt_id === receiptId ? updatedReceipt : receipt
+        ),
+      }
+    );
 
     try {
       setWorkspace(await getWorkspace());
     } catch (requestError) {
-      setError(requestError.message);
+      setError(requestError?.message || "Could not refresh workspace.");
     }
   }
 
@@ -44,14 +56,19 @@ export default function OverviewPage({ onNavigate }) {
   const rep = workspace?.reports || {};
   const coicop = workspace?.coicop_names || {};
   const catAfter = rep.category_totals_after || {};
-  const recent = (workspace?.receipts || []).slice(0, 4);
+  const allReceipts = workspace?.receipts || [];
+  const recent = allReceipts.slice(0, 4);
 
-  const monthlyBudget = sum.monthly_budget_cents || 150000;
+  const monthlyBudget =
+    workspace?.budgets?.monthly_total_cents ?? sum.monthly_budget_cents ?? 150000;
   const totalSpent = sum.total_spent_cents || 0;
+  const budgetLeft = sum.budget_left_cents ?? monthlyBudget - totalSpent;
   const budgetUsedPct = Math.min(100, Math.round((totalSpent / Math.max(1, monthlyBudget)) * 100));
 
-  // Dữ liệu biểu đồ tròn Donut từ COICOP thật
-  const catEntries = Object.entries(catAfter).sort((a, b) => b[1] - a[1]);
+  // Donut chart data from actual COICOP totals
+  const catEntries = Object.entries(catAfter)
+    .filter(([, val]) => val > 0)
+    .sort((a, b) => b[1] - a[1]);
   const totalCatCents = Math.max(1, catEntries.reduce((acc, [, v]) => acc + v, 0));
   let accDeg = 0;
   const donutStops = catEntries.map(([code, val], idx) => {
@@ -64,7 +81,7 @@ export default function OverviewPage({ onNavigate }) {
     ? `conic-gradient(${donutStops.join(", ")})`
     : "conic-gradient(#e5e2f3 0deg 360deg)";
 
-  // Dữ liệu biểu đồ cột theo tuần (tỉ lệ theo tổng chi tiêu thật)
+  // Weekly distribution bars proportional to actual spend
   const weekRatios = [0.21, 0.28, 0.19, 0.32];
   const weekBars = weekRatios.map((r, i) => ({
     label: `Week ${i + 1}`,
@@ -90,7 +107,7 @@ export default function OverviewPage({ onNavigate }) {
           <span className="sr-pill-btn" style={{ cursor: "default" }}>
             📅 {sum.month || "November 2026"}
           </span>
-          <button className="sr-pill-btn sr-pill-btn--primary" onClick={goAddReceipt}>
+          <button type="button" className="sr-pill-btn sr-pill-btn--primary" onClick={goAddReceipt}>
             + Add receipt
           </button>
         </div>
@@ -104,8 +121,8 @@ export default function OverviewPage({ onNavigate }) {
             <span>Total spent ({sum.accepted_count || 0} valid receipts)</span>
             <span>👛</span>
           </div>
-          <div className="sr-kpi__val">{fmtRM(totalSpent)}</div>
-          <div className="sr-kpi__sub">Ngân sách tháng: {fmtRM(monthlyBudget)}</div>
+          <div className="sr-kpi__val">{loading ? "…" : formatRM(totalSpent)}</div>
+          <div className="sr-kpi__sub">Ngân sách tháng: {formatRM(monthlyBudget)}</div>
         </div>
 
         <div className="sr-kpi sr-kpi--mint">
@@ -113,7 +130,9 @@ export default function OverviewPage({ onNavigate }) {
             <span>Receipts collected</span>
             <span>🧾</span>
           </div>
-          <div className="sr-kpi__val">{sum.total_receipts || sum.accepted_count || 0}</div>
+          <div className="sr-kpi__val">
+            {loading ? "…" : sum.total_receipts ?? allReceipts.length}
+          </div>
           <div className="sr-kpi__sub">Tổng số mặt hàng đã tách: {sum.total_items || 0} items</div>
         </div>
 
@@ -122,9 +141,9 @@ export default function OverviewPage({ onNavigate }) {
             <span>Monthly budget left</span>
             <span>📊</span>
           </div>
-          <div className="sr-kpi__val">{fmtRM(sum.budget_left_cents ?? monthlyBudget - totalSpent)}</div>
+          <div className="sr-kpi__val">{loading ? "…" : formatRM(budgetLeft)}</div>
           <div className="sr-kpi__sub">
-            {budgetUsedPct}% of your {fmtRM(monthlyBudget)} budget used • Other:{" "}
+            {budgetUsedPct}% of your {formatRM(monthlyBudget)} budget used • Other:{" "}
             {((sum.overall_other_ratio || 0) * 100).toFixed(1)}%
           </div>
         </div>
@@ -136,7 +155,7 @@ export default function OverviewPage({ onNavigate }) {
           <div className="sr-card__head">
             <div>
               <h2>Spending trend</h2>
-              <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{fmtRM(totalSpent)}</div>
+              <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{formatRM(totalSpent)}</div>
             </div>
             <span className="sr-badge sr-badge--ok">This month</span>
           </div>
@@ -154,7 +173,7 @@ export default function OverviewPage({ onNavigate }) {
             {weekBars.map((w) => (
               <div key={w.label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: 11, color: "var(--sr-muted)", fontWeight: 600 }}>
-                  {fmtRM(w.cents)}
+                  {formatRM(w.cents)}
                 </span>
                 <div
                   style={{
@@ -207,25 +226,29 @@ export default function OverviewPage({ onNavigate }) {
             </div>
 
             <div style={{ flex: 1, display: "grid", gap: 9, minWidth: 150 }}>
-              {catEntries.slice(0, 4).map(([code, cents], idx) => (
-                <div
-                  key={code}
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}
-                >
-                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span
-                      style={{
-                        width: 9,
-                        height: 9,
-                        borderRadius: "50%",
-                        background: DONUT_COLORS[idx % DONUT_COLORS.length],
-                      }}
-                    />
-                    <span>[{code}] {(coicop[code] || "Other").split(" ")[0]}</span>
-                  </span>
-                  <strong>{Math.round((cents / totalCatCents) * 100)}%</strong>
-                </div>
-              ))}
+              {catEntries.length === 0 ? (
+                <p className="muted" style={{ fontSize: 13 }}>No categorized spending yet.</p>
+              ) : (
+                catEntries.slice(0, 4).map(([code, cents], idx) => (
+                  <div
+                    key={code}
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}
+                  >
+                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span
+                        style={{
+                          width: 9,
+                          height: 9,
+                          borderRadius: "50%",
+                          background: DONUT_COLORS[idx % DONUT_COLORS.length],
+                        }}
+                      />
+                      <span>[{code}] {(coicop[code] || "Other").split(" ")[0]}</span>
+                    </span>
+                    <strong>{Math.round((cents / totalCatCents) * 100)}%</strong>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -237,7 +260,7 @@ export default function OverviewPage({ onNavigate }) {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <h2>Recent receipts</h2>
             <span className="sr-badge" style={{ background: "#f2f0fa", color: "var(--sr-muted)" }}>
-              {workspace?.receipts?.length || 0} total
+              {allReceipts.length} total
             </span>
           </div>
           <Link
@@ -260,7 +283,7 @@ export default function OverviewPage({ onNavigate }) {
           </thead>
           <tbody>
             {recent.map((st) => {
-              const r = st.record;
+              const r = st.record || {};
               const isOk = r.validation?.status === "OK";
               return (
                 <tr key={r.receipt_id}>
@@ -286,10 +309,10 @@ export default function OverviewPage({ onNavigate }) {
                       </div>
                     </div>
                   </td>
-                  <td>{(st.other_ratio * 100).toFixed(0)}%</td>
+                  <td>{((st.other_ratio ?? 0) * 100).toFixed(0)}%</td>
                   <td>{r.date || "—"}</td>
                   <td>
-                    <strong>{fmtRM(r.totals?.extracted_total ?? r.totals?.calculated_total)}</strong>
+                    <strong>{formatRM(r.totals?.extracted_total ?? r.totals?.calculated_total)}</strong>
                   </td>
                   <td>
                     <span className={`sr-badge ${isOk ? "sr-badge--ok" : "sr-badge--warn"}`}>
@@ -299,6 +322,16 @@ export default function OverviewPage({ onNavigate }) {
                 </tr>
               );
             })}
+            {!loading && recent.length === 0 && (
+              <tr>
+                <td colSpan="5" className="muted" style={{ textAlign: "center", padding: 20 }}>
+                  No receipts in your workspace yet.{" "}
+                  <Link to="/receipts/new" style={{ color: "var(--sr-primary)", fontWeight: 600 }}>
+                    Upload your first receipt →
+                  </Link>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </section>
@@ -309,10 +342,15 @@ export default function OverviewPage({ onNavigate }) {
             <h2>Mặt hàng theo hóa đơn</h2>
             <p className="muted">Nhấn nhãn Other để gán hoặc hoàn tác nhóm COICOP.</p>
           </div>
-          <span className="muted">{workspace?.receipts?.length || 0} hóa đơn</span>
+          <span className="muted">{allReceipts.length} hóa đơn</span>
         </div>
-        {(workspace?.receipts || []).map((receiptState) => {
-          const record = receiptState.record;
+        {!loading && allReceipts.length === 0 && (
+          <p className="muted" style={{ fontSize: 13 }}>
+            Chưa có hóa đơn nào trong Workspace.
+          </p>
+        )}
+        {allReceipts.map((receiptState) => {
+          const record = receiptState.record || {};
           const items = record.items || [];
           return (
             <section className="overview-receipt-items" key={record.receipt_id}>
@@ -337,7 +375,7 @@ export default function OverviewPage({ onNavigate }) {
                         <td>{item.index + 1}</td>
                         <td>{item.name || "—"}</td>
                         <td>{item.quantity ?? "—"}</td>
-                        <td>{fmtRM(item.line_total)}</td>
+                        <td>{formatRM(item.line_total)}</td>
                         <td>
                           <EditableLabel
                             receiptId={record.receipt_id}
