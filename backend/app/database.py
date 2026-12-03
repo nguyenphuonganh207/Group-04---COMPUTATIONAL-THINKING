@@ -16,7 +16,6 @@ DEMO_EMAIL = "alex.morgan@example.com"
 
 DB_URL = settings.database_url or "sqlite:///./smart_receipt_dev.db"
 
-
 def _build_engine():
     if DB_URL.startswith("sqlite"):
         kwargs: dict = {"connect_args": {"check_same_thread": False}}
@@ -30,13 +29,10 @@ def _build_engine():
         max_overflow=10,
     )
 
-
 engine = _build_engine()
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
-
 def init_db() -> None:
-    """Create tables (Phase 1: `users`) if missing and seed the demo account when DEMO_MODE=true."""
     Base.metadata.create_all(bind=engine)
     if settings.demo_mode:
         with SessionLocal() as db:
@@ -57,7 +53,6 @@ def init_db() -> None:
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency yielding a DB session per request."""
     db = SessionLocal()
     try:
         yield db
