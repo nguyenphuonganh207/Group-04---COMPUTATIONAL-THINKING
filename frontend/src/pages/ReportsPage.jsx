@@ -1,17 +1,50 @@
 import { useEffect, useState } from "react";
-import { getWorkspace } from "../api/receipts.js";
-
-const fmtRM = (cents) =>
-  cents === null || cents === undefined ? "—" : `RM ${(cents / 100).toFixed(2)}`;
+import { clearLearned, getWorkspace } from "../api/receipts.js";
+import { formatRM } from "../lib/format.js";
 
 const DONUT_COLORS = ["#6f47e6", "#a5c868", "#f39c6b", "#b8aef5", "#56b4d3", "#e57373"];
 
 export default function ReportsPage() {
   const [workspace, setWorkspace] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [clearingLearned, setClearingLearned] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
 
   useEffect(() => {
-    getWorkspace().then(setWorkspace).catch(() => {});
+    let active = true;
+    setLoading(true);
+    getWorkspace()
+      .then((ws) => {
+        if (active) setWorkspace(ws);
+      })
+      .catch((err) => {
+        if (active) setError(err?.message || "Could not load reports.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  async function handleClearLearned() {
+    if (clearingLearned) return;
+    setClearingLearned(true);
+    setError("");
+    setStatusMessage("");
+    try {
+      await clearLearned();
+      const ws = await getWorkspace();
+      setWorkspace(ws);
+      setStatusMessage("Cleared learned categorization rules.");
+    } catch (err) {
+      setError(err?.message || "Could not clear learned rules.");
+    } finally {
+      setClearingLearned(false);
+    }
+  }
 
   const sum = workspace?.summary || {};
   const rep = workspace?.reports || {};
@@ -19,20 +52,27 @@ export default function ReportsPage() {
   const beforeMap = rep.category_totals_before || {};
   const afterMap = rep.category_totals_after || {};
   const itemCounts = rep.category_item_counts || {};
-  const totalAfter = Math.max(1, rep.sum_after || 1);
+  const totalAfter = Math.max(1, rep.sum_after || 0);
   const allCodes = Array.from(new Set([...Object.keys(beforeMap), ...Object.keys(afterMap)])).sort();
   const isTargetMet = (sum.overall_other_ratio || 0) < 0.15;
+  const learnedCount = Object.keys(workspace?.learned_rules || {}).length;
 
-  const maxBar = Math.max(1, ...allCodes.map((c) => Math.max(beforeMap[c] || 0, afterMap[c] || 0)));
+  const maxBar = Math.max(
+    1,
+    ...allCodes.map((c) => Math.max(beforeMap[c] || 0, afterMap[c] || 0))
+  );
 
   // Donut chart
   let accDeg = 0;
-  const donutStops = allCodes.map((code, idx) => {
-    const deg = ((afterMap[code] || 0) / totalAfter) * 360;
-    const start = accDeg;
-    accDeg += deg;
-    return `${DONUT_COLORS[idx % DONUT_COLORS.length]} ${start.toFixed(1)}deg ${accDeg.toFixed(1)}deg`;
-  });
+  const donutStops =
+    rep.sum_after > 0
+      ? allCodes.map((code, idx) => {
+          const deg = ((afterMap[code] || 0) / totalAfter) * 360;
+          const start = accDeg;
+          accDeg += deg;
+          return `${DONUT_COLORS[idx % DONUT_COLORS.length]} ${start.toFixed(1)}deg ${accDeg.toFixed(1)}deg`;
+        })
+      : [];
   const donutGradient = donutStops.length
     ? `conic-gradient(${donutStops.join(", ")})`
     : "conic-gradient(#e5e2f3 0deg 360deg)";
@@ -50,9 +90,11 @@ export default function ReportsPage() {
       itemCounts[code] || 0,
       ((beforeMap[code] || 0) / 100).toFixed(2),
       ((afterMap[code] || 0) / 100).toFixed(2),
-      (((afterMap[code] || 0) / totalAfter) * 100).toFixed(1),
+      rep.sum_after > 0 ? (((afterMap[code] || 0) / totalAfter) * 100).toFixed(1) : "0.0",
     ]);
-    const csv = [header, ...rows].map((r) => r.join(",")).join("\n");
+    const csv = [header, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(","))
+      .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -74,11 +116,33 @@ export default function ReportsPage() {
           <span className="sr-pill-btn" style={{ cursor: "default" }}>
             📅 {sum.month || "November 2026"}
           </span>
-          <button className="sr-pill-btn sr-pill-btn--primary" onClick={exportReportCSV}>
+          {learnedCount > 0 && (
+            <button
+              type="button"
+              className="sr-pill-btn"
+              disabled={clearingLearned}
+              onClick={handleClearLearned}
+            >
+              {clearingLearned ? "Clearing…" : `Clear learned (${learnedCount})`}
+            </button>
+          )}
+          <button
+            type="button"
+            className="sr-pill-btn sr-pill-btn--primary"
+            disabled={allCodes.length === 0}
+            onClick={exportReportCSV}
+          >
             ⬇ Export report
           </button>
         </div>
       </div>
+
+      {error && <p className="error" role="alert">{error}</p>}
+      {statusMessage && (
+        <p role="status" style={{ fontSize: 13, color: "#1f6b3b", marginBottom: 12 }}>
+          {statusMessage}
+        </p>
+      )}
 
       {/* 3 thẻ KPI chuẩn thiết kế */}
       <section className="sr-kpi-grid">
@@ -86,7 +150,9 @@ export default function ReportsPage() {
           <div className="sr-kpi__top">
             <span>Fallback Other Ratio</span>
           </div>
-          <div className="sr-kpi__val">{((sum.overall_other_ratio || 0) * 100).toFixed(1)}%</div>
+          <div className="sr-kpi__val">
+            {loading ? "…" : `${((sum.overall_other_ratio || 0) * 100).toFixed(1)}%`}
+          </div>
           <div className="sr-kpi__sub">
             {sum.other_items_count || 0}/{sum.total_items || 0} món • Mục tiêu &lt; 15%:{" "}
             {isTargetMet ? "✓ Đạt" : "Cần gán thêm nhãn"}
@@ -97,10 +163,9 @@ export default function ReportsPage() {
           <div className="sr-kpi__top">
             <span>User-assisted Corrections</span>
           </div>
-          <div className="sr-kpi__val">{sum.total_corrections || 0}</div>
+          <div className="sr-kpi__val">{loading ? "…" : sum.total_corrections || 0}</div>
           <div className="sr-kpi__sub">
-            Trung bình {sum.avg_corrections_per_receipt || 0} lần/đơn •{" "}
-            {Object.keys(workspace?.learned_rules || {}).length} quy tắc tự học
+            Trung bình {sum.avg_corrections_per_receipt || 0} lần/đơn • {learnedCount} quy tắc tự học
           </div>
         </div>
 
@@ -108,10 +173,10 @@ export default function ReportsPage() {
           <div className="sr-kpi__top">
             <span>Total Conservation Check</span>
           </div>
-          <div className="sr-kpi__val">{fmtRM(rep.sum_after || 0)}</div>
+          <div className="sr-kpi__val">{loading ? "…" : formatRM(rep.sum_after || 0)}</div>
           <div className="sr-kpi__sub">
-            Trước sửa {fmtRM(rep.sum_before || 0)} = Sau sửa {fmtRM(rep.sum_after || 0)} (
-            {rep.sum_before === rep.sum_after ? "✓ Khớp 100%" : "Lệch"})
+            Trước sửa {formatRM(rep.sum_before || 0)} = Sau sửa {formatRM(rep.sum_after || 0)} (
+            {(rep.sum_before || 0) === (rep.sum_after || 0) ? "✓ Khớp 100%" : "Lệch"})
           </div>
         </div>
       </section>
@@ -127,46 +192,52 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: `repeat(${Math.max(1, allCodes.length)}, 1fr)`,
-              gap: 14,
-              alignItems: "end",
-              height: 175,
-              paddingTop: 18,
-            }}
-          >
-            {allCodes.map((code) => {
-              const b = beforeMap[code] || 0;
-              const a = afterMap[code] || 0;
-              return (
-                <div key={code} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                  <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 120 }}>
-                    <div
-                      title={`Trước sửa: ${fmtRM(b)}`}
-                      style={{
-                        width: 20,
-                        height: `${Math.max(10, Math.round((b / maxBar) * 115))}px`,
-                        borderRadius: 6,
-                        background: "#d7cafe",
-                      }}
-                    />
-                    <div
-                      title={`Sau sửa: ${fmtRM(a)}`}
-                      style={{
-                        width: 20,
-                        height: `${Math.max(10, Math.round((a / maxBar) * 115))}px`,
-                        borderRadius: 6,
-                        background: "var(--sr-primary)",
-                      }}
-                    />
+          {allCodes.length === 0 ? (
+            <p className="muted" style={{ fontSize: 13, padding: "24px 0" }}>
+              No categorized receipt items available yet.
+            </p>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: `repeat(${Math.max(1, allCodes.length)}, 1fr)`,
+                gap: 14,
+                alignItems: "end",
+                height: 175,
+                paddingTop: 18,
+              }}
+            >
+              {allCodes.map((code) => {
+                const b = beforeMap[code] || 0;
+                const a = afterMap[code] || 0;
+                return (
+                  <div key={code} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                    <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 120 }}>
+                      <div
+                        title={`Trước sửa: ${formatRM(b)}`}
+                        style={{
+                          width: 20,
+                          height: `${Math.max(10, Math.round((b / maxBar) * 115))}px`,
+                          borderRadius: 6,
+                          background: "#d7cafe",
+                        }}
+                      />
+                      <div
+                        title={`Sau sửa: ${formatRM(a)}`}
+                        style={{
+                          width: 20,
+                          height: `${Math.max(10, Math.round((a / maxBar) * 115))}px`,
+                          borderRadius: 6,
+                          background: "var(--sr-primary)",
+                        }}
+                      />
+                    </div>
+                    <strong style={{ fontSize: 12 }}>[{code}]</strong>
                   </div>
-                  <strong style={{ fontSize: 12 }}>[{code}]</strong>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="sr-card">
@@ -206,25 +277,31 @@ export default function ReportsPage() {
             </div>
 
             <div style={{ flex: 1, display: "grid", gap: 9 }}>
-              {allCodes.map((code, idx) => (
-                <div
-                  key={code}
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}
-                >
-                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span
-                      style={{
-                        width: 9,
-                        height: 9,
-                        borderRadius: "50%",
-                        background: DONUT_COLORS[idx % DONUT_COLORS.length],
-                      }}
-                    />
-                    <span>[{code}]</span>
-                  </span>
-                  <strong>{(((afterMap[code] || 0) / totalAfter) * 100).toFixed(1)}%</strong>
-                </div>
-              ))}
+              {allCodes.length === 0 ? (
+                <p className="muted" style={{ fontSize: 13 }}>No category data yet.</p>
+              ) : (
+                allCodes.map((code, idx) => (
+                  <div
+                    key={code}
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}
+                  >
+                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span
+                        style={{
+                          width: 9,
+                          height: 9,
+                          borderRadius: "50%",
+                          background: DONUT_COLORS[idx % DONUT_COLORS.length],
+                        }}
+                      />
+                      <span>[{code}]</span>
+                    </span>
+                    <strong>
+                      {rep.sum_after > 0 ? (((afterMap[code] || 0) / totalAfter) * 100).toFixed(1) : "0.0"}%
+                    </strong>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -249,22 +326,30 @@ export default function ReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {allCodes.map((code) => {
-                const b = beforeMap[code] || 0;
-                const a = afterMap[code] || 0;
-                const pct = ((a / totalAfter) * 100).toFixed(1);
-                return (
-                  <tr key={code}>
-                    <td>
-                      <strong>[{code}]</strong> {coicop[code] || "Other – Chưa xác định"}
-                    </td>
-                    <td>{itemCounts[code] || 0}</td>
-                    <td>{fmtRM(b)}</td>
-                    <td><strong>{fmtRM(a)}</strong></td>
-                    <td>{pct}%</td>
-                  </tr>
-                );
-              })}
+              {allCodes.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="muted" style={{ textAlign: "center", padding: 18 }}>
+                    No category breakdown data yet.
+                  </td>
+                </tr>
+              ) : (
+                allCodes.map((code) => {
+                  const b = beforeMap[code] || 0;
+                  const a = afterMap[code] || 0;
+                  const pct = rep.sum_after > 0 ? ((a / totalAfter) * 100).toFixed(1) : "0.0";
+                  return (
+                    <tr key={code}>
+                      <td>
+                        <strong>[{code}]</strong> {coicop[code] || "Other – Chưa xác định"}
+                      </td>
+                      <td>{itemCounts[code] || 0}</td>
+                      <td>{formatRM(b)}</td>
+                      <td><strong>{formatRM(a)}</strong></td>
+                      <td>{pct}%</td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -286,7 +371,7 @@ export default function ReportsPage() {
             <div style={{ paddingTop: 12, borderTop: "1px solid #dcd0ff" }}>
               <small style={{ color: "var(--sr-muted)" }}>Your biggest category</small>
               <div style={{ fontWeight: 700, marginTop: 4 }}>
-                [{biggestCode}] {coicop[biggestCode] || biggestCode} • {fmtRM(afterMap[biggestCode] || 0)}
+                [{biggestCode}] {coicop[biggestCode] || biggestCode} • {formatRM(afterMap[biggestCode] || 0)}
               </div>
             </div>
           )}

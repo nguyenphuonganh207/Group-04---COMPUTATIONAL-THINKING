@@ -67,7 +67,7 @@ export default function EditableLabel({
         title={error || (hasManual ? "Manually labeled. Click to change or restore prediction." : "Assign a manual category")}
         onClick={() => setEditing(true)}
       >
-        {shownName}
+        {saving ? "Saving…" : shownName}
       </button>
       {editing && (
         <select

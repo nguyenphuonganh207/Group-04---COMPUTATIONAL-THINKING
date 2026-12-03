@@ -106,6 +106,98 @@
 
 .ar-review-empty {
   margin-top: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.ar-review-empty p {
+  color: var(--muted);
+}
+
+.ar-review-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.ar-review-success {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #b9e4c9;
+  background: #effbf3;
+  color: #1f6b3b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ar-review-file-meta {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ar-review-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ar-review-pill {
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ar-review-pill--accepted {
+  background: #e9f9ef;
+  color: #1f6b3b;
+}
+
+.ar-review-pill--needs_review {
+  background: #fff5e0;
+  color: #8a5a16;
+}
+
+.ar-review-pill--rejected {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.ar-review-pill--not_run {
+  background: #f1f0f7;
+  color: #55536b;
+}
+
+.ar-review-blocked-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #b42318;
+}
+
+.ar-review-saved-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f6b3b;
+}
+
+.ar-review-receipt--blocked {
+  opacity: 0.78;
+  background: #fffafa;
+}
+
+.ar-btn--compact {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.ar-review-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 @media (max-width: 600px) {

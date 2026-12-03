@@ -182,8 +182,12 @@ export default function AddReceiptPage() {
     setSubmitting(true);
     setMessage("");
     try {
+      const fileEntries = await Promise.all(
+        readyFiles.map(async (f) => [f.name, await f.file.text()])
+      );
+      const fileContents = Object.fromEntries(fileEntries);
       const data = await parseReceipts(readyFiles.map((f) => f.file));
-      onNext(data); // { receipts: [...], errors: [...] }
+      onNext({ ...data, fileContents }); // { receipts, errors, guardrail_results, fileContents }
     } catch (err) {
       setMessage(err.message || "Something went wrong. Please try again.");
     } finally {

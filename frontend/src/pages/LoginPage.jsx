@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
+import { getGoogleClientId, loadGoogleGsiScript } from "../auth/googleGsi.js";
 import BrandMark from "../components/BrandMark.jsx";
 import PreviewCard from "../components/PreviewCard.jsx";
 
@@ -8,19 +9,112 @@ import PreviewCard from "../components/PreviewCard.jsx";
 const DEMO_EMAIL = "alex.morgan@example.com";
 const DEMO_PASSWORD = "demopassword";
 
+function GoogleLogo() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.3z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 22c2.8 0 5.1-.9 6.8-2.5l-3.2-2.5c-.9.6-2.1 1-3.6 1-2.8 0-5.1-1.9-6-4.4H2.7v2.6C4.4 19.6 7.9 22 12 22z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M6 13.6c-.2-.6-.4-1.3-.4-2s.1-1.4.4-2V7H2.7C2 8.4 1.6 10 1.6 11.6s.4 3.2 1.1 4.6L6 13.6z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.2c1.5 0 2.9.5 3.9 1.5l2.9-2.9C17.1 2.2 14.8 1.2 12 1.2 7.9 1.2 4.4 3.6 2.7 7L6 9.6c.9-2.5 3.2-4.4 6-4.4z"
+      />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
-  const { user, loading, login, register, loginDemo } = useAuth();
+  const { user, loading, login, register, loginWithGoogle, loginDemo } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || "/";
+  const googleClientId = getGoogleClientId();
 
   const [mode, setMode] = useState("login"); // "login" | "register"
   const [name, setName] = useState("");
   const [email, setEmail] = useState(DEMO_EMAIL);
   const [password, setPassword] = useState(DEMO_PASSWORD);
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [pending, setPending] = useState(null); // "login" | "register" | "demo" | null
+  const [pending, setPending] = useState(null); // "login" | "register" | "google" | "demo" | null
   const [error, setError] = useState("");
+  const [gsiReady, setGsiReady] = useState(false);
+  const [gsiError, setGsiError] = useState("");
+
+  const googleBtnRef = useRef(null);
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+
+  const run = useCallback(
+    async (kind, action) => {
+      setError("");
+      setPending(kind);
+      try {
+        await action();
+        navigate(redirectTo, { replace: true });
+      } catch (err) {
+        setError(err?.message || "Something went wrong. Please try again.");
+        setPending(null);
+      }
+    },
+    [navigate, redirectTo]
+  );
+
+  useEffect(() => {
+    if (!googleClientId || user) return undefined;
+    let cancelled = false;
+
+    setGsiReady(false);
+    setGsiError("");
+
+    loadGoogleGsiScript()
+      .then((googleId) => {
+        if (cancelled || !googleBtnRef.current) return;
+
+        googleId.initialize({
+          client_id: googleClientId,
+          callback: (response) => {
+            if (pendingRef.current !== null) return;
+            const credential = response?.credential;
+            if (!credential) {
+              setError("Google Sign-In did not return a credential. Please try again.");
+              return;
+            }
+            run("google", () => loginWithGoogle(credential));
+          },
+        });
+
+        googleBtnRef.current.innerHTML = "";
+        const width = Math.min(330, googleBtnRef.current.offsetWidth || 330);
+        googleId.renderButton(googleBtnRef.current, {
+          type: "standard",
+          theme: "outline",
+          size: "large",
+          shape: "rectangular",
+          logo_alignment: "left",
+          text: mode === "register" ? "signup_with" : "signin_with",
+          width,
+        });
+        setGsiReady(true);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setGsiError(err?.message || "Google Sign-In is currently unavailable.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [googleClientId, mode, user, loginWithGoogle, run]);
 
   if (!loading && user) return <Navigate to={redirectTo} replace />;
 
@@ -37,18 +131,6 @@ export default function LoginPage() {
       setEmail(DEMO_EMAIL);
       setPassword(DEMO_PASSWORD);
       setConfirmPassword("");
-    }
-  }
-
-  async function run(kind, action) {
-    setError("");
-    setPending(kind);
-    try {
-      await action();
-      navigate(redirectTo, { replace: true });
-    } catch (err) {
-      setError(err.message);
-      setPending(null);
     }
   }
 
@@ -199,6 +281,48 @@ export default function LoginPage() {
               {pending === "demo" ? "Opening demo…" : "Explore demo"}
             </button>
           )}
+
+          <div className="auth-divider" role="separator">
+            <span>or</span>
+          </div>
+
+          <div className="google-auth">
+            {googleClientId ? (
+              <>
+                <div
+                  ref={googleBtnRef}
+                  className={`google-auth__slot ${pending !== null ? "is-disabled" : ""}`}
+                  aria-busy={pending === "google"}
+                />
+                {pending === "google" && (
+                  <p className="google-auth__hint">Signing in with Google…</p>
+                )}
+                {!gsiReady && !gsiError && pending !== "google" && (
+                  <p className="google-auth__hint">Loading Google Sign-In…</p>
+                )}
+                {gsiError && (
+                  <p className="google-auth__hint google-auth__hint--warn" role="status">
+                    {gsiError}
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn--google"
+                  disabled
+                  title="Set VITE_GOOGLE_CLIENT_ID in your environment to enable Google Sign-In."
+                >
+                  <GoogleLogo />
+                  <span>{isRegister ? "Sign up with Google" : "Sign in with Google"}</span>
+                </button>
+                <p className="google-auth__hint">
+                  Google Sign-In is not configured (missing <code>VITE_GOOGLE_CLIENT_ID</code>).
+                </p>
+              </>
+            )}
+          </div>
 
           <p className="form__switch">
             {isRegister ? "Already have an account?" : "Don't have an account?"}{" "}
