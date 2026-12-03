@@ -25,6 +25,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback((email, password) => authApi.login(email, password).then(accept), [accept]);
+  const register = useCallback(
+    (name, email, password) => authApi.register(name, email, password).then(accept),
+    [accept]
+  );
   const loginDemo = useCallback(() => authApi.loginDemo().then(accept), [accept]);
   const logout = useCallback(() => {
     tokenStore.clear();
@@ -32,8 +36,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, loginDemo, logout }),
-    [user, loading, login, loginDemo, logout]
+    () => ({ user, loading, login, register, loginDemo, logout }),
+    [user, loading, login, register, loginDemo, logout]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

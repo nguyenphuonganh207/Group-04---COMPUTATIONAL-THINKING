@@ -90,7 +90,28 @@ button, input { font: inherit; }
 .btn--ghost { background: #fff; color: var(--primary); border-color: var(--line); }
 .btn--ghost:hover:not(:disabled) { background: var(--notice); }
 .btn--small { height: 34px; padding: 0 14px; font-size: 14px; }
-.form__foot { margin-top: 22px; font-size: 14px; color: var(--muted); }
+.form--animated { animation: authFormIn 0.18s ease-out; }
+@keyframes authFormIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.form__switch {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.form__link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+.form__link:hover:not(:disabled) { text-decoration: underline; color: var(--primary-dark); }
+.form__link:disabled { opacity: 0.6; cursor: not-allowed; }
+.form__foot { margin-top: 18px; font-size: 14px; color: var(--muted); text-align: center; }
 
 /* Post-login shell (placeholder, reuse for future pages) */
 .shell__bar {
