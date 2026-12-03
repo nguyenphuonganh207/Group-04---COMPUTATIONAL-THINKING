@@ -78,7 +78,7 @@ def test_google_direct_signup_account_linking_and_validation(monkeypatch):
 
     monkeypatch.setenv("GOOGLE_CLIENT_ID", client_id)
 
-    # 1. Pure Google Sign-Up (new email, no Firebase)
+    # 1. Pure Google Sign-Up (new email)
     monkeypatch.setattr(
         google_auth,
         "_fetch_tokeninfo",

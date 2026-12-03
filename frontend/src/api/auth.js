@@ -1,5 +1,7 @@
 import { request } from "./client.js";
 
+export const getAuthProviders = () => request("/auth/providers", { auth: false });
+
 export const login = (email, password) =>
   request("/auth/login", { method: "POST", body: { email, password }, auth: false });
 

@@ -23,13 +23,9 @@ class User(TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
 
-    # Local auth (NULL for pure Google/Firebase users)
+    # Local auth (NULL for pure Google users)
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
-    # Firebase Google Auth fields
-    firebase_uid: Mapped[str | None] = mapped_column(
-        String(128), unique=True, nullable=True, index=True
-    )
     auth_provider: Mapped[str] = mapped_column(String(16), default="local", nullable=False)
     avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

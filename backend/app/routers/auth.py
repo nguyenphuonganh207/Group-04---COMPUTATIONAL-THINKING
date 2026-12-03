@@ -102,7 +102,7 @@ def google_auth(
     body: GoogleAuthRequest,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    """Sign in or sign up directly with a Google Identity Services ID token (no Firebase)."""
+    """Sign in or sign up directly with a Google Identity Services ID token."""
     client_id = get_google_client_id()
     if not client_id:
         raise HTTPException(
@@ -114,22 +114,17 @@ def google_auth(
     except GoogleAuthError as exc:
         raise HTTPException(exc.status_code, str(exc)) from exc
 
-    google_sub = identity.sub
     email = identity.email
     name = identity.name[:120]
     avatar_url = identity.picture
 
-    # Column `firebase_uid` stores Google `sub` to stay compatible with existing Supabase schema.
-    user = db.scalar(select(User).where(User.firebase_uid == google_sub))
-    if user is None:
-        user = db.scalar(select(User).where(User.email == email))
+    user = db.scalar(select(User).where(User.email == email))
 
     if user is None:
         user = User(
             email=email,
             name=name,
             password_hash=None,
-            firebase_uid=google_sub,
             auth_provider="google",
             avatar_url=avatar_url,
             email_verified=identity.email_verified,
@@ -137,7 +132,6 @@ def google_auth(
         )
         db.add(user)
     else:
-        user.firebase_uid = google_sub
         if avatar_url:
             user.avatar_url = avatar_url
         if identity.email_verified:

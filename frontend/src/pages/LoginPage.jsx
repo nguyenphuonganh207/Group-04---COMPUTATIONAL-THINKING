@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import * as authApi from "../api/auth.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { getGoogleClientId, loadGoogleGsiScript } from "../auth/googleGsi.js";
 import BrandMark from "../components/BrandMark.jsx";
@@ -37,8 +38,10 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || "/";
-  const googleClientId = getGoogleClientId();
+  const envGoogleClientId = getGoogleClientId();
 
+  const [googleClientId, setGoogleClientId] = useState(envGoogleClientId);
+  const [providersLoading, setProvidersLoading] = useState(!envGoogleClientId);
   const [mode, setMode] = useState("login"); // "login" | "register"
   const [name, setName] = useState("");
   const [email, setEmail] = useState(DEMO_EMAIL);
@@ -67,6 +70,33 @@ export default function LoginPage() {
     },
     [navigate, redirectTo]
   );
+
+  useEffect(() => {
+    if (user) return undefined;
+    let cancelled = false;
+
+    authApi
+      .getAuthProviders()
+      .then((data) => {
+        if (cancelled) return;
+        const serverClientId = (data?.google_client_id || "").trim();
+        if (serverClientId) {
+          setGoogleClientId(serverClientId);
+        } else if (!envGoogleClientId) {
+          setGoogleClientId("");
+        }
+      })
+      .catch(() => {
+        // Keep env fallback if backend providers endpoint is unreachable.
+      })
+      .finally(() => {
+        if (!cancelled) setProvidersLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, envGoogleClientId]);
 
   useEffect(() => {
     if (!googleClientId || user) return undefined;
@@ -306,19 +336,21 @@ export default function LoginPage() {
                   </p>
                 )}
               </>
+            ) : providersLoading ? (
+              <p className="google-auth__hint">Checking Google Sign-In configuration…</p>
             ) : (
               <>
                 <button
                   type="button"
                   className="btn btn--google"
                   disabled
-                  title="Set VITE_GOOGLE_CLIENT_ID in your environment to enable Google Sign-In."
+                  title="Set GOOGLE_CLIENT_ID in backend/.env to enable Google Sign-In."
                 >
                   <GoogleLogo />
                   <span>{isRegister ? "Sign up with Google" : "Sign in with Google"}</span>
                 </button>
                 <p className="google-auth__hint">
-                  Google Sign-In is not configured (missing <code>VITE_GOOGLE_CLIENT_ID</code>).
+                  Google Sign-In is not configured on the server (missing <code>GOOGLE_CLIENT_ID</code>).
                 </p>
               </>
             )}

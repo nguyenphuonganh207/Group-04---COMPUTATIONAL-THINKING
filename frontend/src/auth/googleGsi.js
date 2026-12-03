@@ -6,7 +6,7 @@ export function getGoogleClientId() {
   return (import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim();
 }
 
-/** Lazily load the official Google Identity Services (GSI) SDK without Firebase. */
+/** Lazily load the official Google Identity Services (GSI) SDK. */
 export function loadGoogleGsiScript() {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("Google Sign-In is only available in the browser."));

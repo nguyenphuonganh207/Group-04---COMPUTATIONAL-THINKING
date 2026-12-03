@@ -1,4 +1,4 @@
-"""Direct Google Identity Services / OAuth 2.0 ID Token verification (no Firebase).
+"""Direct Google Identity Services / OAuth 2.0 ID Token verification.
 
 Verifies Google ID tokens (`credential`) returned by Google Identity Services on the
 frontend using Google's official `tokeninfo` endpoint with Python stdlib `urllib`,
