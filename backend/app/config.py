@@ -1,9 +1,30 @@
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Load backend/.env without overriding explicit process environment variables (e.g. pytest / Docker)
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(_BACKEND_DIR / ".env", override=False)
 
 
 def _flag(name: str, default: str) -> bool:
     return os.getenv(name, default).strip().lower() in {"1", "true", "yes"}
+
+
+def _normalize_database_url(raw: str) -> str:
+    url = raw.strip()
+    if not url:
+        return ""
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+    if "supabase.com" in url and "sslmode=" not in url:
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}sslmode=require"
+    return url
 
 
 @dataclass(frozen=True)
@@ -16,10 +37,15 @@ class Settings:
     cors_origins: list[str] = field(
         default_factory=lambda: [
             o.strip()
-            for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+            for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
             if o.strip()
         ]
     )
+    database_url: str = field(
+        default_factory=lambda: _normalize_database_url(os.getenv("DATABASE_URL", ""))
+    )
+    firebase_credentials_path: str = os.getenv("FIREBASE_CREDENTIALS_PATH", "").strip()
+    firebase_credentials_json: str = os.getenv("FIREBASE_CREDENTIALS_JSON", "").strip()
 
 
 settings = Settings()

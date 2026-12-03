@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import sys
 from pathlib import Path
 
@@ -12,10 +13,18 @@ for p in (ROOT_DIR, ROOT_DIR / "src"):
         sys.path.insert(0, str(p))
 
 from .config import settings
+from .database import init_db
 from .routers import auth, dashboard, public, receipts
 from .AddNewReceipt.receipts_router import router as receipt_parser_router
 
-app = FastAPI(title="Smart Receipt API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Smart Receipt API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
