@@ -2,13 +2,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import settings
+from ..config import get_google_client_id, settings
 from ..database import DEMO_EMAIL, get_db
 from ..deps import get_current_user
-from ..firebase_auth import verify_firebase_id_token
+from ..google_auth import GoogleAuthError, verify_google_id_token
 from ..models import User
 from ..schemas import (
-    FirebaseAuthRequest,
+    AuthProvidersResponse,
+    GoogleAuthRequest,
     LoginRequest,
     RegisterRequest,
     TokenResponse,
@@ -35,6 +36,16 @@ def _user_out(user: User) -> UserOut:
 
 def _token_for(user: User) -> TokenResponse:
     return TokenResponse(access_token=create_access_token(str(user.id)), user=_user_out(user))
+
+
+@router.get("/providers", response_model=AuthProvidersResponse)
+def auth_providers() -> AuthProvidersResponse:
+    client_id = get_google_client_id()
+    return AuthProvidersResponse(
+        demo_mode=settings.demo_mode,
+        google_enabled=bool(client_id),
+        google_client_id=client_id or None,
+    )
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -87,19 +98,29 @@ def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
 
 
 @router.post("/google", response_model=TokenResponse)
-def google_firebase_auth(
-    body: FirebaseAuthRequest,
+def google_auth(
+    body: GoogleAuthRequest,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    """Sign in or sign up with a Firebase Google ID token."""
-    claims = verify_firebase_id_token(body.id_token)
-    firebase_uid = str(claims["uid"])
-    email = str(claims["email"]).strip().lower()
-    name = str(claims.get("name") or email.split("@")[0]).strip()[:120]
-    avatar_url = claims.get("picture")
-    email_verified = bool(claims.get("email_verified", True))
+    """Sign in or sign up directly with a Google Identity Services ID token (no Firebase)."""
+    client_id = get_google_client_id()
+    if not client_id:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Google Sign-In is not configured on the server (missing GOOGLE_CLIENT_ID).",
+        )
+    try:
+        identity = verify_google_id_token(body.credential or "", client_id)
+    except GoogleAuthError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
 
-    user = db.scalar(select(User).where(User.firebase_uid == firebase_uid))
+    google_sub = identity.sub
+    email = identity.email
+    name = identity.name[:120]
+    avatar_url = identity.picture
+
+    # Column `firebase_uid` stores Google `sub` to stay compatible with existing Supabase schema.
+    user = db.scalar(select(User).where(User.firebase_uid == google_sub))
     if user is None:
         user = db.scalar(select(User).where(User.email == email))
 
@@ -108,18 +129,18 @@ def google_firebase_auth(
             email=email,
             name=name,
             password_hash=None,
-            firebase_uid=firebase_uid,
+            firebase_uid=google_sub,
             auth_provider="google",
             avatar_url=avatar_url,
-            email_verified=email_verified,
+            email_verified=identity.email_verified,
             is_demo=False,
         )
         db.add(user)
     else:
-        user.firebase_uid = firebase_uid
+        user.firebase_uid = google_sub
         if avatar_url:
             user.avatar_url = avatar_url
-        if email_verified:
+        if identity.email_verified:
             user.email_verified = True
         if user.password_hash and user.auth_provider == "local":
             user.auth_provider = "both"

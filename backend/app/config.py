@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 # Load backend/.env without overriding explicit process environment variables (e.g. pytest / Docker)
 _BACKEND_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(_BACKEND_DIR / ".env", override=False)
 
 
@@ -27,6 +28,11 @@ def _normalize_database_url(raw: str) -> str:
     return url
 
 
+def _default_app_data_dir() -> Path:
+    raw = os.getenv("APP_DATA_DIR", "").strip()
+    return Path(raw) if raw else (ROOT_DIR / "output" / "app_data")
+
+
 @dataclass(frozen=True)
 class Settings:
     # Dev-only fallback. Always set SECRET_KEY outside local development.
@@ -44,8 +50,25 @@ class Settings:
     database_url: str = field(
         default_factory=lambda: _normalize_database_url(os.getenv("DATABASE_URL", ""))
     )
-    firebase_credentials_path: str = os.getenv("FIREBASE_CREDENTIALS_PATH", "").strip()
-    firebase_credentials_json: str = os.getenv("FIREBASE_CREDENTIALS_JSON", "").strip()
+    app_data_dir: Path = field(default_factory=_default_app_data_dir)
+    google_client_id: str = field(
+        default_factory=lambda: os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    )
+
+
+def get_app_data_dir() -> Path:
+    """Resolve APP_DATA_DIR dynamically so tests/env overrides take effect cleanly."""
+    raw = os.getenv("APP_DATA_DIR", "").strip()
+    return Path(raw) if raw else settings.app_data_dir
+
+
+def get_google_client_id() -> str:
+    """Resolve GOOGLE_CLIENT_ID dynamically so tests/env overrides take effect cleanly."""
+    env_val = os.getenv("GOOGLE_CLIENT_ID")
+    if env_val is not None:
+        return env_val.strip()
+    return settings.google_client_id
 
 
 settings = Settings()
+

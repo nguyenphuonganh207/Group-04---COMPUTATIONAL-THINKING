@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
@@ -14,8 +14,23 @@ class LoginRequest(BaseModel):
     password: str = Field(max_length=256)
 
 
-class FirebaseAuthRequest(BaseModel):
-    id_token: str = Field(min_length=10)
+class GoogleAuthRequest(BaseModel):
+    credential: str | None = Field(default=None, max_length=8192)
+    id_token: str | None = Field(default=None, max_length=8192)
+
+    @model_validator(mode="after")
+    def _ensure_token(self) -> "GoogleAuthRequest":
+        token = (self.credential or self.id_token or "").strip()
+        if not token:
+            raise ValueError("Missing Google credential.")
+        self.credential = token
+        return self
+
+
+class AuthProvidersResponse(BaseModel):
+    demo_mode: bool
+    google_enabled: bool
+    google_client_id: str | None = None
 
 
 class UserOut(BaseModel):
