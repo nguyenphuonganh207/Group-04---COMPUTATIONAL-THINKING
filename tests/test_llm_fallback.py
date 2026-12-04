@@ -211,3 +211,14 @@ def test_prefill_batch_luu_cache_va_tiet_kiem_luot_goi(monkeypatch):
     monkeypatch.setattr(llm, "_call_llm", lambda n, s: (_ for _ in ()).throw(AssertionError("phải trúng cache")))
     assert llm.classify("ASAHI SUPER DRY", "BAR") == ("02", 0.8)
     assert llm.classify("SWIMWEAR", "TARGET") == ("03", 0.8)
+
+
+def test_khop_yeu_duoi_hybrid_gate_duoc_chuyen_llm_va_fallback_ve_luat(monkeypatch):
+    # "CHOCLATE" khớp fuzzy OCR (0.70 < HYBRID_RULE_MIN_CONF=0.80) -> hỏi LLM khi bật
+    calls = []
+    enable(monkeypatch, reply("11", 0.92), calls)
+    assert cat.categorize("CHOCLATE") == ("11", 0.8)
+    assert len(calls) == 1
+    # Nếu LLM lỗi mạng (món chưa có trong cache), vẫn giữ kết quả luật ("01", 0.7) chứ không làm rơi về Other
+    enable(monkeypatch, OSError("timeout"))
+    assert cat.categorize("BISCIUT") == ("01", 0.7)

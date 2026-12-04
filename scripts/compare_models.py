@@ -50,7 +50,7 @@ MODEL_TITLES = {
     "m2": "M2 Rule v7 (ngữ cảnh + fuzzy OCR)",
     "m3": "M3 ML (TF-IDF + LogReg)",
     "m4": "M4 Agent thuần (Gemini mọi dòng)",
-    "m5": "M5 Hybrid (Rule + Gemini cho Other)",
+    "m5": "M5 Hybrid (Rule v8 >=0.80 + Gemini)",
 }
 
 
@@ -126,20 +126,21 @@ def make_m4(cat):
 
 
 def make_m5(cat):
-    """Hybrid: luật trước, chỉ dòng ra Other mới hỏi LLM."""
+    """Hybrid: luật trước; chỉ dòng ra Other hoặc khớp yếu (< HYBRID_RULE_MIN_CONF) mới hỏi LLM."""
     llm, reason = _llm_or_reason(cat)
     if llm is None:
         return None, reason
     cat.clear_learned_rules(persist=False)
+    gate = getattr(cat, "HYBRID_RULE_MIN_CONF", 0.8)
     sent = [0]
 
     def predict(name, store=None):
         code, conf = cat.categorize_item(name, store=store)
-        if code != OTHER:
+        if code != OTHER and conf >= gate:
             return code, conf
         sent[0] += 1
         hit = llm.classify(name, store)
-        return hit if hit is not None else (OTHER, conf)
+        return hit if hit is not None else (code, conf)
 
     predict.llm, predict.sent = llm, sent
     return predict, None
@@ -475,10 +476,12 @@ def main():
                     target_pairs = [(r["raw_line"], r["_store"]) for r in rows]
                 else:
                     cat.clear_learned_rules(persist=False)
-                    target_pairs = [
-                        (r["raw_line"], r["_store"]) for r in rows
-                        if cat.categorize_item(r["raw_line"], store=r["_store"])[0] == OTHER
-                    ]
+                    gate = getattr(cat, "HYBRID_RULE_MIN_CONF", 0.8)
+                    target_pairs = []
+                    for r in rows:
+                        c, cf = cat.categorize_item(r["raw_line"], store=r["_store"])
+                        if c == OTHER or cf < gate:
+                            target_pairs.append((r["raw_line"], r["_store"]))
                 t_batch = time.perf_counter()
                 batch_info = llm.prefill_batch(
                     target_pairs,
