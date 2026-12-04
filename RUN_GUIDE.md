@@ -3,7 +3,7 @@
 Hướng dẫn chạy pipeline từ file `.txt` OCR (SROIE) đến bản ghi JSON cuối.
 Group 04 – Ngũ Long Công Chúa. Người soạn: Phương Anh.
 
-> Các chỗ đánh dấu **[ĐIỀN]** cần chốt lại trước khi nộp bản cuối.
+> Tài liệu đã chốt đầy đủ thông số từ mã nguồn chính thức của cả 6 thành viên.
 
 ---
 
@@ -11,10 +11,10 @@ Group 04 – Ngũ Long Công Chúa. Người soạn: Phương Anh.
 
 | Yêu cầu | Chi tiết |
 |---|---|
-| Python | 3.9 trở lên (đã thử trên 3.12) |
-| Thư viện chạy pipeline | Không cần cài thêm (chỉ dùng thư viện chuẩn) |
+| Python | 3.11 trở lên (`semantic_splitter` dùng `enum.StrEnum`; đã thử trên 3.12 / 3.14) |
+| Thư viện chạy pipeline lõi | Không cần cài thêm (tất cả 7 bước offline & gọi Gemini REST API đều dùng thư viện chuẩn Python) |
 | Thư viện chạy test | `pytest` |
-| Thư viện của các mô-đun khác | **[ĐIỀN]** (Khôi, Hà, Thư, Nguyên bổ sung nếu có) |
+| Thư viện tùy chọn của các mô-đun khác | • **Chế độ Hybrid LLM (Hà, Thư):** đặt biến môi trường `GEMINI_API_KEY` (model mặc định `gemini-3.5-flash-lite`, dùng `urllib` chuẩn).<br>• **So sánh 5 model & vẽ biểu đồ (Thư):** `scikit-learn`, `matplotlib`.<br>• **Web App (`backend/` & `frontend/`):** `fastapi`, `uvicorn[standard]`, `pyjwt`, `python-multipart` (`backend/requirements.txt`) và `Node.js` (`frontend/`). |
 
 Cài thư viện:
 
@@ -112,9 +112,9 @@ python measure_normalizer.py data/dev/ --out normalizer_report.json
 
 | Tham số | Nơi chỉnh | Người phụ trách | Giá trị đã chốt |
 |---|---|---|---|
-| Tolerance số học (từ dòng làm tròn) | **[ĐIỀN: file/hàm]** | Hà | **[ĐIỀN]** |
-| Threshold category (dưới ngưỡng → `Other`) | **[ĐIỀN: file/hàm]** | Thư | **[ĐIỀN]** |
-| Trọng số điểm guardrail, ngưỡng chấp nhận (mặc định ≥ 5) | **[ĐIỀN: file/hàm]** | Nguyên | **[ĐIỀN]** |
+| Tolerance số học (từ dòng làm tròn) | `src/item_parser/checker.py` (`BASE_TOLERANCE`, `MAX_ROUNDING_TOLERANCE`, `check_totals`) | Hà | `BASE_TOLERANCE = 0`, `MAX_ROUNDING_TOLERANCE = 10` xu (`max(min(abs(rounding), 10), 0)`) |
+| Threshold category (dưới ngưỡng → `Other`) | `src/categorizer/categorizer.py` (`THRESHOLD`, `HYBRID_RULE_MIN_CONF`, `LEARNED_CONFIDENCE`) | Thư | Offline `THRESHOLD = 0.6`; Hybrid LLM `HYBRID_RULE_MIN_CONF = 0.8`; Tự học `0.85` / OOV `0.70` (`learned_rules.json`) |
+| Trọng số điểm guardrail, ngưỡng chấp nhận (mặc định ≥ 5) | `src/guardrail/checker.py` (`W_TOTAL`, `W_DATE`, `W_ALIGN_MAX`, `W_TAX`, `REQUIRE_TOTAL`, `check_receipt`) | Nguyên | `W_TOTAL = 3`, `W_DATE = 1`, `W_ALIGN_MAX = 3`, `W_TAX = 1` (tổng 8); `min_score = 5`, `right_margin_tol = 25`, `REQUIRE_TOTAL = True` |
 | Đường dẫn module/hàm của từng bước | bảng `STAGES` trong `src/pipeline/pipeline.py` | Phương Anh | xem mục 6 |
 
 > Khóa tham số trước khi chạy held-out; không đổi sau khi đã biết kết quả test.
@@ -130,7 +130,7 @@ Thứ tự gọi: `load → splitter → guardrail → header_footer → item_pa
 | header_footer | `src.header_footer.extractor` | `extract_header_footer` | Khôi |
 | item_parser | `src.item_parser.parser` | `parse_items` | Hà |
 | categorizer | `src.categorizer.categorizer` | `categorize` | Thư |
-| arithmetic | **[ĐIỀN: kiểm tra đường dẫn thật]** | `check_arithmetic` | Hà |
+| arithmetic | `src.arithmetic` (gọi `src.item_parser.checker.check_totals`) | `check_arithmetic` | Hà |
 
 Nếu một module chưa có hoặc sai đường dẫn, pipeline **dùng bản giả** (dữ liệu mẫu) và in dòng cảnh báo cuối lệnh. Với `--strict` thì dừng và báo lỗi.
 
