@@ -32,9 +32,16 @@ def read(path):
         return list(csv.DictReader(f))
 
 
+def strip_bbox(text):
+    parts = text.split(",", 8)
+    if len(parts) == 9 and all(x.strip().lstrip("-").isdigit() for x in parts[:8]):
+        return parts[8].strip()
+    return text.strip()
+
+
 def guess_store(lines):
     for text in lines[:8]:
-        t = text.strip()
+        t = strip_bbox(text)
         letters = sum(c.isalpha() for c in t)
         if (letters >= 4 and t[:1].isalpha() and letters / len(t) >= 0.7
                 and not NOISE.search(t) and not ADDRESS.search(t)):
@@ -55,12 +62,15 @@ def convert(src, split, prefix, exposed_receipts):
             if not r["coicop"]:
                 continue
             n += 1
+            batch = (r.get("batch") or "").strip()
+            is_wild = batch == "wildreceipt_120" or (batch == "" and not rid.startswith("X"))
             out.append({
                 "item_id": f"{prefix}_{n:04d}", "receipt_id": rid, "split": split, "store_hint": store,
-                "raw_line": (r["name"] or r["text"]).strip(), "coicop_label": r["coicop"].strip(),
+                "raw_line": (r["name"] or strip_bbox(r["text"])).strip(), "coicop_label": r["coicop"].strip(),
                 "rationale": r["note"], "annotator": "hand_labelled",
-                "source": "WildReceipt" if r["batch"] == "wildreceipt_120" else "SROIE",
-                "exposed": "1" if rid in exposed_receipts else "0", "line_no": r["line_no"], "batch": r["batch"],
+                "source": "WildReceipt" if is_wild else "SROIE",
+                "exposed": "1" if rid in exposed_receipts else "0", "line_no": r["line_no"],
+                "batch": batch or ("wildreceipt_dev50" if is_wild else "sroie"),
             })
     return out
 
@@ -87,6 +97,16 @@ def main():
     print(f"dev : {len(dev)} món -> {HL / 'dev_items.csv'}")
     print(f"test: {len(test)} món ({sum(r['exposed'] == '1' for r in test)} món thuộc hóa đơn đã phơi nhiễm; "
           f"{sum(r['source'] == 'WildReceipt' for r in test)} món WildReceipt) -> {HL / 'test_200_items.csv'}")
+    dev100_src = HL / "dev_100_hand_labelled.csv"
+    if dev100_src.exists():
+        dev100 = convert(dev100_src, "dev", "HLD100", set())
+        write(HL / "dev_100_items.csv", dev100)
+        dev_sroie_ids = {r["receipt_id"] for r in dev}
+        dev_wild50 = [r for r in dev100 if r["receipt_id"] not in dev_sroie_ids]
+        dev170 = dev + dev_wild50
+        write(HL / "dev_170_items.csv", dev170)
+        print(f"dev_100: {len(dev100)} món -> {HL / 'dev_100_items.csv'}")
+        print(f"dev_170 (120 SROIE + 50 WildReceipt mới): {len(dev170)} món -> {HL / 'dev_170_items.csv'}")
     print(f"store_hint rỗng: dev {sum(not r['store_hint'] for r in dev)}/{len(dev)}, test {sum(not r['store_hint'] for r in test)}/{len(test)}")
 
 
