@@ -61,7 +61,25 @@
 
 ---
 
-## 4. Các sản phẩm bàn giao sẵn trong Repo
+## 4. Thử nghiệm Bổ sung Độ phủ tập `dev` (Trước vs. Sau khi thêm 50 đơn WildReceipt từ `dev_100_hand_labelled.csv`)
+
+Sau khi Phương Anh bổ sung **50 hóa đơn WildReceipt mới** vào tập `dev` (`dev_100_hand_labelled.csv` trên nhánh `origin/data`, đã kiểm tra **0/100 trùng exact ID và 0/100 trùng hash stem** với 200 đơn `test_200`), nhóm giữ nguyên `M4 Agent thuần` và **chỉ nâng cấp `categorizer.py` (v8)** + huấn luyện lại `M3` dựa trên đúng 50 đơn `dev` mới này (tách CamelCase, sửa `0` giữa chữ cái ngắn, bổ sung từ điển tiếng Anh & luật đối xứng `SUPERMARKET_STORE_RE` / `CARWASH_STORE_RE`).
+
+### Bảng Đối chiếu Trước (Dev cũ 120 SROIE) vs. Sau (Dev mới 170 đa miền) trên cùng `test_200` (`701` món)
+
+| Mô hình | Trước (`dev` 120 SROIE)<br>Acc / WildReceipt / Other / Macro-F1 (9 nhóm) | Sau (`dev` 170 đa miền + v8)<br>Acc / WildReceipt / Other / Macro-F1 (9 nhóm) | Mức cải thiện |
+| :--- | :---: | :---: | :--- |
+| **M1 – Rule thô** | `30.0%` / `9.8%` / `70.6%` / `0.361` | `34.2%` / `16.2%` / `60.9%` / `0.411` | `+4.2%` Acc (`+6.4%` WildReceipt) |
+| **M2 – Rule (v7 → v8)** | `46.6%` / `23.3%` / `45.2%` / `0.492` | **`53.8%`** / **`33.7%`** / **`39.2%`** / **`0.583`** | **`+7.2%` Acc**, **`+10.4%` WildReceipt**, SROIE giữ nguyên **`97.7%`**; F1 nhóm `03` tăng **`0.40 → 0.76`**, nhóm `13` tăng **`0.21 → 0.44`** |
+| **M3 – Classical ML** *(train `323 → 570` dev)* | `20.8%` / `7.9%` / `81.6%` / `0.227` | **`35.0%`** / **`26.2%`** / **`63.1%`** / `0.258` | **`+14.2%` Acc**, **`+18.3%` WildReceipt** *(không ngưỡng: `42.7% → 53.8%`)* |
+| **M4 – Agent thuần** *(giữ nguyên)* | **`88.4%`** / **`88.8%`** / `7.8%` / **`0.891`** | **`88.4%`** / **`88.8%`** / `7.8%` / **`0.891`** | Không sửa (giữ làm mốc chuẩn, tốn `100%` API) |
+| **M5 – Hybrid (Rule + Gemini `Other`)** | `79.0%` / `71.7%` / `6.8%` / `0.802` *(gửi `45.2%` API)* | **`81.0%`** / **`74.6%`** / **`6.7%`** / **`0.830`** *(gửi **`39.2%`** API)* | **`+2.0%` Acc**, **`+2.9%` WildReceipt**, F1 nhóm `13` tăng **`0.65 → 0.82`**, **tiết kiệm tới `60.8%` lượt gọi API**! |
+
+*(Trên bản sạch 0% phơi nhiễm `617` món: M2 tăng `39.7% → 47.8%`, M3 tăng `18.6% → 33.5%`, M5 tăng `76.5% → 78.8%` với `Other = 7.6%` — chi tiết tại `results/categorizer/compare_test_200_after_dev100.md` và `compare_test_200_after_dev100_clean.md`).*
+
+---
+
+## 5. Các sản phẩm bàn giao sẵn trong Repo
 
 * **Bộ nhớ tự học bền vững xuyên hóa đơn:** `src/categorizer/categorizer.py` (lưu `results/categorizer/learned_rules.json` + tự rút trích từ khóa OOV, đã tách riêng khỏi test/demo/benchmark).
 * **Script so sánh 5 mô hình + Batch Gemini API:** `scripts/compare_models.py`, `src/categorizer/llm_fallback.py` (model `gemini-3.5-flash-lite`, gộp 25 món/batch, có cache JSON).

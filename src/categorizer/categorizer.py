@@ -58,14 +58,27 @@ KEYWORDS = {
            "DOREMON", "CATCAT", "JOY", "SIEW", "PAK", "CHOY", "DAUN", "BAWANG",
            "KETUMBAR", "APPALAM", "IQF", "SEVEN", "DOLE", "MUNCHY", "MUNCHYS",
            "GRAIN", "SEEDS", "OTA", "BOAT", "TOPVALU", "BESTPRI", "KISMIS", "TWIG",
-           "UDANG", "KERING", "BAKING", "POWDER", "PNEAH", "PHONG", "BEH"],
+           "UDANG", "KERING", "BAKING", "POWDER", "PNEAH", "PHONG", "BEH",
+           # [v8] bổ sung từ dev_100 (rau củ, thực phẩm siêu thị tiếng Anh)
+           "TOMATO", "TOMATOES", "CILANTRO", "PARSLEY", "GARLIC", "ONION", "ONIONS",
+           "PEPPER", "PEPPERS", "SALMON", "STRAWBERRY", "BLUEBERRY", "SALSA", "PEACH",
+           "MOZZARELLA", "OATMEAL", "ROTINI", "SPAGHETTI", "PASTA", "WHEAT", "KRAFT",
+           "PHILADELPHIA", "KIDNEY", "DRPEPPER", "PIECRUST", "DASANI", "STEW"],
     "02": ["BEER", "WINE", "WHISKY", "VODKA", "BRANDY", "STOUT", "CIGARETTE",
            "TOBACCO",
            # [v2] nhãn bia & thuốc lá phổ biến
            "CARLSBERG", "TIGER", "HEINEKEN", "GUINNESS", "BUDWEISER", "DRAUG", "DRAUGHT",
-           "MARLBORO", "DUNHILL", "WINSTON"],
+           "MARLBORO", "DUNHILL", "WINSTON",
+           # [v8] bổ sung rượu vang / đồ uống có cồn tiếng Anh từ dev_100
+           "SAUV", "MERLOT", "CABERNET", "CHARDONNAY", "SHIRAZ", "PINOT", "LAGER",
+           "CIDER", "GIN", "RUM", "TEQUILA", "BOURBON", "LIQUOR", "PROSECCO", "CHAMPAGNE"],
     "03": ["SHIRT", "TSHIRT", "PANTS", "JEANS", "DRESS", "SOCK", "SOCKS",
-           "SHOE", "SHOES", "SANDAL", "SLIPPER", "HAT", "JACKET", "UNDERWEAR", "COLEX"],
+           "SHOE", "SHOES", "SANDAL", "SLIPPER", "HAT", "JACKET", "UNDERWEAR", "COLEX",
+           # [v8] bổ sung trang phục/giày dép tiếng Anh từ dev_100
+           "TOPS", "BOTTOM", "BOTTOMS", "SHORTS", "SWEATER", "HOODIE", "COAT", "BLOUSE",
+           "SKIRT", "DENIM", "BOOTS", "SNEAKER", "SNEAKERS", "APPAREL", "TEE", "TEES",
+           "POLO", "CARDIGAN", "LEGGING", "PYJAMA", "PAJAMA", "PULLOVER", "SWIM",
+           "SWIMWEAR", "TANK", "TANKTOP", "FOOTWEAR", "FTWR"],
     "05": ["DETERGENT", "DISHWASH", "BLEACH", "SPONGE", "BROOM", "MOP", "BUCKET",
            "PLASTIC", "GARBAGE", "TRASH", "BULB", "BATTERY", "BATTERIES",
            "CANDLE", "TOWEL", "PLATE", "BOWL", "CUP", "SPOON", "FORK", "PILLOW",
@@ -91,7 +104,10 @@ KEYWORDS = {
            "DENLIME", "GIKEN", "TEFAL", "HYGIENIC", "INCH", "MOTH", "FLOWER",
            "BUNCH", "CHOPSTICK", "TONGS", "SCALESCRAPER", "MILUX", "REGULATOR",
            "CARBON", "FIBER", "CARTRIDGE", "E27", "PLCE", "TUBE", "KEY",
-           "KOBELCO", "WELDING", "GLASS", "TUMBLER", "JUG", "BASIN", "BRC"],
+           "KOBELCO", "WELDING", "GLASS", "TUMBLER", "JUG", "BASIN", "BRC",
+           # [v8] bổ sung gia dụng tiếng Anh từ dev_100
+           "CUTLERY", "HEFTY", "ENERGIZER", "ENRGZR", "DURACELL", "CLOTH", "CLOTHS",
+           "NAPKIN", "FOIL", "DOYLEY", "DOYLEYS", "VOTIVE"],
     "06": ["PANADOL", "PARACETAMOL", "TABLET", "CAPSULE", "VITAMIN", "MEDICINE",
            "SYRUP", "PLASTER", "BANDAGE", "MASK", "THERMOMETER", "ANTISEPTIC",
            "OINTMENT", "COUGH", "FLU",
@@ -99,14 +115,19 @@ KEYWORDS = {
            "OPTICARE", "PIPA", "GAO", "TCM", "HERBY", "NOFLUX", "PLUS",
            # [v7] bổ sung từ hand_labelled_dev: thuốc tây, thực phẩm chức năng nhà thuốc
            "OMEGA3", "PRISTIN", "ALPHA", "LIPID", "IBUPROFEN", "COATED", "TAB", "FEBRICOL",
-           "BEPROGENT", "DERMAPRO", "OINT"],
+           "BEPROGENT", "DERMAPRO", "OINT",
+           # [v8] bổ sung thuốc/y tế tiếng Anh từ dev_100
+           "SELTZER", "SAVLON", "TYLENOL", "ADVIL", "ASPIRIN", "ANTACID", "TEARS",
+           "LOZENGE", "GAUZE", "ALLERGY"],
     "07": ["PETROL", "DIESEL", "RON95", "RON97", "FUEL", "FUELSAVE", "PARKING",
            "LITRE", "PUMP", "VPOWER", "UNLEADED",
            # [v4] bổ sung từ dev: nạp thẻ giao thông Touch 'n Go
            "TNG", "RELOAD",
            # [v7] bổ sung từ hand_labelled_dev: phụ tùng & dầu nhớt xe máy
            "SIGNAL", "CONDENSOR", "KOZI", "SC1201", "YAMLUBE", "MOTOR", "FILTER",
-           "LC135", "RXZ", "NUMBERPLASTIC", "BOOSTER"],
+           "LC135", "RXZ", "NUMBERPLASTIC", "BOOSTER",
+           # [v8] bổ sung dịch vụ xe/nhiên liệu tiếng Anh từ dev_100
+           "CARWASH", "SUV", "GASOLINE", "OCTANE", "TOLL", "TRANSIT", "TAXI", "UBER"],
     "09": ["TOY", "GAME", "PUZZLE", "DOLL", "CLAY", "MODELLING", "BOOK",
            "NOTEBOOK", "PEN", "PENCIL", "ERASER", "MARKER", "STATIONERY",
            "CRAYON", "STAPLER", "GLUE", "RULER", "FOLDER", "MAGAZINE",
@@ -120,7 +141,10 @@ KEYWORDS = {
            # [v7] bổ sung từ hand_labelled_dev: sổ, lịch, phiếu order NCR, màu vẽ, kẹp hồ sơ
            "COLORS", "GOLD", "DUST", "CALENDAR", "CHIT", "NCR", "CARD", "COVER",
            "JOURNAL", "SIMILI", "SJB", "SCB", "MYCLIP", "BINDER", "CLIP",
-           "PARTNER", "ELOPE", "LFTIER", "VOUCHER", "MAXELL", "PUNCHER"],
+           "PARTNER", "ELOPE", "LFTIER", "VOUCHER", "MAXELL", "PUNCHER",
+           # [v8] bổ sung sách/giải trí/văn phòng tiếng Anh từ dev_100
+           "PAPERBACK", "HARDBACK", "NOVEL", "COMIC", "CINEMA", "CONSOLE", "PRINTER",
+           "TONER", "CALCULATOR"],
     "11": ["RESTAURANT", "MEAL", "NASI", "LEMAK", "LMK", "BURGER", "PIZZA", "FRIES",
            "TAKEAWAY",
            # [v2] đồ uống pha tại quán
@@ -144,14 +168,28 @@ KEYWORDS = {
            "WCHO", "WMTUNA", "BUTTERKAYA", "MISO", "WAKAME", "MOCHI", "BARBECUE",
            "SABA", "SHIO", "YAKI", "YAKINIKU", "NEGI", "TAMA",
            "CHIKUWA", "TEMPURA", "TERI", "KATSU", "TARU", "WAFFLE", "OMELLETE",
-           "OMELETTE", "BEVERAGE"],
+           "OMELETTE", "BEVERAGE",
+           # [v8] bổ sung món nhà hàng/quán ăn quốc tế từ dev_100
+           "SANDWICH", "TACO", "TACOS", "BURRITO", "QUESADILLA", "NAAN", "TIKKA",
+           "CURRY", "KORMA", "KOFTA", "SAMOSA", "RAITA", "CHUTNEY", "PILAU", "PILLAU",
+           "BIRYANI", "SOUP", "CHOWDER", "RAVIOLI", "LASAGNA", "RISOTTO", "WINGS",
+           "WING", "COMBO", "PANINI", "BAGEL", "CROISSANT", "SOTO", "CENDOL", "CHAPATI",
+           "CHAPATT", "JIGAE", "JJIGAE", "KIMCHI", "BIBIMBAP", "KEBAB", "SHAWARMA",
+           "FALAFEL", "CRUMBLE", "AMERICANO", "FRAPPUCCINO", "SMOOTHIE", "MILKSHAKE",
+           "LEMONADE", "OYSTERS"],
     "13": ["SHAMPOO", "SOAP", "TOOTHPASTE", "TOOTHBRUSH", "LOTION", "CREAM",
            "DEODORANT", "TISSUE", "DIAPER", "RAZOR", "SANITARY", "PERFUME",
            "COSMETIC", "LIPSTICK", "CONDITIONER", "WIPES",
            # [v4] bổ sung từ dev: chăm sóc cá nhân, kem đánh răng, sữa rửa mặt
            "DOVE", "COLGATE", "FREEMAN", "GDN", "DREAM",
            # [v7] bổ sung từ hand_labelled_dev: chỉ nha khoa, kem dưỡng da, túi/phụ kiện cá nhân
-           "DENTALFLOSS", "DELICADERMA", "FIRMING", "SCHTR"],
+           "DENTALFLOSS", "DELICADERMA", "FIRMING", "SCHTR",
+           # [v8] bổ sung chăm sóc cá nhân tiếng Anh từ dev_100
+           "NIVEA", "CAREX", "DENTEK", "JOHNSONS", "SENSODYNE", "PASTE", "ANDREX",
+           "LILLETS", "TAMPON", "COTTON", "SHOWER", "BODYWASH", "FACIAL", "CLEANSER",
+           "MOISTURIZER", "SUNSCREEN", "MASCARA", "EYELINER", "FOUNDATION", "PRIMER",
+           "CONCEALER", "BLUSH", "NAILPOLISH", "NAILCOLOR", "NAILCLIPPER", "SERUM",
+           "BALM", "MOUTHWASH", "GILLETTE", "PAMPERS", "HUGGIES", "KLEENEX"],
 }
 
 # Các đơn vị đo đứng riêng, cần bỏ khi chuẩn hóa tên
@@ -159,8 +197,11 @@ UNITS = ["KG", "G", "GM", "ML", "L", "LTR", "PC", "PCS", "PKT", "PACK"]
 
 
 def normalize_name(name):
-    # Chuẩn hóa tên item: viết hoa, bỏ ký tự đặc biệt, bỏ số và đơn vị đo
+    # Chuẩn hóa tên item: tách CamelCase (v8), viết hoa, sửa 0 giữa chữ cái, bỏ ký tự đặc biệt, bỏ số và đơn vị đo
+    name = re.sub(r"([a-z])([A-Z])", r"\1 \2", name)
     name = name.upper()
+    # [v8] Sửa lỗi OCR số 0 nằm giữa chữ cái trên từ ngắn < 6 ký tự (VD: T0P -> TOP); từ dài >= 6 do Fuzzy OCR (0.70) xử lý
+    name = re.sub(r"\b([A-Z]{1,3})0([A-Z]{1,3})\b", r"\1O\2", name)
     # thay mọi thứ không phải chữ/số bằng khoảng trắng
     name = re.sub(r"[^A-Z0-9]", " ", name)
     # [v2] V-POWER bị tách thành "V POWER", nối lại để khớp từ khóa VPOWER
@@ -183,6 +224,14 @@ def normalize_name(name):
     name = re.sub(r"\bWM\s+TUNA\b", "WMTUNA", name)
     name = re.sub(r"\bBUTTER\s+KAYA\b", "BUTTERKAYA", name)
     name = re.sub(r"\bHH\s+ASAHI\b", "HHASAHI", name)
+    # [v8] Nối cụm từ ghép tiếng Anh phổ biến từ dev_100 để tránh trùng từ khóa đơn lẻ
+    name = re.sub(r"\bDR\s+PEPPER\b", "DRPEPPER", name)
+    name = re.sub(r"\bCAR\s+WASH\b", "CARWASH", name)
+    name = re.sub(r"\bPIE\s+CRUST\b", "PIECRUST", name)
+    name = re.sub(r"\bNAIL\s+POLISH\b", "NAILPOLISH", name)
+    name = re.sub(r"\bNAIL\s+COLOR\b", "NAILCOLOR", name)
+    name = re.sub(r"\bNAIL\s+CLIPPER\b", "NAILCLIPPER", name)
+    name = re.sub(r"\bTANK\s+TOP\b", "TANKTOP", name)
     words = name.split()
     kept = []
     for w in words:
@@ -288,33 +337,49 @@ TAKEAWAY_MARK = re.compile(
 #   cộng +0.1 điểm cho nhóm tương ứng khi từ khóa bị cạnh tranh sát điểm.
 RESTAURANT_STORE_RE = re.compile(
     r"\b(?:RESTAURANT|RESTORAN|CAFE|COFFEE|KOPITIAM|BISTRO|KITCHEN|KITCHENETTE"
-    r"|SEAFOOD|PORRIDGE|NOODLE|SUSHI|RAMEN|WARAKUYA|UNIHAKKA|DOMINO|PIZZA|MCDONALD|KFC|STARBUCKS|TEALIVE"
-    r"|ROCKU|MENTAI|CONTENTO|ALI\s+BABA|AEON\s+TEBRAU)\b|F&B",
+    r"|SEAFOOD|PORRIDGE|NOODLE|SUSHI|RAMEN|WARAKUYA|UNIHAKKA|DOMINO|PIZZA|PIZZR|PIZZERIA|MCDONALD|KFC|STARBUCKS|TEALIVE"
+    r"|ROCKU|MENTAI|CONTENTO|ALI\s+BABA|AEON\s+TEBRAU"
+    r"|CURRY\s+HOUSE|GRILL|DINER|TACO|BURGER|DELI|STEAKHOUSE|PUB|EATERY|TAVERN)\b|F&B",
     re.I,
 )
+# [v8] Cửa hàng siêu thị/tạp hóa (đối xứng với RESTAURANT_STORE_RE): thực phẩm mua ở siêu thị thuộc 01 thay vì 11
+SUPERMARKET_STORE_RE = re.compile(
+    r"\b(?:WALMART|SAFEWAY|SHOPRITE|SHOPRIE|MORRISONS|TESCO|COSTCO|KROGER|ALDI"
+    r"|GROCERY|SUPERMARKET|HYPERMARKET|MINIMARKET|MARKET)\b",
+    re.I,
+)
+CARWASH_STORE_RE = re.compile(r"\b(?:CAR\s*WASH|AUTO\s*SPA)\b", re.I)
 STORE_CATEGORY_BOOST = (
     (re.compile(r"\b(?:PHARMACY|GUARDIAN|WATSONS|CARING)\b", re.I), "06"),
-    (re.compile(r"\b(?:STATIONER|STATIONERY|BOOKSTORE|POPULAR)\b", re.I), "09"),
+    (re.compile(r"\b(?:STATIONER|STATIONERY|BOOKSTORE|BOOKS|POPULAR)\b", re.I), "09"),
     (re.compile(r"\b(?:HARDWARE|FURNISHING|DIY|KAISON)\b", re.I), "05"),
+    (re.compile(r"\b(?:CAR\s*WASH|SHELL|PETRON|CHEVRON|EXXON|MOBIL)\b", re.I), "07"),
 )
 
-# [v7] Các từ khóa đặc trưng theo ngữ cảnh sản phẩm giúp gỡ xung đột từ khóa đa nghĩa:
+# [v7/v8] Các từ khóa đặc trưng theo ngữ cảnh sản phẩm giúp gỡ xung đột từ khóa đa nghĩa:
+GROCERY_PRIORITY_WORDS = {
+    "OATMEAL", "ROTINI", "PIECRUST", "STRAWBERRY", "TOMATO", "TOMATOES",
+    "CILANTRO", "PARSLEY", "GARLIC", "ONION", "ONIONS", "SALMON", "SALSA", "MOZZARELLA",
+}
 HARDWARE_PRIORITY_WORDS = {
     "CONTAINER", "SCISSOR", "SCISSORS", "STOOL", "TOLAK", "SUDU", "SPANNER",
     "ACRYLIC", "TESTPEN", "SUPERGLUE", "LED", "PADLOCK", "TAKKA", "CHOPPING",
     "CAULKING", "SCOURPAD", "SOURING", "ADAPTOR", "TRAILING", "SKT",
     "DENLIME", "CHOPSTICK", "TONGS", "SCALESCRAPER", "E27", "PLCE", "TUBE",
     "TUMBLER", "JUG", "WELDING", "KOBELCO", "REGULATOR", "MILUX", "CARTRIDGE",
+    "CUTLERY", "DOYLEY", "DOYLEYS",
 }
 TRANSPORT_PRIORITY_WORDS = {
     "SIGNAL", "CONDENSOR", "KOZI", "SC1201", "YAMLUBE", "MOTOR", "FILTER",
-    "LC135", "RXZ", "NUMBERPLASTIC", "BOOSTER",
+    "LC135", "RXZ", "NUMBERPLASTIC", "BOOSTER", "CARWASH", "SUV",
 }
 STATIONERY_PRIORITY_WORDS = {
     "CHIT", "NCR", "PUNCHER", "LFTIER", "BINDER", "CLIP", "MYCLIP", "VOUCHER", "MAXELL",
 }
 PERSONAL_CARE_PRIORITY_WORDS = {
     "FIRMING", "DELICADERMA", "DENTALFLOSS", "SCHTR",
+    "NIVEA", "CAREX", "DENTEK", "JOHNSONS", "SENSODYNE", "ANDREX", "LILLETS",
+    "NAILPOLISH", "NAILCOLOR", "NAILCLIPPER",
 }
 
 # [v5] Cải tiến 2 - Bộ nhớ tự học từ những lần người dùng sửa nhãn (Human-in-the-loop Memory):
@@ -492,6 +557,7 @@ def categorize_item(name, store=None):
         or "VEGETABLE" in words
         or "PNEAH" in words
         or "BEH" in words
+        or any(w in GROCERY_PRIORITY_WORDS for w in words)
         or re.search(r"\b\d+(?:\.\d+)?\s*KG\b", upper_name)
     ) and "01" in scores:
         scores.pop("11", None)
@@ -521,11 +587,16 @@ def categorize_item(name, store=None):
         for c in ("01", "05"):
             scores.pop(c, None)
 
-    # [v5] Áp dụng ngữ cảnh tên cửa hàng (nếu có truyền store):
+    # [v5/v8] Áp dụng ngữ cảnh tên cửa hàng (nếu có truyền store):
     if store:
+        if CARWASH_STORE_RE.search(store) and "05" in scores:
+            scores["07"] = max(scores.get("07", 0.0), scores.pop("05"))
         if RESTAURANT_STORE_RE.search(store) and "01" in scores and "02" not in scores:
             if not ("IQF" in words or "GARDENIA" in words or "DAUN" in words or "VEGETABLES" in words or re.search(r"\b\d+(?:\.\d+)?\s*KG\b", upper_name)):
                 scores["11"] = max(scores.get("11", 0.0), scores.pop("01"))
+        elif SUPERMARKET_STORE_RE.search(store) and "11" in scores and "02" not in scores:
+            if not any(c in scores for c in ("03", "05", "06", "07", "09", "13")):
+                scores["01"] = max(scores.get("01", 0.0), scores.pop("11"))
         for pattern, boost_code in STORE_CATEGORY_BOOST:
             if boost_code in scores and pattern.search(store):
                 scores[boost_code] = min(1.0, scores[boost_code] + 0.1)
