@@ -1,9 +1,11 @@
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
-import AppShell from "./components/AppShell.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ReportsPage from "./pages/ReportsPage.jsx";
+import AllReceiptsPage from "./pages/AllReceiptsPage.jsx";
+import AddReceiptPage from "./AddNewReceipt/AddReceiptPage.jsx";
+import ReceiptReviewPage from "./AddNewReceipt/ReceiptReviewPage.jsx";
 
 export default function App() {
   return (
@@ -12,6 +14,9 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/receipts" element={<AllReceiptsPage />} />
+        <Route path="/receipts/new" element={<AddReceiptPage />} />
+        <Route path="/receipts/new/review" element={<ReceiptReviewPage />} />
         <Route path="/reports" element={<ReportsPage />} />
       </Route>
 
