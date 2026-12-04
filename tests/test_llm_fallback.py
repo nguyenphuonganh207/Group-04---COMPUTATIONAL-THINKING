@@ -177,3 +177,37 @@ def test_loi_429_het_luot_thu_lai_thi_giu_other(monkeypatch):
     monkeypatch.setattr(llm.urllib.request, "urlopen", always_429)
     assert cat.categorize("QQQ FOUR") == ("Other", 0.0)
     assert not llm.CACHE_PATH.exists()
+
+
+def test_prefill_batch_tu_choi_placeholder_key(monkeypatch):
+    monkeypatch.setenv("SMART_RECEIPT_LLM", "1")
+    monkeypatch.setenv("GEMINI_API_KEY", "<dán_key_của_bạn_vào_đây>")
+    info = llm.prefill_batch([("ASAHI SUPER DRY", "BAR")])
+    assert info["batches"] == 0
+    assert info["error"] and "không hợp lệ" in info["error"]
+
+
+def test_prefill_batch_luu_cache_va_tiet_kiem_luot_goi(monkeypatch):
+    monkeypatch.setenv("SMART_RECEIPT_LLM", "1")
+    monkeypatch.setenv("GEMINI_API_KEY", "valid-test-key")
+    batch_calls = []
+
+    def fake_batch(items):
+        batch_calls.append(items)
+        return json.dumps([
+            {"id": idx, "category": "02" if "ASAHI" in name else "03", "confidence": 0.92, "reason": "ok"}
+            for idx, name, _ in items
+        ])
+
+    monkeypatch.setattr(llm, "_call_llm_batch", fake_batch)
+    info = llm.prefill_batch(
+        [("ASAHI SUPER DRY", "BAR"), ("SWIMWEAR", "TARGET"), ("DISC 10%", "SHOP")],
+        batch_size=10,
+        pause_seconds=0,
+    )
+    assert info == {"batches": 1, "cached_new": 2, "error": None}
+    assert len(batch_calls) == 1
+    # Sau khi prefill, classify() đọc thẳng từ cache (0 lần gọi _call_llm lẻ)
+    monkeypatch.setattr(llm, "_call_llm", lambda n, s: (_ for _ in ()).throw(AssertionError("phải trúng cache")))
+    assert llm.classify("ASAHI SUPER DRY", "BAR") == ("02", 0.8)
+    assert llm.classify("SWIMWEAR", "TARGET") == ("03", 0.8)

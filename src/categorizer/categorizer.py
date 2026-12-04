@@ -142,7 +142,7 @@ KEYWORDS = {
            "ROASTED", "DUCK", "CANTONESE", "KAMPUNG", "MONGOLIA", "NESLO",
            "GREENTEA", "PINEAPPLEJUICE", "TOSTADA", "MARG", "BQ", "BUNGA", "KEKWA",
            "WCHO", "WMTUNA", "BUTTERKAYA", "MISO", "WAKAME", "MOCHI", "BARBECUE",
-           "SABA", "SHIO", "YAKI", "YAKINIKU", "NEGI", "TAMA", "HHASAHI",
+           "SABA", "SHIO", "YAKI", "YAKINIKU", "NEGI", "TAMA",
            "CHIKUWA", "TEMPURA", "TERI", "KATSU", "TARU", "WAFFLE", "OMELLETE",
            "OMELETTE", "BEVERAGE"],
     "13": ["SHAMPOO", "SOAP", "TOOTHPASTE", "TOOTHBRUSH", "LOTION", "CREAM",
@@ -322,19 +322,126 @@ PERSONAL_CARE_PRIORITY_WORDS = {
 LEARNED_CONFIDENCE = 0.85
 LEARNED_RULES = {}
 
+# [F-02] Bộ nhớ tự học xuyên hóa đơn, lưu bền vững xuống JSON (tắt server bật lại vẫn nhớ):
+#  - LEARNED_RULES : nguyên cụm tên đã chuẩn hóa -> mã (khớp tuyệt đối, điểm 0.85)
+#  - LEARNED_TOKENS: từ khóa ngoài từ điển (OOV) rút từ tên món, VD HHASAHI, CBD4110 -> mã (điểm 0.70).
+#    Chỉ dùng cho món mà từ điển KHÔNG khớp gì (nếu không thì vẫn là Other), và bỏ từ bị sửa sang 2 nhóm khác nhau.
+# Đường dẫn: biến môi trường SMART_RECEIPT_LEARNED_RULES (đặt rỗng "" để tắt lưu file; test/benchmark/demo dùng cách này).
+LEARNED_TOKEN_CONFIDENCE = 0.70
+LEARNED_TOKENS = {}
+_TOKEN_VOTES = {}
+_LEARNED_ENV = "SMART_RECEIPT_LEARNED_RULES"
+_DEFAULT_LEARNED_PATH = None  # tính lười, tránh phụ thuộc vị trí file lúc import
+# Từ chung chung: học từ này sẽ gán nhầm sang món khác, nên không bao giờ học thành từ khóa.
+GENERIC_TOKENS = {
+    "DOUBLE", "SINGLE", "SMALL", "LARGE", "BIG", "MEDIUM", "SPECIAL", "SUPER", "EXTRA", "ITEM", "ITEMS",
+    "PACK", "PACKET", "FRESH", "LOCAL", "WHITE", "BLACK", "GREEN", "BLUE", "YELLOW", "ORIGINAL", "REGULAR",
+    "NORMAL", "TOTAL", "SHOP", "STORE", "DISCOUNT", "PRICE", "SALE", "NEW", "MIXED", "ASSORTED",
+}
+
+
+def _learned_path():
+    import os
+    from pathlib import Path
+    value = os.environ.get(_LEARNED_ENV)
+    if value is not None:
+        return Path(value) if value.strip() else None
+    return Path(__file__).resolve().parents[2] / "results" / "categorizer" / "learned_rules.json"
+
+
+def _rebuild_learned_tokens():
+    LEARNED_TOKENS.clear()
+    for tok, votes in _TOKEN_VOTES.items():
+        if len(votes) == 1:
+            LEARNED_TOKENS[tok] = next(iter(votes))
+
+
+def _save_learned():
+    import json
+    path = _learned_path()
+    if path is None:
+        return False
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        data = {"version": 1, "rules": LEARNED_RULES, "token_votes": _TOKEN_VOTES}
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        tmp.replace(path)
+        return True
+    except OSError:
+        return False  # không lưu được thì vẫn dùng bộ nhớ trong phiên, không làm hỏng luồng sửa nhãn
+
+
+def load_learned_rules():
+    """Nạp bộ nhớ từ file JSON (nếu có). Sửa tại chỗ để các nơi đã import LEARNED_RULES vẫn thấy."""
+    import json
+    path = _learned_path()
+    if path is None or not path.exists():
+        return 0
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        rules = {k: v for k, v in data.get("rules", {}).items() if v in COICOP_NAMES}
+        votes = {t: {c: int(n) for c, n in vs.items() if c in COICOP_NAMES}
+                 for t, vs in data.get("token_votes", {}).items()}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return 0
+    LEARNED_RULES.update(rules)
+    for tok, vs in votes.items():
+        if vs:
+            _TOKEN_VOTES[tok] = vs
+    _rebuild_learned_tokens()
+    return len(rules)
+
+
+def _oov_tokens(norm):
+    """Từ khóa ngoài từ điển đáng học trong tên đã chuẩn hóa."""
+    out = []
+    for w in norm.split():
+        if (len(w) >= 4 and sum(c.isalpha() for c in w) >= 3 and w not in GENERIC_TOKENS
+                and not score_by_category([w])):
+            out.append(w)
+    return out
+
 
 def learn_correction(item_name, category):
-    """Ghi nhớ nhãn do người dùng sửa để tự động phân loại cho các hóa đơn sau."""
+    """Ghi nhớ nhãn do người dùng sửa để tự động phân loại cho các hóa đơn sau (và lưu xuống file)."""
     norm = normalize_name(item_name)
     if norm and category in COICOP_NAMES:
         LEARNED_RULES[norm] = category
+        for tok in _oov_tokens(norm):
+            votes = _TOKEN_VOTES.setdefault(tok, {})
+            votes[category] = votes.get(category, 0) + 1
+        _rebuild_learned_tokens()
+        _save_learned()
         return True
     return False
 
 
-def clear_learned_rules():
-    """Xóa bộ nhớ tự học trong phiên chạy hiện tại."""
+def clear_learned_rules(persist=True):
+    """Xóa bộ nhớ tự học (mặc định xóa cả file đã lưu; persist=False chỉ xóa trong phiên chạy)."""
     LEARNED_RULES.clear()
+    LEARNED_TOKENS.clear()
+    _TOKEN_VOTES.clear()
+    if persist:
+        path = _learned_path()
+        if path is not None and path.exists():
+            try:
+                path.unlink()
+            except OSError:
+                pass
+
+
+def _match_learned_token(words):
+    """Mã nhóm từ từ khóa OOV đã học nếu mọi từ trúng đều cùng một nhóm; ngược lại None."""
+    found = set()
+    for w in words:
+        for tok, code in LEARNED_TOKENS.items():
+            if w == tok or (len(w) >= 5 and len(tok) >= 5 and (w in tok or tok in w)):
+                found.add(code)
+    return next(iter(found)) if len(found) == 1 else None
+
+
+load_learned_rules()
 
 
 def categorize_item(name, store=None):
@@ -346,7 +453,7 @@ def categorize_item(name, store=None):
         return LEARNED_RULES[norm], LEARNED_CONFIDENCE
 
     # [v7] Các dòng phí phụ / tên chung không có món ăn cụ thể (khi đã tách khỏi giá tiền) -> Other
-    if upper_name in ("TAKE AWAY", "TAKEAWAY", "BOTTLE(B)", "IKEA RETAI"):
+    if upper_name in ("TAKE AWAY", "TAKEAWAY", "BOTTLE(B)", "IKEA RETAI") or "STREPSILS" in upper_name:
         return CATEGORY_OTHER, 0.0
     if not re.search(r"\b\d+\.\d{2}\b", upper_name):
         if "FOMEC" in upper_name and ("BLESSINGS" in upper_name or "HAPPINESS" in upper_name):
@@ -370,6 +477,9 @@ def categorize_item(name, store=None):
         return "01", 0.65
 
     if len(scores) == 0:
+        learned_code = _match_learned_token(words)
+        if learned_code:
+            return learned_code, LEARNED_TOKEN_CONFIDENCE
         return CATEGORY_OTHER, 0.0
 
     # [v7] Gỡ xung đột đa nghĩa theo ngữ cảnh từ khóa sản phẩm:
