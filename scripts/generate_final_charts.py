@@ -23,7 +23,7 @@ COICOP_LABELS = [
     "06\nHealth", "07\nTransport", "09\nStationery", "11\nRestaurant", "13\nPersonal",
 ]
 KEYS = ["m1", "m2", "m3", "m4", "m5"]
-NAMES = ["M1\nRule thô", "M2\nRule v8", "M3\nTF-IDF ML", "M4\nAgent thuần", "M5\nHybrid (0.6)"]
+NAMES = ["M1\nRule thô", "M2\nRule v8", "M3\nTF-IDF ML", "M4\nAgent thuần", "M5\nHybrid (0.80)"]
 
 plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Arial"]
 
@@ -88,7 +88,7 @@ w2 = 0.19
 plot_models = [
     ("m2", "M2 Rule v8", "#3b82f6"),
     ("m3", "M3 TF-IDF ML (dev_170)", "#f59e0b"),
-    ("m5", "M5 Hybrid v8 (0.6)", "#10b981"),
+    ("m5", "M5 Hybrid v8 (gate 0.80)", "#10b981"),
     ("m4", "M4 Agent thuần", "#8b5cf6"),
 ]
 offsets = [-1.5 * w2, -0.5 * w2, 0.5 * w2, 1.5 * w2]
@@ -105,7 +105,7 @@ ax.set_xticks(xc)
 ax.set_xticklabels(COICOP_LABELS, fontsize=9)
 ax.set_ylim(0, 114)
 ax.set_ylabel("F1-Score (%)")
-ax.set_title("F1-Score trên đủ 9/9 nhóm COICOP (M5 Hybrid v8 đạt 0.74–0.92 đồng đều cả 9 nhóm; M3 vẫn 0 ở 03, 07, 13)", fontweight="bold", pad=32)
+ax.set_title("F1-Score trên đủ 9/9 nhóm COICOP (M5 Hybrid v8 gate 0.80 đạt Macro-F1 0.880, sát nút M4 0.891)", fontweight="bold", pad=32)
 ax.grid(axis="y", alpha=0.3)
 ax.legend(ncol=4, loc="lower center", bbox_to_anchor=(0.5, 1.01), fontsize=8.8, frameon=True)
 fig.tight_layout()
@@ -116,7 +116,7 @@ plt.close(fig)
 # ---- Chart 3: Before vs After adding 50 WildReceipt dev receipts ----
 fig, ax = plt.subplots(figsize=(10.5, 4.8))
 ba_keys = ["m1", "m2", "m3", "m5", "m4"]
-ba_names = ["M1\nRule thô", "M2\nRule (v7 → v8)", "M3\nTF-IDF ML", "M5\nHybrid (0.6)", "M4\nAgent thuần"]
+ba_names = ["M1\nRule thô", "M2\nRule (v7 → v8)", "M3\nTF-IDF ML", "M5\nHybrid (0.6→0.8)", "M4\nAgent thuần"]
 xb = np.arange(len(ba_keys))
 wb = 0.34
 b_vals = [pct(before[k]["metrics"]["accuracy"]) for k in ba_keys]
