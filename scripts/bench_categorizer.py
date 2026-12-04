@@ -13,7 +13,10 @@ Quy ước đo (theo quy tắc 7 của định nghĩa nhãn):
   - Tên item = raw_line (xấp xỉ; trên dev đã kiểm tra trùng kết quả với name do parser của Hà tạo ra).
   - corrections/receipt (mô phỏng) = số item dự đoán khác nhãn thật, chia số receipt.
 """
-import csv, hashlib, importlib.util, json, re, sys
+import csv, hashlib, importlib.util, json, os, re, sys
+
+# Benchmark phải tái lập được: không nạp bộ nhớ tự học của người dùng (learned_rules.json)
+os.environ.setdefault("SMART_RECEIPT_LEARNED_RULES", "")
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path

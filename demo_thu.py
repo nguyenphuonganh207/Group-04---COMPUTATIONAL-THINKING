@@ -3,9 +3,12 @@
 Chạy từ thư mục gốc của repo:
     python demo_thu.py            (đặt file này ở thư mục gốc repo)
 """
+import os
 import sys
 from pathlib import Path
 
+# Demo không được ghi đè/xóa bộ nhớ tự học thật (results/categorizer/learned_rules.json)
+os.environ.setdefault("SMART_RECEIPT_LEARNED_RULES", "")
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src" / "categorizer"))
 import categorizer as cat
 import correction as cor
