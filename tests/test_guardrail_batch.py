@@ -1,6 +1,9 @@
 from pathlib import Path
 
 from scripts.guardrail_batch_check import evaluate_file, load_ocr
+from guardrail.splits import load_nguyen_splits
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _ocr_row(text: str, right: int = 100) -> str:
@@ -62,3 +65,11 @@ def test_missing_ocr_file_is_reported_as_processing_error(tmp_path: Path):
     assert result["status"] == "PROCESSING_ERROR"
     assert result["is_receipt"] == ""
     assert "Could not read OCR file" in result["errors"]
+
+
+def test_nguyen_evaluation_split_is_complete_and_has_no_leakage():
+    dev_ids, test_ids = load_nguyen_splits(ROOT)
+
+    assert len(dev_ids) == 120
+    assert len(test_ids) == 80
+    assert set(dev_ids).isdisjoint(test_ids)

@@ -1,16 +1,15 @@
 """W02: Evaluate Nguyen's standalone receipt guardrail on Test receipts."""
 
 import csv
-import json
 import statistics
 import time
 from pathlib import Path
 
 from guardrail import check_receipt
+from guardrail.splits import load_nguyen_splits
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "raw" / "box"
-SPLIT_FILE = ROOT / "data" / "splits" / "receipt_splits_nguyen.json"
 OUT_DIR = ROOT / "output"
 
 
@@ -35,8 +34,7 @@ def load_ocr(path):
 
 
 def main():
-    split_data = json.loads(SPLIT_FILE.read_text(encoding="utf-8"))
-    test_ids = split_data["test"]
+    _, test_ids = load_nguyen_splits(ROOT)
     OUT_DIR.mkdir(exist_ok=True)
 
     thresholds = range(3, 9)

@@ -10,7 +10,7 @@ The Receipt Guardrail is a standalone evidence-scoring checker that determines w
 - Scores each receipt on evidence strength (max 8 points)
 - Accepts when score >= 5, has >= 1 item line, has TOTAL + amount, and is not a statement
 - Returns `{"is_receipt": bool, "score": int, "reasons": list[str]}`
-- Integrated into the receipt upload API at `/api/receipts/parse`
+- This branch provides the standalone OCR-box Guardrail and evaluation tools. The FastAPI upload/parser integration is maintained on `feature/han-frontend-web`, not in this branch.
 
 ### Source files
 - `src/guardrail/checker.py` — core evidence-scoring checker
@@ -21,8 +21,6 @@ The Receipt Guardrail is a standalone evidence-scoring checker that determines w
 - `scripts/guardrail_dev_check.py` — Dev split evaluation (thresholds 3-8)
 - `scripts/guardrail_test_check.py` — Test split evaluation (thresholds 3-8)
 - `scripts/guardrail_batch_check.py` — full OCR-box batch audit
-- `scripts/receipt_api_batch_check.py` — upload API batch evaluation
-- `scripts/full_pipeline_batch_check.py` — full pipeline batch evaluation
 - `scripts/prepare_data.py` — data preparation for evaluation
 - `data/splits/receipt_splits_nguyen.json` — 120 Dev / 80 Test split
 - `data/splits/ground_truth.json` — ground truth for Dev receipts
@@ -53,4 +51,4 @@ PYTHONPATH=src python -m pytest -q backend/tests
 ### W01–W03 status
 - **W01** (standalone evidence-scoring checker): Complete — `src/guardrail/checker.py`
 - **W02** (Dev/Test evaluation on curated split): Complete — 120 Dev / 80 Test, threshold 5 default
-- **W03** (integration): Scripts and docs added; formal W03 requirements not yet specified in project docs
+- **W03**: Formal assignment/acceptance criteria are not present in this repository. This branch validates the standalone OCR-box workflow; API/UI integration lives on `feature/han-frontend-web` and is not part of this branch's source tree.

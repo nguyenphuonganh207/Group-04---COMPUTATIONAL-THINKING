@@ -57,7 +57,9 @@ def write_csv(path, rows):
     if not rows:
         return
     with path.open("w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer = csv.DictWriter(
+            f, fieldnames=list(rows[0].keys()), lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(rows)
 
@@ -149,9 +151,9 @@ def main():
                 "reasons": " | ".join(result["reasons"]),
             })
 
-    write_csv(OUT_DIR / "guardrail_dev_results.csv", dev_rows)
-    write_csv(OUT_DIR / "guardrail_dev_threshold_comparison.csv", threshold_rows)
-    write_csv(OUT_DIR / "guardrail_negative_results.csv", negative_rows)
+    write_csv(OUT_DIR / "guardrail_legacy_dev_results.csv", dev_rows)
+    write_csv(OUT_DIR / "guardrail_legacy_dev_threshold_comparison.csv", threshold_rows)
+    write_csv(OUT_DIR / "guardrail_legacy_negative_results.csv", negative_rows)
 
     # Tổng hợp kết quả negative theo threshold.
     negative_summary = []
@@ -167,7 +169,7 @@ def main():
             ),
         })
 
-    with (OUT_DIR / "guardrail_metrics.json").open("w", encoding="utf-8") as f:
+    with (OUT_DIR / "guardrail_legacy_metrics.json").open("w", encoding="utf-8") as f:
         json.dump({
             "dev_count": len(dev_data),
             "negative_count": len(negative_data),
@@ -227,7 +229,7 @@ def main():
         "- Threshold selection should consider both Dev recall and negative rejection.",
     ]
 
-    (OUT_DIR / "guardrail_w02_report.md").write_text(
+    (OUT_DIR / "guardrail_legacy_w02_report.md").write_text(
         "\n".join(report) + "\n", encoding="utf-8"
     )
 
@@ -254,11 +256,11 @@ def main():
 
     print("\nOutput files:")
     for name in [
-        "guardrail_dev_results.csv",
-        "guardrail_dev_threshold_comparison.csv",
-        "guardrail_negative_results.csv",
-        "guardrail_metrics.json",
-        "guardrail_w02_report.md",
+        "guardrail_legacy_dev_results.csv",
+        "guardrail_legacy_dev_threshold_comparison.csv",
+        "guardrail_legacy_negative_results.csv",
+        "guardrail_legacy_metrics.json",
+        "guardrail_legacy_w02_report.md",
     ]:
         print(f"- output/{name}")
 
