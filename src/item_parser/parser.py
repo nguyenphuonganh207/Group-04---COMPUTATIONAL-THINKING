@@ -19,7 +19,9 @@ SKIP_LINE = re.compile(
     r"|TOT\s*QTY|ITEM\s+(?:COUNT|QTY|PROMO)|PERIOD\s+OFFER"
     r"|SVC\s+CHG|MDS\s+CHARGE|BALANCE\s+(?:BEFORE|AFTER)|DIS\d+"
     r"|CASH\s+PROMOTION|TOTAL\s+SAVING|TENDER|POINTS?\s+REDEEM(?:ED)?"
-    r"|CREDIT\s+CARD|DEBIT\s+CARD|REBATE)\b"
+    r"|CREDIT\s+CARD|DEBIT\s+CARD|REBATE|SVC[\s_]+CHARGE"
+    r"|SUB\s*[-]?\s*(?:TOTA[L\[|]?|IOTA[L\[|]?)|SUATOTA[L\]]|IOTAL)(?!\w)"
+    r"|\bTOTA\s*[\[]\s+(?=\d)"
     r"|^\s*@\s*\d*\s*[xX]?\b"
     r"|^\s*QTY\s*:?\s*\d"
     r"|^\s*[\d.]+\s+LITRES?\s+PUMP\b",
@@ -178,6 +180,8 @@ def parse_item(text: str):
     if SKIP_LINE.search(text):
         return None
 
+    # Normalize OCR spaces around decimal dots (e.g. '42 .80', '8 . 39' -> '42.80', '8.39').
+    text = re.sub(r"(\d)\s*\.\s*(\d{2})\b", r"\1.\2", text)
     m = PRICE_AT_END.search(text)
     if not m:
         return None  # no price at the end of the line

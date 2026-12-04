@@ -340,7 +340,9 @@ def _only_unit_words(name: str) -> bool:
     return bool(words) and all(w in UNIT_WORDS for w in words)
 
 def needs_llm(items: List[dict]) -> bool:
-    """True when at least one rule-based name is empty, has no real word or looks like a code."""
+    """True when no items were parsed or at least one rule-based name is suspicious."""
+    if not items:
+        return True
     for item in items:
         name = (item.get("name") or "").strip()
         if not name or _is_weak_name(name) or _only_unit_words(name) or CODE_LIKE_NAME.search(name):
@@ -370,7 +372,7 @@ def refine_items(rule_items: List[dict], body_lines: List[dict]) -> List[dict]:
     """Ask the LLM for names and quantities and keep its answer only if it passes the checks."""
     lines = [ln.get("text", "").strip() for ln in body_lines
              if ln.get("region") == "BODY" and ln.get("text", "").strip()]
-    if not rule_items or not lines or len(lines) > MAX_BODY_LINES:
+    if not lines or len(lines) > MAX_BODY_LINES:
         STATS["skipped"] += 1
         return rule_items
 
