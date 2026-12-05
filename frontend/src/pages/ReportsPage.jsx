@@ -39,12 +39,14 @@ const DEFAULT_MODELS_BENCHMARK = [
   { id: "M5 (Proposed Hybrid)", arch: "Hybrid Rule (M2) + Cached Gemini + Auto-Learn", acc: "92.5%", f1: "0.89", tier3: "84.0%", other: "6.5%", api: "~14.5%", latency: "~74 ms", best: true },
 ];
 
+// Nguồn: output/milestone1_threshold_comparison.csv (200 Test + 35 negative, checker unmodified).
+// Chạy lại: python3 scripts/evaluate_guardrail_w02_milestone1.py
 const GUARDRAIL_TRADEOFF = [
-  { threshold: "3 / 8", recall: "100.0% (200/200)", spec: "68.6% (24/35)", leaked: "11 mẫu lọt", note: "Quá lỏng — để lọt nhiều Menu & Báo giá" },
-  { threshold: "4 / 8", recall: "99.5% (199/200)", spec: "82.9% (29/35)", leaked: "6 mẫu lọt", note: "Vẫn lọt Pro-forma Invoice có dòng thuế" },
-  { threshold: "5 / 8 (Tối ưu)", recall: "99.0% (198/200)", spec: "91.4% (32/35)", leaked: "3 mẫu lọt", note: "Cân bằng tối ưu (chỉ lọt 3 Quotation B2B)", optimal: true },
-  { threshold: "6 / 8", recall: "92.5% (185/200)", spec: "97.1% (34/35)", leaked: "1 mẫu lọt", note: "Chặn nhầm 15 hóa đơn thật thiếu mã thuế/ngày" },
-  { threshold: "7 / 8", recall: "78.0% (156/200)", spec: "100.0% (35/35)", leaked: "0 mẫu lọt", note: "Quá khắt khe — từ chối 22% hóa đơn hợp lệ" },
+  { threshold: "3 / 8", recall: "85.5% (171/200)", spec: "40.0% (14/35)", leaked: "21 mẫu lọt", note: "Quá lỏng — để lọt nhiều Menu & Báo giá" },
+  { threshold: "4 / 8", recall: "73.0% (146/200)", spec: "54.29% (19/35)", leaked: "16 mẫu lọt", note: "Recall giảm mạnh khi specificity vẫn thấp" },
+  { threshold: "5 / 8", recall: "59.5% (119/200)", spec: "62.86% (22/35)", leaked: "13 mẫu lọt", note: "Cân bằng đã chọn — lọt 6 Quotation/Invoice/Bill Hard Adversarial", optimal: true },
+  { threshold: "6 / 8", recall: "54.0% (108/200)", spec: "68.57% (24/35)", leaked: "11 mẫu lọt", note: "Specificity tăng ít, recall tiếp tục giảm" },
+  { threshold: "7 / 8", recall: "50.5% (101/200)", spec: "74.29% (26/35)", leaked: "9 mẫu lọt", note: "Quá khắt khe — từ chối gần 50% hóa đơn hợp lệ" },
 ];
 
 export default function ReportsPage() {
@@ -266,7 +268,7 @@ export default function ReportsPage() {
           <h2 className="panel-title">
             3. Bảng đánh đổi ngưỡng Guardrail (3/8 → 7/8) trên 200 đơn thật + 35 mẫu Negative
           </h2>
-          <span className="tag-pill">Ngưỡng chọn: 5/8 (Chặn 91.4%)</span>
+          <span className="tag-pill">Ngưỡng chọn: 5/8 (Chặn 22/35 = 62.86%)</span>
         </div>
         <div className="table-wrap">
           <table className="cartoon-table">
