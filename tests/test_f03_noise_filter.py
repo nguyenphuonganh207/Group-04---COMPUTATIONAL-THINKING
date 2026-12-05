@@ -12,6 +12,8 @@ def test_skip_payment_and_promo_lines():
         "CREDIT CARD 45.00",
         "DEBIT CARD 20.00",
         "REBATE 2.50",
+        "ItemPrice 12.00 YouSave 9.60",
+        "ItemPr ce 10.00 YouSave 8.00",
     ]:
         assert parse_item(text) is None, f"Expected None for {text!r}"
 

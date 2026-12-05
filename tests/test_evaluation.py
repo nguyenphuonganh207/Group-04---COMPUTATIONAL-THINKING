@@ -45,6 +45,21 @@ def test_name_ignores_case_and_extra_spaces():
     result = evaluate_items([_it("cola  ", 1, 260)], [COLA])
     assert result["f1"] == 1.0
 
+def test_name_ignores_spaces_between_words():
+    predicted = [_it("Athletic Shoe", 1, 5500)]
+    truth = [_it("AthleticShoe", 1, 5500)]
+
+    assert evaluate_items(predicted, truth)["f1"] == 1.0
+    assert evaluate_fields(predicted, truth)["name_matched"] == 1
+
+def test_name_normalization_does_not_ignore_punctuation():
+    result = evaluate_items(
+        [_it("B-PREMIUM RUM", 1, 1000)],
+        [_it("B PREMIUM RUM", 1, 1000)],
+    )
+
+    assert result["f1"] == 0.0
+
 def test_both_empty_is_perfect():
     assert evaluate_items([], [])["f1"] == 1.0
 
