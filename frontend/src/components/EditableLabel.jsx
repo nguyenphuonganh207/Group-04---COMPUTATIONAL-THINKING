@@ -46,6 +46,7 @@ export default function EditableLabel({
         receipt_id: receiptId,
         item_index: item.index,
         manual_label: nextLabel,
+        learn: true,
       });
       onChanged?.(updatedReceipt);
     } catch (requestError) {
@@ -64,7 +65,7 @@ export default function EditableLabel({
         disabled={saving}
         aria-haspopup="listbox"
         aria-label={`Category: ${shownName}. Edit manual label`}
-        title={error || (hasManual ? "Manually labeled. Click to change or restore prediction." : "Assign a manual category")}
+        title={error || (hasManual ? "Manually labeled & saved to learned_rules.json. Click to change or restore." : "Assign a COICOP category (auto-saved to learned_rules.json)")}
         onClick={() => setEditing(true)}
       >
         {saving ? "Saving…" : shownName}

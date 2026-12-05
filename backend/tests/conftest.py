@@ -14,3 +14,5 @@ if "APP_DATA_DIR" not in os.environ:
     os.environ["APP_DATA_DIR"] = _TEST_DATA_DIR
     atexit.register(shutil.rmtree, _TEST_DATA_DIR, True)
 
+# Không ghi đè file results/categorizer/learned_rules.json thật khi chạy pytest
+os.environ.setdefault("SMART_RECEIPT_LEARNED_RULES", "")
