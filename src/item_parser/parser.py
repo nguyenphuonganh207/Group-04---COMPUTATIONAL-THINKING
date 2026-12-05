@@ -6,7 +6,7 @@ from .money import to_cents
 # followed by a tax or service code (e.g. "2.60 S", "150.00 SVC", "2.40 T1").
 PRICE_AT_END = re.compile(
     r"(?:\bRM\s*)?(-\d+\.\d{2}|\d+\.\d{2}-?)"
-    r"\s*(?:[A-Za-z]{0,3}|[A-Za-z]{1,3}\d{1,2})\s*$"
+    r"\s*(?:[A-Za-z]{0,3}|[A-Za-z]{1,3}\d{1,2}|\$)\s*$"
 )
 # Optional quantity at the start of a line (e.g. "2 x "). At most 3 digits, so a
 # barcode followed by an X is not read as a quantity.

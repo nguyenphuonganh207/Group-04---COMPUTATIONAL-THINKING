@@ -101,6 +101,13 @@ def test_trailing_alphanumeric_tax_code():
     assert it["name"] == "TODD GRLS APPAR"
     assert it["quantity"] == 1 and it["line_total"] == 240
 
+def test_trailing_dollar_currency_symbol():
+    item = parse_item("WOx PERF-BRS MS 5.00 $")
+
+    assert item is not None
+    assert item["name"] == "WOx PERF-BRS MS"
+    assert item["line_total"] == 500
+
 def test_price_without_name():
     assert parse_item("2 x 5.20") is None
 
