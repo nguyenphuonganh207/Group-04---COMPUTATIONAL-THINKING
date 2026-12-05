@@ -102,6 +102,15 @@ def test_weak_numeric_item_without_long_code_is_kept():
 def test_name_keeps_unit_text():
     assert parse_item("MILK 1L 6.50")["name"] == "MILK 1L"
 
+def test_standalone_e_tax_marker_is_removed_from_item_name():
+    item = parse_item("HOT COFFEE E 3.20")
+
+    assert item is not None
+    assert item["name"] == "HOT COFFEE"
+
+    # A final E inside a product name is not a standalone marker.
+    assert parse_item("COFFEE 3.20")["name"] == "COFFEE"
+
 @pytest.mark.parametrize("line", ["GST 6% 0.39", "ROUNDING 0.01", "CASH 20.00"])
 def test_non_item_lines_skipped(line):
     assert parse_item(line) is None

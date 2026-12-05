@@ -163,7 +163,9 @@ def _split_qty_unit(tokens: list, line_total: int, explicit_qty=None):
 
 
 # Noise at the end of a name: long barcodes, symbols, a lone 1, or bracketed tax codes.
-TRAILING_NOISE = re.compile(r"^(?:\d{8,}|[@*#^]+|1|\[(?:SR|ZRL?|TX|[TSE])\])$", re.IGNORECASE)
+TRAILING_NOISE = re.compile(
+    r"^(?:\d{8,}|[@*#^]+|1|E|\[(?:SR|ZRL?|TX|[TSE])\])$", re.IGNORECASE
+)
 _TRAILING_AT_UNIT = re.compile(r"^(?:SET|PCS?|UNIT|EA|BOX|PKT)$", re.IGNORECASE)
 
 
