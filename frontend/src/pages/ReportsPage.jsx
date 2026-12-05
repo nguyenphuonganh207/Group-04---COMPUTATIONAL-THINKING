@@ -33,9 +33,9 @@ const COICOP_COVERAGE_200 = [
 // Số liệu thực tế từ Bao_cao_So_sanh_5_Model_Final_Thu.md (701 món / 200 đơn Test)
 const MODELS_BENCHMARK = {
   upgraded: [
-    { id: "M1 (Rule thô)", arch: "Khớp từ khóa nguyên từ (Dev 170)", acc: "34.2%", sroie: "73.6%", wild: "16.2%", f1: "0.411", other: "60.9%", api: "0%" },
+    { id: "M1 (Rule thô)", arch: "Khớp từ khóa nguyên từ (Dev 100)", acc: "34.2%", sroie: "73.6%", wild: "16.2%", f1: "0.411", other: "60.9%", api: "0%" },
     { id: "M2 (Rule v8)", arch: "Ngữ cảnh + Fuzzy OCR + Từ điển mở rộng", acc: "53.8%", sroie: "97.7%", wild: "33.7%", f1: "0.583", other: "39.2%", api: "0%" },
-    { id: "M3 (Classical ML)", arch: "TF-IDF + LogisticRegression (Train 570 dev)", acc: "35.0%", sroie: "54.1%", wild: "26.2%", f1: "0.258", other: "63.1%", api: "0%" },
+    { id: "M3 (Classical ML)", arch: "TF-IDF + LogisticRegression (Train 420 dev)", acc: "27.8%", sroie: "36.8%", wild: "23.7%", f1: "0.175", other: "69.9%", api: "0%" },
     { id: "M4 (Agent thuần)", arch: "Gemini 3.5 Flash-Lite (100% mặt hàng)", acc: "88.4%", sroie: "87.7%", wild: "88.8%", f1: "0.891", other: "7.8%", api: "100% (701)" },
     { id: "M5 (Hybrid v8)", arch: "Rule v8 (conf ≥ 0.80) + Gemini + Auto-Learn", acc: "85.9%", sroie: "95.0%", wild: "81.7%", f1: "0.880", other: "6.7%", api: "54.2% (-45.8%)", best: true },
   ],
@@ -248,7 +248,7 @@ export default function ReportsPage() {
                 background: catPhase === "upgraded" ? "var(--green)" : "#fff",
               }}
             >
-              Sau nâng cấp (Dev 170 + v8)
+              Sau nâng cấp (Dev 100 + v8)
             </button>
             <button
               type="button"

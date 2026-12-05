@@ -15,8 +15,8 @@ except ImportError:  # chạy riêng lẻ / pytest import trực tiếp
 # Ngưỡng: điểm >= ngưỡng thì gán category, thấp hơn thì cho vào "Other"
 # Đã chọn lại trên dữ liệu dev ở tuần 2 (khảo sát trên tập dev 160 item benchmark & 398 item pipeline)
 THRESHOLD = 0.6
-# [v8] Ngưỡng tin Luật riêng cho chế độ Hybrid (khi bật LLM): chọn trên dev_170 (627 món),
-# nơi khớp yếu < 0.80 (0.65-0.75) chỉ đúng 70.3% (mức 0.70 chỉ 47.1%), còn >= 0.80 đúng 92.0%.
+# [v8] Ngưỡng tin Luật riêng cho chế độ Hybrid (khi bật LLM): chọn trên dev_100 (100 đơn / 444 món),
+# nơi khớp yếu < 0.80 (0.65-0.75) chỉ đúng 63.3% (19/30; mức 0.70 chỉ 47.1%), còn >= 0.80 đúng 88.3% (249/282).
 # Khi bật LLM, các ca Other hoặc khớp yếu (< 0.80) được đẩy sang Gemini kiểm tra (nếu API lỗi vẫn giữ kết quả luật).
 HYBRID_RULE_MIN_CONF = 0.8
 
