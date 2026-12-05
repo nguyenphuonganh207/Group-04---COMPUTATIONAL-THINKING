@@ -1,0 +1,415 @@
+/* Multi-receipt Review Modal with Portrait Left Panel & Slide-out Raw OCR Drawer */
+.sr-cartoon .brm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 24px 24px;
+  background: rgba(16, 26, 20, 0.56);
+  backdrop-filter: blur(2.5px);
+  animation: brm-fade-in 0.18s ease-out;
+}
+
+@keyframes brm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sr-cartoon .brm-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(510px, calc(100vw - 48px));
+  height: min(740px, calc(100vh - 72px));
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 10px 0 var(--ink);
+  font-family: "Fredoka", "Inter", system-ui, sans-serif;
+  transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sr-cartoon .brm-shell.is-ocr-open {
+  width: min(940px, calc(100vw - 48px));
+}
+
+/* Top Centered Pagination Pill (Receipt 1/N) */
+.sr-cartoon .brm-top-pill {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.sr-cartoon .brm-nav-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  color: var(--ink);
+  transition: transform 0.1s ease, background-color 0.12s ease;
+}
+
+.sr-cartoon .brm-nav-btn:hover:not(:disabled) {
+  background: var(--yellow);
+  transform: translateY(-1px);
+}
+
+.sr-cartoon .brm-nav-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.sr-cartoon .brm-nav-count {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+/* Top-right Close Button */
+.sr-cartoon .brm-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 15;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink);
+  transition: transform 0.1s ease, background-color 0.12s ease;
+}
+
+.sr-cartoon .brm-close-btn:hover {
+  background: var(--pink);
+  transform: translateY(-1px);
+}
+
+/* Split Body Container */
+.sr-cartoon .brm-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  position: relative;
+}
+
+/* Portrait Left Panel: Review & Edit Receipt */
+.sr-cartoon .brm-review-pane {
+  position: relative;
+  flex: 0 0 min(505px, calc(100vw - 53px));
+  width: min(505px, calc(100vw - 53px));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 46px 20px 14px;
+}
+
+.sr-cartoon .brm-review-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 10px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sr-cartoon .brm-review-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Middle-Right Toggle Button */
+.sr-cartoon .brm-ocr-toggle {
+  position: absolute;
+  top: 50%;
+  right: -18px;
+  transform: translate(86%, -50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.14s ease,
+    padding 0.2s ease,
+    right 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sr-cartoon .brm-ocr-toggle:hover {
+  background: var(--yellow);
+}
+
+.sr-cartoon .brm-ocr-toggle.is-open {
+  right: -17px;
+  transform: translate(0, -50%);
+  width: 34px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--cream);
+}
+
+.sr-cartoon .brm-ocr-toggle.is-open:hover {
+  background: var(--yellow);
+}
+
+/* Right Slide-out Panel: Raw OCR Data */
+.sr-cartoon .brm-ocr-pane {
+  flex: 0 0 0;
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  border-left: 0 solid var(--ink);
+  transition:
+    flex-basis 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    border-left-width 0.2s ease;
+}
+
+.sr-cartoon .brm-shell.is-ocr-open .brm-ocr-pane {
+  flex: 1 1 430px;
+  width: 430px;
+  opacity: 1;
+  border-left-width: 2.5px;
+}
+
+.sr-cartoon .brm-ocr-inner {
+  width: 100%;
+  min-width: 360px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 46px 22px 14px 26px;
+}
+
+.sr-cartoon .brm-ocr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sr-cartoon .brm-ocr-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sr-cartoon .brm-ocr-badge {
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+.sr-cartoon .brm-ocr-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sr-cartoon .brm-ocr-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.sr-cartoon .brm-ocr-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sr-cartoon .brm-reg {
+  flex-shrink: 0;
+  min-width: 56px;
+  text-align: center;
+  padding: 1px 7px;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+}
+
+.sr-cartoon .brm-reg--header {
+  background: var(--blue);
+}
+
+.sr-cartoon .brm-reg--body {
+  background: var(--yellow);
+}
+
+.sr-cartoon .brm-reg--footer {
+  background: var(--pink);
+}
+
+.sr-cartoon .brm-ocr-text {
+  word-break: break-word;
+  color: var(--ink);
+}
+
+.sr-cartoon .brm-ocr-empty {
+  margin: auto 0;
+  text-align: center;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* Modal Footer (Save button at far bottom-right) */
+.sr-cartoon .brm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px 16px;
+  border-top: 2px solid rgba(17, 17, 17, 0.12);
+  background: var(--paper);
+  border-radius: 0 0 24px 24px;
+}
+
+.sr-cartoon .brm-footer-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sr-cartoon .brm-filename {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.sr-cartoon .brm-saved-progress {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--cream);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+.sr-cartoon .brm-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.sr-cartoon .brm-save-btn {
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 16.5px;
+  font-weight: 700;
+  padding: 8px 20px;
+}
+
+/* Mobile / narrow screens */
+@media (max-width: 960px) {
+  .sr-cartoon .brm-backdrop {
+    padding: 32px 12px 16px;
+  }
+  .sr-cartoon .brm-shell,
+  .sr-cartoon .brm-shell.is-ocr-open {
+    width: calc(100vw - 24px);
+    max-width: 540px;
+    height: min(86vh, 760px);
+  }
+  .sr-cartoon .brm-body {
+    flex-direction: column;
+  }
+  .sr-cartoon .brm-review-pane {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+  }
+  .sr-cartoon .brm-ocr-toggle {
+    top: auto;
+    bottom: 8px;
+    right: 16px;
+    transform: none;
+  }
+  .sr-cartoon .brm-ocr-toggle.is-open {
+    top: auto;
+    bottom: 8px;
+    right: 16px;
+    transform: none;
+    width: auto;
+    height: auto;
+    padding: 6px 12px;
+  }
+  .sr-cartoon .brm-shell.is-ocr-open .brm-ocr-pane {
+    flex: 0 0 42%;
+    width: 100%;
+    border-left-width: 0;
+    border-top: 2.5px solid var(--ink);
+  }
+  .sr-cartoon .brm-ocr-inner {
+    min-width: 0;
+    padding: 14px 18px;
+  }
+}

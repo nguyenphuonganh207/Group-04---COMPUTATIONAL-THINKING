@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CartoonLayout } from "../components/CartoonLayout.jsx";
-import ReceiptReviewEditor from "../components/ReceiptReviewEditor.jsx";
+import BatchReceiptModal from "../components/BatchReceiptModal.jsx";
 import {
   analyzeReceipt,
   getSamples,
@@ -20,11 +20,14 @@ export default function AddReceiptPage() {
   const [samples, setSamples] = useState([]);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingLabel, setLoadingLabel] = useState("Reading...");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // Chế độ Review đầy đủ từ Pipeline 7 bước (file .txt hoặc mẫu thử)
-  const [reviewState, setReviewState] = useState(null);
+  // Batch queue & popup modal state (supports 1 or multiple receipts)
+  const [batchItems, setBatchItems] = useState([]);
+  const [batchIndex, setBatchIndex] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
 
   // Chế độ form đơn giản cho CSV hoặc nhập tay hoàn toàn
@@ -44,13 +47,16 @@ export default function AddReceiptPage() {
 
   const handleLoadSample = async (sampleId) => {
     setLoading(true);
+    setLoadingLabel("Analyzing sample...");
     setError("");
     setMessage("");
     setJustSaved(false);
     setManualMode(false);
     try {
       const state = await analyzeReceipt({ sample_id: sampleId, auto_save: false });
-      setReviewState(state);
+      setBatchItems([{ filename: `${sampleId}.txt`, state }]);
+      setBatchIndex(0);
+      setModalOpen(true);
       setMessage("Receipt analyzed! Review details & label any Other items, then click Save.");
     } catch (err) {
       setError(err.message || "Could not analyze sample receipt.");
@@ -59,16 +65,31 @@ export default function AddReceiptPage() {
     }
   };
 
-  const handleFile = async (file) => {
-    if (!file) return;
-    const dot = file.name.lastIndexOf(".");
-    const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
-    if (!ACCEPT.includes(ext)) {
-      setError("Only .txt or .csv files are supported.");
-      return;
+  const handleFiles = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+
+    const txtFiles = [];
+    const csvFiles = [];
+    const issues = [];
+
+    for (const file of files) {
+      const dot = file.name.lastIndexOf(".");
+      const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
+      if (!ACCEPT.includes(ext)) {
+        issues.push(`${file.name}: unsupported format (only .txt or .csv)`);
+        continue;
+      }
+      if (file.size > MAX_SIZE) {
+        issues.push(`${file.name}: larger than 10 MB`);
+        continue;
+      }
+      if (ext === ".txt") txtFiles.push(file);
+      else csvFiles.push(file);
     }
-    if (file.size > MAX_SIZE) {
-      setError("File is larger than 10 MB.");
+
+    if (txtFiles.length === 0 && csvFiles.length === 0) {
+      setError(issues.join(" · ") || "Only .txt or .csv files are supported.");
       return;
     }
 
@@ -78,30 +99,56 @@ export default function AddReceiptPage() {
     setJustSaved(false);
 
     try {
-      if (ext === ".txt") {
-        const rawText = await file.text();
-        if (!rawText.trim()) {
-          setError("File is empty.");
-          return;
+      if (txtFiles.length > 0) {
+        const loaded = [];
+        for (let i = 0; i < txtFiles.length; i += 1) {
+          const file = txtFiles[i];
+          setLoadingLabel(
+            txtFiles.length > 1
+              ? `Reading ${i + 1}/${txtFiles.length}...`
+              : "Reading..."
+          );
+          const rawText = await file.text();
+          if (!rawText.trim()) {
+            issues.push(`${file.name}: file is empty`);
+            continue;
+          }
+          try {
+            const state = await analyzeReceipt({
+              filename: file.name,
+              raw_text: rawText,
+              auto_save: false,
+            });
+            loaded.push({ filename: file.name, state });
+          } catch (err) {
+            issues.push(`${file.name}: ${err.message || "could not analyze"}`);
+          }
         }
-        const state = await analyzeReceipt({
-          filename: file.name,
-          raw_text: rawText,
-          auto_save: false,
-        });
-        setManualMode(false);
-        setReviewState(state);
-        setMessage(
-          "Receipt extracted! Review & edit fields below, assign any Other items, then save."
-        );
-      } else {
-        const data = await parseReceipts([file]);
+
+        if (loaded.length > 0) {
+          setManualMode(false);
+          setBatchItems(loaded);
+          setBatchIndex(0);
+          setModalOpen(true);
+          setMessage(
+            loaded.length > 1
+              ? `Loaded ${loaded.length} receipts! Review each receipt and click Save.`
+              : "Receipt extracted! Review & edit fields, then save."
+          );
+        }
+        if (issues.length > 0) {
+          setError(issues.join(" · "));
+        }
+      } else if (csvFiles.length > 0) {
+        setLoadingLabel("Reading CSV...");
+        const data = await parseReceipts(csvFiles);
         const r = data.receipts?.[0];
         if (!r) {
           setError(data.errors?.[0]?.message || "We could not read this CSV file.");
           return;
         }
-        setReviewState(null);
+        setBatchItems([]);
+        setModalOpen(false);
         setManualMode(true);
         setForm({
           store: r.merchant ?? "",
@@ -114,13 +161,37 @@ export default function AddReceiptPage() {
       setError(err.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
+      setLoadingLabel("Reading...");
     }
   };
 
   const onDrop = (e) => {
     e.preventDefault();
     setDragging(false);
-    handleFile(e.dataTransfer.files?.[0]);
+    handleFiles(e.dataTransfer.files);
+  };
+
+  const handleBatchStateChange = (idx, updatedState) => {
+    setBatchItems((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, state: updatedState } : item))
+    );
+  };
+
+  const handleBatchSaved = (idx, res) => {
+    setBatchItems((prev) =>
+      prev.map((item, i) =>
+        i === idx
+          ? {
+              ...item,
+              state: res?.saved_receipt
+                ? { ...res.saved_receipt, saved: true }
+                : { ...item.state, saved: true },
+            }
+          : item
+      )
+    );
+    setJustSaved(true);
+    setMessage("Receipt saved to workspace!");
   };
 
   const onSaveManual = async () => {
@@ -150,7 +221,8 @@ export default function AddReceiptPage() {
         extracted_total_cents: Math.round(totalNum * 100),
       });
       if (res.saved_receipt) {
-        setReviewState(res.saved_receipt);
+        setBatchItems([{ filename: cleanedStore, state: res.saved_receipt }]);
+        setBatchIndex(0);
         setManualMode(false);
       }
       setJustSaved(true);
@@ -162,7 +234,9 @@ export default function AddReceiptPage() {
     }
   };
 
-  const activeStep = justSaved ? 3 : reviewState || manualMode ? 2 : 1;
+  const savedBatchCount = batchItems.filter((it) => it.state?.saved).length;
+  const activeBatchState = batchItems[batchIndex]?.state || null;
+  const activeStep = justSaved ? 3 : batchItems.length > 0 || manualMode ? 2 : 1;
 
   return (
     <CartoonLayout>
@@ -170,7 +244,7 @@ export default function AddReceiptPage() {
         <div>
           <h1 className="page-title">Add new receipt</h1>
           <p className="page-subtitle">
-            Upload OCR text, review &amp; edit extracted info, label Other items, then save.
+            Upload one or multiple OCR receipts, review &amp; edit extracted info, then save.
           </p>
         </div>
         <button
@@ -200,7 +274,7 @@ export default function AddReceiptPage() {
         ))}
       </ol>
 
-      <div className={`add-layout ${reviewState ? "add-layout--reviewing" : ""}`}>
+      <div className="add-layout">
         {/* Upload & Quick Samples Card */}
         <section className="card panel add-left">
           <div
@@ -212,8 +286,8 @@ export default function AddReceiptPage() {
             onDragLeave={() => setDragging(false)}
             onDrop={onDrop}
           >
-            <h2>Drag and drop your receipt</h2>
-            <p>OCR .txt or .csv · Nothing is saved until you confirm</p>
+            <h2>Drag and drop your receipts</h2>
+            <p>Drop one or multiple OCR .txt or .csv files · Nothing is saved until you confirm</p>
             <div className="add-drop-actions">
               <button
                 type="button"
@@ -221,14 +295,14 @@ export default function AddReceiptPage() {
                 disabled={loading}
                 onClick={() => inputRef.current?.click()}
               >
-                {loading ? "Reading..." : "Browse files"}
+                {loading ? loadingLabel : "Browse files"}
               </button>
               <button
                 type="button"
                 className="btn btn--cream"
                 disabled={loading}
                 onClick={() => {
-                  setReviewState(null);
+                  setModalOpen(false);
                   setManualMode(true);
                   setJustSaved(false);
                   setError("");
@@ -242,9 +316,10 @@ export default function AddReceiptPage() {
               ref={inputRef}
               type="file"
               accept={ACCEPT.join(",")}
+              multiple
               hidden
               onChange={(e) => {
-                handleFile(e.target.files?.[0]);
+                handleFiles(e.target.files);
                 e.target.value = "";
               }}
             />
@@ -260,7 +335,7 @@ export default function AddReceiptPage() {
                     type="button"
                     disabled={loading}
                     className={`add-sample-btn ${
-                      reviewState?.record?.receipt_id === s.id ? "is-selected" : ""
+                      activeBatchState?.record?.receipt_id === s.id ? "is-selected" : ""
                     }`}
                     onClick={() => handleLoadSample(s.id)}
                   >
@@ -283,33 +358,9 @@ export default function AddReceiptPage() {
           )}
         </section>
 
-        {/* Right / Review Card */}
+        {/* Right / Status or Manual Form Card */}
         <section className="card panel add-right">
-          {reviewState ? (
-            <>
-              <ReceiptReviewEditor
-                receiptState={reviewState}
-                onStateChange={setReviewState}
-                onLoadSample={handleLoadSample}
-                onSaved={() => {
-                  setJustSaved(true);
-                  setMessage("Receipt saved to workspace!");
-                }}
-              />
-              {justSaved && (
-                <div className="add-saved-bar">
-                  <span>Saved! Check it in All receipts or upload another one.</span>
-                  <button
-                    type="button"
-                    className="btn btn--cream"
-                    onClick={() => navigate("/receipts")}
-                  >
-                    Open All receipts →
-                  </button>
-                </div>
-              )}
-            </>
-          ) : manualMode ? (
+          {manualMode ? (
             <div>
               <h2 className="add-details-title">Manual / CSV Receipt Details</h2>
               <p className="add-hint">
@@ -361,25 +412,66 @@ export default function AddReceiptPage() {
                 {manualSaving ? "Saving..." : "Save receipt"}
               </button>
             </div>
+          ) : batchItems.length > 0 ? (
+            <div className="add-placeholder">
+              <h2 className="add-details-title">
+                Loaded batch ({batchItems.length}{" "}
+                {batchItems.length === 1 ? "receipt" : "receipts"})
+              </h2>
+              <p>
+                Saved <b>{savedBatchCount}</b> of <b>{batchItems.length}</b> receipts. Click below
+                to continue reviewing or drop more files on the left.
+              </p>
+              <div className="add-drop-actions" style={{ justifyContent: "flex-start", marginTop: 14 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setModalOpen(true)}
+                >
+                  Open review popup ({batchIndex + 1}/{batchItems.length})
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--cream"
+                  onClick={() => navigate("/receipts")}
+                >
+                  Open All receipts →
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="add-placeholder">
               <h2 className="add-details-title">Review panel</h2>
               <p>
-                Upload a <b>.txt</b> receipt or pick one of the quick samples on the left to:
+                Drag &amp; drop one or multiple <b>.txt</b> receipts (or pick a quick sample on the
+                left) to open the review popup:
               </p>
               <ul className="add-placeholder-list">
-                <li>Inspect Guardrail decision &amp; warnings</li>
+                <li>Step through multiple receipts with <b>Receipt 1/N</b> navigation</li>
                 <li>Edit extracted <b>Store</b>, <b>Date</b>, <b>Total</b>, and line items</li>
                 <li>
-                  Assign COICOP categories to <b>Other</b> items (auto-saved to{" "}
-                  <code>learned_rules.json</code>)
+                  Slide out <b>View raw OCR</b> on the right to inspect tagged raw lines
                 </li>
-                <li>Confirm &amp; <b>Save</b> cleanly to your workspace</li>
+                <li>
+                  Assign COICOP categories to <b>Other</b> items &amp; <b>Save</b> to your workspace
+                </li>
               </ul>
             </div>
           )}
         </section>
       </div>
+
+      {modalOpen && batchItems.length > 0 && (
+        <BatchReceiptModal
+          items={batchItems}
+          activeIndex={batchIndex}
+          onSelectIndex={setBatchIndex}
+          onItemStateChange={handleBatchStateChange}
+          onItemSaved={handleBatchSaved}
+          onClose={() => setModalOpen(false)}
+          onLoadSample={handleLoadSample}
+        />
+      )}
     </CartoonLayout>
   );
 }

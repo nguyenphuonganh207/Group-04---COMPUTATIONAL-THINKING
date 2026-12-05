@@ -55,7 +55,13 @@ export default function ReceiptReviewEditor({
   onClose,
   onLoadSample,
   saveButtonLabel,
+  variant = "default",
+  formId,
+  hideInlineOcr = false,
+  hideFooterActions = false,
+  onSavingChange,
 }) {
+  const isModal = variant === "modal";
   const rec = receiptState?.record;
   const coicop = receiptState?.coicop_names || {};
   const otherCode = OTHER_CODE;
@@ -215,6 +221,7 @@ export default function ReceiptReviewEditor({
     }
 
     setSaving(true);
+    onSavingChange?.(true);
     try {
       if (isSaved) {
         const updated = await updateReceipt(rec.receipt_id, payload);
@@ -236,19 +243,28 @@ export default function ReceiptReviewEditor({
       setError(err.message || "Could not save receipt.");
     } finally {
       setSaving(false);
+      onSavingChange?.(false);
     }
   }
 
   const isDemoFirst = rec.receipt_id === "X51005757346";
 
   return (
-    <div className="rv-wrap">
+    <form
+      id={formId}
+      className={`rv-wrap ${isModal ? "rv-wrap--modal" : ""}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleSave();
+      }}
+    >
       {/* Header & Badges */}
       <div className="rv-head">
-        <div>
+        <div className="rv-head-main">
           <h2 className="rv-title">Review &amp; Edit Receipt</h2>
+          {isModal && <p className="rv-id-caption">{rec.receipt_id}</p>}
           <div className="rv-badges">
-            <span className="tag-pill">{rec.receipt_id}</span>
+            {!isModal && <span className="tag-pill">{rec.receipt_id}</span>}
             <span
               className={`tag-pill ${
                 isRejected ? "rv-pill--danger" : "tag-pill--green"
@@ -267,7 +283,7 @@ export default function ReceiptReviewEditor({
               </span>
             )}
             <span className={`tag-pill ${isSaved ? "rv-pill--blue" : "rv-pill--cream"}`}>
-              {isSaved ? "In workspace" : "Unsaved draft"}
+              {isSaved ? "Saved" : "Draft"}
             </span>
           </div>
         </div>
@@ -410,12 +426,14 @@ export default function ReceiptReviewEditor({
           <div className="rv-items-head">
             <div>
               <h3 className="rv-subtitle">
-                Items &amp; COICOP Categorization ({items.length})
+                {isModal ? `Items (${items.length})` : `Items & COICOP Categorization (${items.length})`}
               </h3>
-              <p className="rv-hint">
-                Only items predicted as <b>Other</b> can be edited — selecting a
-                category automatically saves to <code>learned_rules.json</code>.
-              </p>
+              {!isModal && (
+                <p className="rv-hint">
+                  Only items predicted as <b>Other</b> can be edited — selecting a
+                  category automatically saves to <code>learned_rules.json</code>.
+                </p>
+              )}
             </div>
             <div className="rv-badges">
               <span
@@ -427,10 +445,12 @@ export default function ReceiptReviewEditor({
                   ? "0 Other left"
                   : `${remainingOther} Other to label`}
               </span>
-              <span className="tag-pill rv-pill--purple">
-                learned_rules.json: {learnedCount}{" "}
-                {learnedCount === 1 ? "rule" : "rules"}
-              </span>
+              {!isModal && (
+                <span className="tag-pill rv-pill--purple">
+                  learned_rules.json: {learnedCount}{" "}
+                  {learnedCount === 1 ? "rule" : "rules"}
+                </span>
+              )}
             </div>
           </div>
 
@@ -439,6 +459,106 @@ export default function ReceiptReviewEditor({
               No line items extracted for this receipt. You can still edit store,
               date &amp; total above and save.
             </p>
+          ) : isModal ? (
+            <div className="rv-modal-items">
+              {items.map((it) => {
+                const draft =
+                  itemDrafts.find((d) => d.index === it.index) || {
+                    name: it.name,
+                    quantity: String(it.quantity ?? 1),
+                    lineTotalText: centsToInput(it.line_total),
+                  };
+                const isOtherEditable = it.predicted_label === otherCode;
+                const shownCode = it.display_label ?? it.category;
+                const shownName = coicop[shownCode] || shownCode || "Other";
+                const src = methodBadge(it);
+
+                return (
+                  <div
+                    key={it.index}
+                    className={`rv-modal-item ${
+                      isOtherEditable && !it.manual_label
+                        ? "rv-row--other"
+                        : it.method === "learned" || it.method === "learned_token"
+                          ? "rv-row--learned"
+                          : ""
+                    }`}
+                  >
+                    <div className="rv-modal-item-top">
+                      <input
+                        className="rv-cell-input rv-modal-name"
+                        aria-label={`Item ${it.index + 1} name`}
+                        value={draft.name}
+                        onChange={(e) =>
+                          updateDraftItem(it.index, "name", e.target.value)
+                        }
+                      />
+                      <input
+                        className="rv-cell-input rv-cell-num rv-modal-qty"
+                        aria-label={`Item ${it.index + 1} quantity`}
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        title="Quantity"
+                        value={draft.quantity}
+                        onChange={(e) =>
+                          updateDraftItem(it.index, "quantity", e.target.value)
+                        }
+                      />
+                      <input
+                        className="rv-cell-input rv-cell-num rv-modal-amt"
+                        aria-label={`Item ${it.index + 1} amount`}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        title="Amount"
+                        value={draft.lineTotalText}
+                        onChange={(e) =>
+                          updateDraftItem(
+                            it.index,
+                            "lineTotalText",
+                            e.target.value
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="rv-modal-item-cat">
+                      {isOtherEditable ? (
+                        <select
+                          className={`rv-cat-select ${
+                            it.manual_label
+                              ? "rv-cat-select--done"
+                              : "rv-cat-select--other"
+                          }`}
+                          aria-label={`Category for ${it.name}`}
+                          value={it.manual_label ?? ""}
+                          disabled={labelingIdx === it.index}
+                          onChange={(e) =>
+                            handleLabelChange(it.index, e.target.value)
+                          }
+                        >
+                          <option value="">
+                            {it.manual_label
+                              ? "↩ Restore Other"
+                              : "⚠ Other — Choose COICOP..."}
+                          </option>
+                          {categoriesList.map(([code, name]) => (
+                            <option key={code} value={code}>
+                              {`[${code}] ${name}`}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="rv-cat-pill">
+                          [{shownCode}] {shownName}
+                        </span>
+                      )}
+                      <span className={`rv-src ${src.cls}`}>{src.text}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           ) : (
             <div className="table-wrap rv-table-wrap">
               <table className="cartoon-table rv-table">
@@ -564,7 +684,7 @@ export default function ReceiptReviewEditor({
           )}
 
           {/* Optional OCR Lines Preview */}
-          {receiptState?.semantic_lines?.length > 0 && (
+          {!hideInlineOcr && receiptState?.semantic_lines?.length > 0 && (
             <div className="rv-ocr-toggle">
               <button
                 type="button"
@@ -591,30 +711,31 @@ export default function ReceiptReviewEditor({
           )}
 
           {/* Save & Cross-receipt Demo Actions */}
-          <div className="rv-actions">
-            <button
-              type="button"
-              className="btn"
-              disabled={saving}
-              onClick={handleSave}
-            >
-              {saving
-                ? "Saving..."
-                : saveButtonLabel || (isSaved ? "Save changes" : "Save receipt")}
-            </button>
-
-            {isDemoFirst && onLoadSample && otherItems.some((it) => it.manual_label) && (
+          {!hideFooterActions && (
+            <div className="rv-actions">
               <button
-                type="button"
-                className="btn btn--cream rv-next-demo"
-                onClick={() => onLoadSample("X51007103641")}
+                type="submit"
+                className="btn"
+                disabled={saving}
               >
-                → Test Receipt #2 (X51007103641) to verify learned_rules.json
+                {saving
+                  ? "Saving..."
+                  : saveButtonLabel || (isSaved ? "Save changes" : "Save receipt")}
               </button>
-            )}
-          </div>
+
+              {isDemoFirst && onLoadSample && otherItems.some((it) => it.manual_label) && (
+                <button
+                  type="button"
+                  className="btn btn--cream rv-next-demo"
+                  onClick={() => onLoadSample("X51007103641")}
+                >
+                  → Test Receipt #2 (X51007103641) to verify learned_rules.json
+                </button>
+              )}
+            </div>
+          )}
         </>
       )}
-    </div>
+    </form>
   );
 }
