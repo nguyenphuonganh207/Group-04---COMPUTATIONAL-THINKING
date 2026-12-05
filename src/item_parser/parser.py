@@ -6,7 +6,7 @@ from .money import to_cents
 # followed by a tax or service code (e.g. "2.60 S", "150.00 SVC", "2.40 T1").
 PRICE_AT_END = re.compile(
     r"(?:\bRM\s*)?(-\d+\.\d{2}|\d+\.\d{2}-?)"
-    r"\s*(?:[A-Za-z]{0,3}|[A-Za-z]{1,3}\d{1,2}|\$)\s*$"
+    r"\s*(?:[A-Za-z]{0,3}|[A-Za-z]{1,3}\d{1,2}|\$|\^)\s*$"
 )
 # Optional quantity at the start of a line (e.g. "2 x "). At most 3 digits, so a
 # barcode followed by an X is not read as a quantity.
@@ -209,6 +209,11 @@ def parse_item(text: str):
         r"\1.\2",
         text,
     )
+    text = re.sub(
+        r"(?<![\d,])(\d+),\.(\d{2})(?=\s*(?:\^|[A-Za-z]{0,3}|\$)?\s*$)",
+        r"\1.\2",
+        text,
+    )
     m = PRICE_AT_END.search(text)
     if not m:
         return None  # no price at the end of the line
@@ -300,15 +305,19 @@ def _is_description_line(text: str) -> bool:
 
 
 def _rebuild_split_cents_price(text: str):
-    if not re.search(r"\d{5,}", text):
-        return None
-    rebuilt, count = re.subn(
+    match = re.search(
         r"(?<!\d)(\d+)\s+(\d{2})(?=\s*[A-Za-z]{0,3}\s*$)",
-        r"\1.\2",
         text,
-        count=1,
     )
-    return rebuilt if count else None
+    if not match:
+        return None
+
+    has_product_code = bool(re.search(r"\d{5,}", text))
+    name_words = re.findall(r"[A-Za-z]{2,}", text[:match.start()])
+    if not has_product_code and len(name_words) < 2:
+        return None
+
+    return text[:match.start()] + f"{match.group(1)}.{match.group(2)}" + text[match.end():]
 
 
 def parse_items(lines: list):
@@ -338,8 +347,12 @@ def parse_items(lines: list):
             rebuilt = _rebuild_split_cents_price(text)
             if rebuilt:
                 previous_description = any(not _is_weak_name(t) for t in pending)
-                if previous_description or next_description:
-                    item = parse_item(rebuilt)
+                rebuilt_item = parse_item(rebuilt)
+                if rebuilt_item and (
+                    previous_description or next_description
+                    or not _is_weak_name(rebuilt_item["name"])
+                ):
+                    item = rebuilt_item
 
         # Fallback: look for a separate price box on the same line.
         if item is None and not SKIP_LINE.search(text):
