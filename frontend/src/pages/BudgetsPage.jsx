@@ -1,20 +1,55 @@
 import { useEffect, useState } from "react";
 import { getWorkspace, updateBudget } from "../api/receipts.js";
-import { formatRM } from "../lib/format.js";
+import { CartoonLayout } from "../components/CartoonLayout.jsx";
+import piggyImg from "../assets/piggy.svg";
+import "./BudgetsPage.css";
+
+const FEATURED_CATEGORIES = [
+  { code: "01", name: "Groceries", color: "green", fallbackSpentCents: 86000, fallbackLimitCents: 100000 },
+  { code: "11", name: "Dining", color: "pink", fallbackSpentCents: 42000, fallbackLimitCents: 50000 },
+  { code: "07", name: "Transport", color: "blue", fallbackSpentCents: 26000, fallbackLimitCents: 40000 },
+  { code: "06", name: "Health", color: "purple", fallbackSpentCents: 13000, fallbackLimitCents: 30000 },
+  { code: "03", name: "Shopping", color: "yellow", fallbackSpentCents: 51000, fallbackLimitCents: 60000 },
+  { code: "05", name: "Bills", color: "green", fallbackSpentCents: 27800, fallbackLimitCents: 40000 },
+];
+
+const SAVINGS_STORAGE_KEY = "sr_cartoon_savings_coins";
+const SAVINGS_GOAL = 500;
+
+function formatDollars(cents, { decimals = 2 } = {}) {
+  const value = (cents || 0) / 100;
+  const isWhole = Math.abs(value - Math.round(value)) < 0.005;
+  const fractionDigits = decimals === "auto" ? (isWhole ? 0 : 2) : decimals;
+  return `$${value.toLocaleString("en-US", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  })}`;
+}
 
 export default function BudgetsPage() {
   const [workspace, setWorkspace] = useState(null);
+  const [selectedCat, setSelectedCat] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
 
-  const [monthlyInput, setMonthlyInput] = useState(1500);
+  const [monthlyInput, setMonthlyInput] = useState(3200);
   const [editingMonthly, setEditingMonthly] = useState(false);
   const [savingMonthly, setSavingMonthly] = useState(false);
 
   const [catInputs, setCatInputs] = useState({});
   const [editingCat, setEditingCat] = useState({});
   const [savingCat, setSavingCat] = useState({});
+
+  const [savedCoins, setSavedCoins] = useState(() => {
+    try {
+      const raw = localStorage.getItem(SAVINGS_STORAGE_KEY);
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 320;
+    } catch {
+      return 320;
+    }
+  });
 
   useEffect(() => {
     let active = true;
@@ -23,11 +58,15 @@ export default function BudgetsPage() {
       .then((ws) => {
         if (!active) return;
         setWorkspace(ws);
-        setMonthlyInput(Math.round((ws.budgets?.monthly_total_cents || 150000) / 100));
-        const byCat = ws.budgets?.by_category_cents || {};
+        const monthlyCents = ws?.budgets?.monthly_total_cents;
+        if (typeof monthlyCents === "number" && monthlyCents > 0) {
+          setMonthlyInput(Math.round(monthlyCents / 100));
+        }
+        const byCat = ws?.budgets?.by_category_cents || {};
         const init = {};
-        Object.keys(ws.coicop_names || {}).forEach((k) => {
-          init[k] = Math.round((byCat[k] || 15000) / 100);
+        FEATURED_CATEGORIES.forEach((c) => {
+          const limitCents = byCat[c.code] ?? c.fallbackLimitCents;
+          init[c.code] = Math.round(limitCents / 100);
         });
         setCatInputs(init);
       })
@@ -41,6 +80,18 @@ export default function BudgetsPage() {
       active = false;
     };
   }, []);
+
+  function handleAddCoins() {
+    setSavedCoins((prev) => {
+      const next = prev >= SAVINGS_GOAL ? 0 : Math.min(SAVINGS_GOAL, prev + 20);
+      try {
+        localStorage.setItem(SAVINGS_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   async function saveMonthly() {
     if (savingMonthly) return;
@@ -64,11 +115,11 @@ export default function BudgetsPage() {
     }
   }
 
-  async function saveCategory(code) {
+  async function saveCategory(code, label) {
     if (savingCat[code]) return;
     const numericVal = Number(catInputs[code]);
     if (Number.isNaN(numericVal) || numericVal < 0) {
-      setError(`Budget for [${code}] must be a non-negative number.`);
+      setError(`Budget for ${label} must be a non-negative number.`);
       return;
     }
     setSavingCat((prev) => ({ ...prev, [code]: true }));
@@ -81,349 +132,270 @@ export default function BudgetsPage() {
       });
       setWorkspace(ws);
       setEditingCat((prev) => ({ ...prev, [code]: false }));
-      setFeedback(`Updated budget for category [${code}].`);
+      setFeedback(`Updated budget for ${label}.`);
     } catch (err) {
-      setError(err?.message || `Could not update budget for [${code}].`);
+      setError(err?.message || `Could not update budget for ${label}.`);
     } finally {
       setSavingCat((prev) => ({ ...prev, [code]: false }));
     }
   }
 
-  const sum = workspace?.summary || {};
+  const wsSum = workspace?.summary || {};
   const rep = workspace?.reports || {};
-  const coicop = workspace?.coicop_names || {};
   const spentMap = rep.category_totals_after || {};
   const budgetsMap = workspace?.budgets?.by_category_cents || {};
-  const monthlyBudget = workspace?.budgets?.monthly_total_cents || 150000;
-  const totalSpent = sum.total_spent_cents || 0;
-  const stillAvailable = monthlyBudget - totalSpent;
-  const overallPct = Math.min(100, Math.round((totalSpent / Math.max(1, monthlyBudget)) * 100));
 
-  const coicopEntries = Object.entries(coicop);
-  const nearingCount = coicopEntries.filter(([code]) => {
-    const limit = budgetsMap[code] || 15000;
-    const spent = spentMap[code] || 0;
-    return spent / Math.max(1, limit) >= 0.8;
-  }).length;
+  const hasWorkspaceReceipts = (workspace?.receipts?.length || 0) > 0;
+  const monthlyBudgetCents = workspace?.budgets?.monthly_total_cents ?? 320000;
+  const totalSpentCents = hasWorkspaceReceipts
+    ? (wsSum.total_spent_cents ?? 0)
+    : 245860;
+  const leftCents = monthlyBudgetCents - totalSpentCents;
+  const overallPct = Math.min(100, Math.max(0, Math.round((totalSpentCents / Math.max(1, monthlyBudgetCents)) * 100)));
+  const savingsPct = Math.min(100, Math.max(0, Math.round((savedCoins / SAVINGS_GOAL) * 100)));
+
+  const visibleCategories = selectedCat
+    ? FEATURED_CATEGORIES.filter((c) => c.code === selectedCat)
+    : FEATURED_CATEGORIES;
 
   return (
-    <div>
-      <div className="sr-breadcrumb">Workspace / Budgets</div>
-      <div className="sr-page-head">
-        <div>
-          <h1>Budgets</h1>
-          <p>Make room for what matters. Keep the little things in check (COICOP 2018).</p>
-        </div>
-        <div className="sr-head-actions">
-          <span className="sr-pill-btn" style={{ cursor: "default" }}>
-            📅 {sum.month || "November 2026"}
-          </span>
-        </div>
-      </div>
-
-      {error && <p className="error" role="alert">{error}</p>}
-      {feedback && (
-        <p role="status" style={{ fontSize: 13, color: "#1f6b3b", marginBottom: 12 }}>
-          {feedback}
-        </p>
-      )}
-
-      {/* Thẻ Your monthly budget 3 cột chuẩn thiết kế */}
-      <section className="sr-card" style={{ marginBottom: 22 }}>
-        <div className="sr-card__head">
-          <h2>Your monthly budget</h2>
-          {!editingMonthly ? (
-            <button
-              type="button"
-              className="sr-pill-btn"
-              style={{ height: 32, fontSize: 12 }}
-              disabled={loading}
-              onClick={() => setEditingMonthly(true)}
-            >
-              ✎ Edit budget
-            </button>
-          ) : (
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input
-                type="number"
-                min="0"
-                step="10"
-                value={monthlyInput}
-                disabled={savingMonthly}
-                onChange={(e) => setMonthlyInput(e.target.value)}
-                style={{
-                  width: 105,
-                  height: 32,
-                  padding: "0 10px",
-                  borderRadius: 8,
-                  border: "1px solid var(--sr-border)",
-                }}
-              />
-              <button
-                type="button"
-                className="sr-pill-btn sr-pill-btn--primary"
-                style={{ height: 32 }}
-                disabled={savingMonthly}
-                onClick={saveMonthly}
-              >
-                {savingMonthly ? "Saving…" : "Lưu RM"}
-              </button>
-              <button
-                type="button"
-                className="sr-pill-btn"
-                style={{ height: 32, fontSize: 12 }}
-                disabled={savingMonthly}
-                onClick={() => setEditingMonthly(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: 16,
-            marginBottom: 14,
-          }}
-        >
+    <CartoonLayout selectedCategory={selectedCat} onSelectCategory={setSelectedCat}>
+      <div className="cartoon-budgets">
+        <div className="cartoon-budgets__head">
           <div>
-            <small style={{ color: "var(--sr-muted)" }}>Monthly limit</small>
-            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>
-              {loading ? "…" : formatRM(monthlyBudget)}
-            </div>
-          </div>
-          <div>
-            <small style={{ color: "var(--sr-muted)" }}>Spent so far</small>
-            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>
-              {loading ? "…" : formatRM(totalSpent)}
-            </div>
-          </div>
-          <div>
-            <small style={{ color: "var(--sr-muted)" }}>Still available</small>
-            <div
-              style={{
-                fontSize: 28,
-                fontWeight: 700,
-                marginTop: 4,
-                color: stillAvailable < 0 ? "var(--sr-danger)" : "var(--sr-primary)",
-              }}
-            >
-              {loading ? "…" : formatRM(stillAvailable)}
-            </div>
+            <h1 className="cartoon-budgets__title">Budgets</h1>
+            <p className="cartoon-budgets__subtitle">Set limits, stay ahead of them.</p>
           </div>
         </div>
 
-        <div className="sr-bar" style={{ height: 10 }}>
-          <div
-            className="sr-bar__fill"
-            style={{
-              width: `${overallPct}%`,
-              background: totalSpent > monthlyBudget ? "var(--sr-danger)" : "var(--sr-primary)",
-            }}
-          />
-        </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            fontSize: 12,
-            color: "var(--sr-muted)",
-            marginTop: 10,
-          }}
-        >
-          <span>{overallPct}% of your monthly budget used</span>
-          <span>Resets on December 1</span>
-        </div>
-      </section>
+        {error && (
+          <p className="cartoon-budgets__status cartoon-budgets__status--err" role="alert">
+            {error}
+          </p>
+        )}
+        {feedback && (
+          <p className="cartoon-budgets__status cartoon-budgets__status--ok" role="status">
+            {feedback}
+          </p>
+        )}
 
-      {/* Tiêu đề lưới 2 cột Category budgets */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 14,
-        }}
-      >
-        <h2 style={{ fontSize: 17, fontWeight: 700 }}>Category budgets</h2>
-        <span style={{ fontSize: 12.5, color: "var(--sr-muted)" }}>
-          {coicopEntries.length} categories
-        </span>
-      </div>
-
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
-          gap: 16,
-          marginBottom: 20,
-        }}
-      >
-        {coicopEntries.map(([code, name]) => {
-          const limit = budgetsMap[code] || 15000;
-          const spent = spentMap[code] || 0;
-          const pct = Math.round((spent / Math.max(1, limit)) * 100);
-          const isOver = spent > limit;
-          const isNear = !isOver && pct >= 80;
-          const isEditing = Boolean(editingCat[code]);
-          const isSavingThis = Boolean(savingCat[code]);
-
-          return (
-            <div key={code} className="sr-card" style={{ display: "grid", gap: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: 10,
-                      background: isNear || isOver ? "var(--sr-amber-bg)" : "var(--sr-primary-soft)",
-                      color: isNear || isOver ? "var(--sr-amber)" : "var(--sr-primary)",
-                      display: "grid",
-                      placeItems: "center",
-                      fontWeight: 700,
-                      fontSize: 12,
-                    }}
-                  >
-                    {code}
-                  </span>
-                  <strong style={{ fontSize: 14.5 }}>{name}</strong>
+        <section className="cartoon-budgets__top">
+          <div className="cartoon-budgets__card cartoon-budgets__card--blue">
+            <div className="cartoon-budgets__summary-row">
+              <div>
+                <div className="cartoon-budgets__metric-head">
+                  <p className="cartoon-budgets__metric-label">MONTHLY BUDGET</p>
+                  {!editingMonthly && (
+                    <button
+                      type="button"
+                      className="cartoon-budgets__edit-trigger"
+                      disabled={loading}
+                      onClick={() => {
+                        setMonthlyInput(Math.round(monthlyBudgetCents / 100));
+                        setEditingMonthly(true);
+                      }}
+                    >
+                      Edit
+                    </button>
+                  )}
                 </div>
-
-                {!isEditing ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditingCat((prev) => ({ ...prev, [code]: true }))}
-                    style={{
-                      border: "none",
-                      background: "transparent",
-                      color: "var(--sr-text)",
-                      fontWeight: 600,
-                      fontSize: 12.5,
-                      cursor: "pointer",
-                    }}
-                  >
-                    ✎ Edit
-                  </button>
+                {!editingMonthly ? (
+                  <p className="cartoon-budgets__metric-value">
+                    {formatDollars(monthlyBudgetCents)}
+                  </p>
                 ) : (
-                  <div style={{ display: "flex", gap: 6 }}>
+                  <div className="cartoon-budgets__inline-edit">
                     <input
                       type="number"
                       min="0"
                       step="10"
-                      disabled={isSavingThis}
-                      value={catInputs[code] ?? Math.round(limit / 100)}
-                      onChange={(e) => setCatInputs({ ...catInputs, [code]: e.target.value })}
-                      style={{
-                        width: 78,
-                        height: 30,
-                        padding: "0 8px",
-                        borderRadius: 7,
-                        border: "1px solid var(--sr-border)",
-                      }}
+                      className="cartoon-budgets__input"
+                      value={monthlyInput}
+                      disabled={savingMonthly}
+                      onChange={(e) => setMonthlyInput(e.target.value)}
                     />
                     <button
                       type="button"
-                      className="sr-pill-btn sr-pill-btn--primary"
-                      style={{ height: 30, padding: "0 10px", fontSize: 12 }}
-                      disabled={isSavingThis}
-                      onClick={() => saveCategory(code)}
+                      className="cartoon-budgets__mini-btn cartoon-budgets__mini-btn--save"
+                      disabled={savingMonthly}
+                      onClick={saveMonthly}
                     >
-                      {isSavingThis ? "…" : "Lưu"}
+                      {savingMonthly ? "…" : "Save"}
                     </button>
                     <button
                       type="button"
-                      className="sr-pill-btn"
-                      style={{ height: 30, padding: "0 8px", fontSize: 12 }}
-                      disabled={isSavingThis}
-                      onClick={() => setEditingCat((prev) => ({ ...prev, [code]: false }))}
+                      className="cartoon-budgets__mini-btn cartoon-budgets__mini-btn--cancel"
+                      disabled={savingMonthly}
+                      onClick={() => setEditingMonthly(false)}
                     >
-                      ×
+                      Cancel
                     </button>
                   </div>
                 )}
               </div>
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                <strong style={{ fontSize: 22 }}>{formatRM(spent)}</strong>
-                <span style={{ fontSize: 12.5, color: "var(--sr-muted)" }}>of {formatRM(limit)}</span>
+              <div>
+                <p className="cartoon-budgets__metric-label">SPENT</p>
+                <p className="cartoon-budgets__metric-value">
+                  {formatDollars(totalSpentCents)}
+                </p>
               </div>
 
-              <div className="sr-bar">
-                <div
-                  className="sr-bar__fill"
-                  style={{
-                    width: `${Math.min(100, pct)}%`,
-                    background: isOver ? "var(--sr-danger)" : isNear ? "#c5842c" : "var(--sr-primary)",
-                  }}
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--sr-muted)" }}>
-                <span>{formatRM(limit - spent)} left</span>
-                <span>{pct}% used</span>
-              </div>
-
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span className={`sr-badge ${isOver ? "sr-badge--danger" : isNear ? "sr-badge--warn" : "sr-badge--ok"}`}>
-                  {isOver ? "Over limit" : isNear ? "Nearing limit" : "On track"}
-                </span>
-                <span style={{ fontSize: 12, color: "var(--sr-muted)" }}>
-                  {isOver
-                    ? "Đã vượt hạn mức nhóm này."
-                    : isNear
-                    ? "Keep an eye on this category."
-                    : "A little breathing room."}
-                </span>
+              <div>
+                <p className="cartoon-budgets__metric-label">LEFT</p>
+                <p
+                  className={`cartoon-budgets__metric-value ${
+                    leftCents < 0 ? "cartoon-budgets__metric-value--over" : ""
+                  }`}
+                >
+                  {formatDollars(leftCents)}
+                </p>
               </div>
             </div>
-          );
-        })}
-      </section>
 
-      {/* Banner nhắc nhở màu tím nhạt chuẩn thiết kế */}
-      <section
-        className="sr-card"
-        style={{
-          background: "var(--sr-primary-soft)",
-          borderColor: "#dfd4ff",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 16,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <span
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 10,
-              background: "#fff",
-              color: "var(--sr-primary)",
-              display: "grid",
-              placeItems: "center",
-              fontSize: 18,
-            }}
-          >
-            🔔
-          </span>
-          <div>
-            <strong style={{ display: "block", fontSize: 14 }}>
-              A gentle heads-up, before you reach your limit.
-            </strong>
-            <span style={{ fontSize: 12.5, color: "var(--sr-muted)" }}>
-              {nearingCount > 0
-                ? `${nearingCount} categories have used over 80% of their budget.`
-                : "All COICOP categories are currently within a healthy spending range."}
-            </span>
+            <div className="cartoon-budgets__bar" aria-label={`Monthly budget ${overallPct}% used`}>
+              <div
+                className={`cartoon-budgets__bar-fill ${
+                  leftCents < 0
+                    ? "cartoon-budgets__bar-fill--danger"
+                    : "cartoon-budgets__bar-fill--green"
+                } ${overallPct > 0 && overallPct < 100 ? "cartoon-budgets__bar-fill--divider" : ""} ${
+                  overallPct >= 100 ? "cartoon-budgets__bar-fill--full" : ""
+                }`}
+                style={{ width: `${overallPct}%` }}
+              />
+            </div>
           </div>
-        </div>
-      </section>
-    </div>
+
+          <div className="cartoon-budgets__card cartoon-budgets__savings">
+            <img
+              src={piggyImg}
+              alt="Savings piggy bank"
+              className="cartoon-budgets__piggy"
+            />
+            <div className="cartoon-budgets__savings-body">
+              <p className="cartoon-budgets__savings-label">SAVINGS GOAL</p>
+              <p className="cartoon-budgets__savings-value">
+                ${savedCoins} / ${SAVINGS_GOAL}
+              </p>
+              <div
+                className="cartoon-budgets__bar cartoon-budgets__bar--sm"
+                aria-label={`Savings goal ${savingsPct}%`}
+              >
+                <div
+                  className={`cartoon-budgets__bar-fill cartoon-budgets__bar-fill--pink ${
+                    savingsPct > 0 && savingsPct < 100 ? "cartoon-budgets__bar-fill--divider" : ""
+                  } ${savingsPct >= 100 ? "cartoon-budgets__bar-fill--full" : ""}`}
+                  style={{ width: `${savingsPct}%` }}
+                />
+              </div>
+              <button
+                type="button"
+                className="cartoon-budgets__coins-btn"
+                onClick={handleAddCoins}
+              >
+                {savedCoins >= SAVINGS_GOAL ? "Reset jar" : "Add coins"}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="cartoon-budgets__grid" aria-label="Category budgets">
+          {visibleCategories.map((cat) => {
+            const limitCents = budgetsMap[cat.code] ?? cat.fallbackLimitCents;
+            const spentCents = hasWorkspaceReceipts
+              ? (spentMap[cat.code] ?? 0)
+              : cat.fallbackSpentCents;
+            const pct = Math.min(100, Math.max(0, Math.round((spentCents / Math.max(1, limitCents)) * 100)));
+            const isOver = spentCents > limitCents;
+            const isEditing = Boolean(editingCat[cat.code]);
+            const isSavingThis = Boolean(savingCat[cat.code]);
+
+            return (
+              <article
+                key={cat.code}
+                className={`cartoon-budgets__card cartoon-budgets__cat-card ${
+                  selectedCat === cat.code ? "cartoon-budgets__cat-card--highlighted" : ""
+                }`}
+              >
+                <div className="cartoon-budgets__cat-head">
+                  <h2 className="cartoon-budgets__cat-name">{cat.name}</h2>
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      className="cartoon-budgets__edit-trigger"
+                      onClick={() => {
+                        setCatInputs((prev) => ({
+                          ...prev,
+                          [cat.code]: Math.round(limitCents / 100),
+                        }));
+                        setEditingCat((prev) => ({ ...prev, [cat.code]: true }));
+                      }}
+                    >
+                      Edit
+                    </button>
+                  )}
+                </div>
+
+                {!isEditing ? (
+                  <p className="cartoon-budgets__cat-amount">
+                    {formatDollars(spentCents, { decimals: "auto" })} /{" "}
+                    {formatDollars(limitCents, { decimals: "auto" })}
+                  </p>
+                ) : (
+                  <div className="cartoon-budgets__inline-edit">
+                    <input
+                      type="number"
+                      min="0"
+                      step="10"
+                      className="cartoon-budgets__input"
+                      disabled={isSavingThis}
+                      value={catInputs[cat.code] ?? Math.round(limitCents / 100)}
+                      onChange={(e) =>
+                        setCatInputs((prev) => ({ ...prev, [cat.code]: e.target.value }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="cartoon-budgets__mini-btn cartoon-budgets__mini-btn--save"
+                      disabled={isSavingThis}
+                      onClick={() => saveCategory(cat.code, cat.name)}
+                    >
+                      {isSavingThis ? "…" : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      className="cartoon-budgets__mini-btn cartoon-budgets__mini-btn--cancel"
+                      disabled={isSavingThis}
+                      onClick={() =>
+                        setEditingCat((prev) => ({ ...prev, [cat.code]: false }))
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+
+                <div
+                  className="cartoon-budgets__bar cartoon-budgets__bar--sm"
+                  aria-label={`${cat.name} ${pct}% used`}
+                >
+                  <div
+                    className={`cartoon-budgets__bar-fill ${
+                      isOver
+                        ? "cartoon-budgets__bar-fill--danger"
+                        : `cartoon-budgets__bar-fill--${cat.color}`
+                    } ${pct > 0 && pct < 100 ? "cartoon-budgets__bar-fill--divider" : ""} ${
+                      pct >= 100 ? "cartoon-budgets__bar-fill--full" : ""
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      </div>
+    </CartoonLayout>
   );
 }

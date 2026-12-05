@@ -1,0 +1,346 @@
+/* Cartoon theme Budgets page */
+.cartoon-budgets {
+  font-family: "Fredoka", "Inter", system-ui, sans-serif;
+  color: #111111;
+}
+
+.cartoon-budgets__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 6px 6px 18px;
+}
+
+.cartoon-budgets__title {
+  margin: 0;
+  font-family: "Coiny", cursive;
+  font-size: clamp(30px, 3.2vw, 38px);
+  font-weight: 400;
+  line-height: 1.1;
+  color: #111111;
+}
+
+.cartoon-budgets__subtitle {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 400;
+  color: #2f4238;
+}
+
+.cartoon-budgets__status {
+  margin: 0 6px 14px;
+  padding: 8px 14px;
+  border: 2px solid #111111;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cartoon-budgets__status--ok {
+  background: #dff7e5;
+  color: #155724;
+}
+
+.cartoon-budgets__status--err {
+  background: #ffe0e3;
+  color: #a61c24;
+}
+
+/* Top hero row: Monthly budget (blue) + Savings goal (paper) */
+.cartoon-budgets__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.cartoon-budgets__card {
+  background: #fffef7;
+  border: 2px solid #111111;
+  border-radius: 20px;
+  box-shadow: 0 6px 0 #111111;
+  padding: 22px 26px 24px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cartoon-budgets__card--blue {
+  background: #bdeff0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.cartoon-budgets__summary-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.cartoon-budgets__metric-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cartoon-budgets__metric-label {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1f2f27;
+}
+
+.cartoon-budgets__metric-value {
+  margin: 6px 0 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: clamp(24px, 2.6vw, 31px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #111111;
+}
+
+.cartoon-budgets__metric-value--over {
+  color: #c62828;
+}
+
+.cartoon-budgets__edit-trigger {
+  border: 1.5px solid #111111;
+  background: rgba(255, 255, 255, 0.85);
+  color: #111111;
+  border-radius: 8px;
+  padding: 2px 8px;
+  font-family: "Fredoka", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.cartoon-budgets__edit-trigger:hover {
+  background: #ffffff;
+}
+
+.cartoon-budgets__inline-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.cartoon-budgets__input {
+  width: 96px;
+  height: 34px;
+  padding: 0 10px;
+  background: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 10px;
+  font-family: "Fredoka", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111111;
+  outline: none;
+}
+
+.cartoon-budgets__mini-btn {
+  height: 34px;
+  padding: 0 11px;
+  border: 2px solid #111111;
+  border-radius: 10px;
+  box-shadow: 0 3px 0 #111111;
+  font-family: "Fredoka", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cartoon-budgets__mini-btn--save {
+  background: #47d065;
+  color: #ffffff;
+}
+
+.cartoon-budgets__mini-btn--cancel {
+  background: #fffbe6;
+  color: #111111;
+}
+
+.cartoon-budgets__mini-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #111111;
+}
+
+/* Cartoon Progress Bar */
+.cartoon-budgets__bar {
+  width: 100%;
+  height: 18px;
+  background: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+
+.cartoon-budgets__bar--sm {
+  height: 16px;
+}
+
+.cartoon-budgets__bar-fill {
+  height: 100%;
+  border-radius: 999px 0 0 999px;
+  transition: width 0.25s ease;
+}
+
+.cartoon-budgets__bar-fill--divider {
+  border-right: 2px solid #111111;
+}
+
+.cartoon-budgets__bar-fill--full {
+  border-radius: 999px;
+}
+
+.cartoon-budgets__bar-fill--green { background: #47d065; }
+.cartoon-budgets__bar-fill--pink { background: #f49bb2; }
+.cartoon-budgets__bar-fill--blue { background: #9be0e6; }
+.cartoon-budgets__bar-fill--purple { background: #c7bef8; }
+.cartoon-budgets__bar-fill--yellow { background: #f3e78a; }
+.cartoon-budgets__bar-fill--danger { background: #f26b6b; }
+
+/* Savings Goal Card */
+.cartoon-budgets__savings {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.cartoon-budgets__piggy {
+  width: 88px;
+  height: auto;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.cartoon-budgets__savings-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cartoon-budgets__savings-label {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #2f4238;
+}
+
+.cartoon-budgets__savings-value {
+  margin: -4px 0 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #111111;
+}
+
+.cartoon-budgets__coins-btn {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 7px 20px;
+  background: #47d065;
+  color: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 12px;
+  box-shadow: 0 4px 0 #111111;
+  font-family: "Fredoka", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.14s ease;
+}
+
+.cartoon-budgets__coins-btn:hover {
+  background: #3dc45a;
+}
+
+.cartoon-budgets__coins-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #111111;
+}
+
+/* Category Budgets Grid (3 columns) */
+.cartoon-budgets__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.cartoon-budgets__cat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px 22px;
+}
+
+.cartoon-budgets__cat-card--highlighted {
+  background: #fffbe6;
+  transform: translateY(-2px);
+}
+
+.cartoon-budgets__cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cartoon-budgets__cat-name {
+  margin: 0;
+  font-family: "Coiny", cursive;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: #111111;
+}
+
+.cartoon-budgets__cat-amount {
+  margin: -4px 0 2px;
+  font-family: "Fredoka", sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  color: #33443a;
+}
+
+@media (max-width: 980px) {
+  .cartoon-budgets__top {
+    grid-template-columns: 1fr;
+  }
+
+  .cartoon-budgets__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .cartoon-budgets__summary-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .cartoon-budgets__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cartoon-budgets__savings {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -3,10 +3,9 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import * as authApi from "../api/auth.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { getGoogleClientId, loadGoogleGsiScript } from "../auth/googleGsi.js";
-import BrandMark from "../components/BrandMark.jsx";
-import PreviewCard from "../components/PreviewCard.jsx";
+import piggyImg from "../assets/piggy.svg";
+import "./LoginPage.css";
 
-// Prefilled to match the demo experience; real accounts just overwrite them.
 const DEMO_EMAIL = "alex.morgan@example.com";
 const DEMO_PASSWORD = "demopassword";
 
@@ -123,7 +122,7 @@ export default function LoginPage() {
         });
 
         googleBtnRef.current.innerHTML = "";
-        const width = Math.min(330, googleBtnRef.current.offsetWidth || 330);
+        const width = Math.min(360, googleBtnRef.current.offsetWidth || 360);
         googleId.renderButton(googleBtnRef.current, {
           type: "standard",
           theme: "outline",
@@ -196,181 +195,209 @@ export default function LoginPage() {
   const isRegister = mode === "register";
 
   return (
-    <main className="auth">
-      <aside className="auth__hero">
-        <BrandMark />
-
-        <div className="hero">
-          <p className="hero__eyebrow">Less paper. More peace of mind.</p>
-          <h1 className="hero__title">
-            Your money,
-            <br />
-            minus the mystery.
-          </h1>
-          <p className="hero__lead">
-            Bring your receipts together. Understand your spending. Make room for what matters.
-          </p>
-          <PreviewCard />
+    <main className="cartoon-auth">
+      <div className="cartoon-auth__wrap">
+        <div className="cartoon-auth__brand">
+          <span className="cartoon-auth__brand-ring" aria-hidden="true" />
+          <span>Smart Receipt</span>
         </div>
 
-        <p className="hero__foot">Small receipts. Big clarity.</p>
-      </aside>
+        <div className="cartoon-auth__grid">
+          <section className="cartoon-auth__hero" aria-label="Smart Receipt introduction">
+            <h1 className="cartoon-auth__title">
+              Your money,
+              <br />
+              minus the mystery.
+            </h1>
+            <p className="cartoon-auth__lead">Snap a receipt, see where it all went.</p>
 
-      <section className="auth__form">
-        <form key={mode} className="form form--animated" onSubmit={onSubmit} noValidate>
-          <h2 className="form__title">
-            {isRegister ? "Create your account." : "Welcome back."}
-          </h2>
-          <p className="form__sub">
-            {isRegister
-              ? "Start organizing your receipts in seconds."
-              : "A little more clarity starts here."}
-          </p>
-
-          {isRegister && (
-            <>
-              <label className="field" htmlFor="name">Full name</label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                placeholder="Alex Morgan"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={Boolean(error)}
-                required
-              />
-            </>
-          )}
-
-          <label className="field" htmlFor="email">Email address</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder={isRegister ? "you@example.com" : undefined}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            aria-invalid={Boolean(error)}
-            required
-          />
-
-          <label className="field" htmlFor="password">Password</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete={isRegister ? "new-password" : "current-password"}
-            placeholder={isRegister ? "At least 6 characters" : undefined}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={Boolean(error)}
-            required={isRegister}
-          />
-
-          {isRegister ? (
-            <>
-              <label className="field" htmlFor="confirmPassword">Confirm password</label>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                placeholder="Re-enter your password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                aria-invalid={Boolean(error)}
-                required
-              />
-            </>
-          ) : (
-            <div className="notice" role="note">
-              <strong>You’re viewing a demo</strong>
-              <span>Use either button below to explore. No password needed.</span>
+            <div className="cartoon-auth__stat">
+              <p className="cartoon-auth__stat-label">LEFT TO SPEND</p>
+              <p className="cartoon-auth__stat-value">$741.40</p>
             </div>
-          )}
 
-          <p className="error" role="alert" aria-live="polite">{error}</p>
+            <img
+              className="cartoon-auth__piggy"
+              src={piggyImg}
+              alt="Piggy bank illustration"
+            />
+          </section>
 
-          <button className="btn btn--primary" type="submit" disabled={pending !== null}>
-            {isRegister
-              ? pending === "register" ? "Creating account…" : "Create account"
-              : pending === "login" ? "Logging in…" : "Log in"}
-          </button>
+          <section className="cartoon-auth__card">
+            <form key={mode} onSubmit={onSubmit} noValidate>
+              <h2 className="cartoon-auth__card-title">
+                {isRegister ? "Create account." : "Welcome back."}
+              </h2>
+              <p className="cartoon-auth__card-sub">
+                {isRegister
+                  ? "Start tracking your receipts in seconds."
+                  : "Log in to your Smart Receipt account."}
+              </p>
 
-          {!isRegister && (
-            <button
-              className="btn btn--ghost"
-              type="button"
-              disabled={pending !== null}
-              onClick={() => run("demo", loginDemo)}
-            >
-              {pending === "demo" ? "Opening demo…" : "Explore demo"}
-            </button>
-          )}
+              {isRegister && (
+                <div className="cartoon-auth__field">
+                  <label className="cartoon-auth__label" htmlFor="name">
+                    Full name
+                  </label>
+                  <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    className="cartoon-auth__input"
+                    autoComplete="name"
+                    placeholder="Alex Morgan"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    aria-invalid={Boolean(error)}
+                    required
+                  />
+                </div>
+              )}
 
-          <div className="auth-divider" role="separator">
-            <span>or</span>
-          </div>
-
-          <div className="google-auth">
-            {googleClientId ? (
-              <>
-                <div
-                  ref={googleBtnRef}
-                  className={`google-auth__slot ${pending !== null ? "is-disabled" : ""}`}
-                  aria-busy={pending === "google"}
+              <div className="cartoon-auth__field">
+                <label className="cartoon-auth__label" htmlFor="email">
+                  Email
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  className="cartoon-auth__input"
+                  autoComplete="email"
+                  inputMode="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={Boolean(error)}
+                  required
                 />
-                {pending === "google" && (
-                  <p className="google-auth__hint">Signing in with Google…</p>
-                )}
-                {!gsiReady && !gsiError && pending !== "google" && (
-                  <p className="google-auth__hint">Loading Google Sign-In…</p>
-                )}
-                {gsiError && (
-                  <p className="google-auth__hint google-auth__hint--warn" role="status">
-                    {gsiError}
-                  </p>
-                )}
-              </>
-            ) : providersLoading ? (
-              <p className="google-auth__hint">Checking Google Sign-In configuration…</p>
-            ) : (
-              <>
+              </div>
+
+              <div className="cartoon-auth__field">
+                <label className="cartoon-auth__label" htmlFor="password">
+                  Password
+                </label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  className="cartoon-auth__input"
+                  autoComplete={isRegister ? "new-password" : "current-password"}
+                  placeholder={isRegister ? "At least 6 characters" : "••••••••"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-invalid={Boolean(error)}
+                  required={isRegister}
+                />
+              </div>
+
+              {isRegister && (
+                <div className="cartoon-auth__field">
+                  <label className="cartoon-auth__label" htmlFor="confirmPassword">
+                    Confirm password
+                  </label>
+                  <input
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type="password"
+                    className="cartoon-auth__input"
+                    autoComplete="new-password"
+                    placeholder="Re-enter your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    aria-invalid={Boolean(error)}
+                    required
+                  />
+                </div>
+              )}
+
+              {error && (
+                <p className="cartoon-auth__error" role="alert" aria-live="polite">
+                  {error}
+                </p>
+              )}
+
+              <button
+                className="cartoon-auth__submit"
+                type="submit"
+                disabled={pending !== null}
+              >
+                {isRegister
+                  ? pending === "register"
+                    ? "Creating account…"
+                    : "Create account"
+                  : pending === "login"
+                    ? "Logging in…"
+                    : "Log in"}
+              </button>
+
+              <p className="cartoon-auth__switch">
+                {isRegister ? "Already have an account? " : "New here? "}
                 <button
                   type="button"
-                  className="btn btn--google"
-                  disabled
-                  title="Set GOOGLE_CLIENT_ID in backend/.env to enable Google Sign-In."
+                  className="cartoon-auth__switch-btn"
+                  disabled={pending !== null}
+                  onClick={() => switchMode(isRegister ? "login" : "register")}
                 >
-                  <GoogleLogo />
-                  <span>{isRegister ? "Sign up with Google" : "Sign in with Google"}</span>
+                  {isRegister ? "Log in" : "Create an account"}
                 </button>
-                <p className="google-auth__hint">
-                  Google Sign-In is not configured on the server (missing <code>GOOGLE_CLIENT_ID</code>).
-                </p>
-              </>
-            )}
-          </div>
+              </p>
 
-          <p className="form__switch">
-            {isRegister ? "Already have an account?" : "Don't have an account?"}{" "}
-            <button
-              type="button"
-              className="form__link"
-              disabled={pending !== null}
-              onClick={() => switchMode(isRegister ? "login" : "register")}
-            >
-              {isRegister ? "Log in" : "Create one"}
-            </button>
-          </p>
+              <div className="cartoon-auth__divider" role="separator">
+                <span>or</span>
+              </div>
 
-          <p className="form__foot">Your receipts. Your space. One simple overview.</p>
-        </form>
-      </section>
+              <div className="cartoon-auth__extras">
+                {googleClientId ? (
+                  <>
+                    <div
+                      ref={googleBtnRef}
+                      className={`cartoon-auth__google-slot ${pending !== null ? "is-disabled" : ""}`}
+                      aria-busy={pending === "google"}
+                    />
+                    {pending === "google" && (
+                      <p className="cartoon-auth__hint">Signing in with Google…</p>
+                    )}
+                    {!gsiReady && !gsiError && pending !== "google" && (
+                      <p className="cartoon-auth__hint">Loading Google Sign-In…</p>
+                    )}
+                    {gsiError && (
+                      <p className="cartoon-auth__hint cartoon-auth__hint--warn" role="status">
+                        {gsiError}
+                      </p>
+                    )}
+                  </>
+                ) : providersLoading ? (
+                  <p className="cartoon-auth__hint">Checking Google Sign-In…</p>
+                ) : (
+                  <button
+                    type="button"
+                    className="cartoon-auth__google-fallback"
+                    disabled
+                    title="Set GOOGLE_CLIENT_ID in backend/.env to enable Google Sign-In."
+                  >
+                    <GoogleLogo />
+                    <span>{isRegister ? "Sign up with Google" : "Sign in with Google"}</span>
+                  </button>
+                )}
+
+                {!isRegister && (
+                  <button
+                    type="button"
+                    className="cartoon-auth__demo-btn"
+                    disabled={pending !== null}
+                    onClick={() => run("demo", loginDemo)}
+                  >
+                    {pending === "demo" ? "Opening demo…" : "Explore demo"}
+                  </button>
+                )}
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      <div className="cartoon-auth__footer-strip" aria-hidden="true" />
     </main>
   );
 }
