@@ -22,7 +22,7 @@ CONFUSABLE_TO_DIGIT = {"O": "0", "o": "0", "l": "1", "I": "1", "S": "5", "B": "8
 
 _DIGITS = "0123456789"
 _CONF_CLASS = "".join(CONFUSABLE_TO_DIGIT)  # "OolISB"
-_CURRENCY = r"(?:RM|MYR|SGD|USD|S\$|\$)"
+_CURRENCY = r"(?i:PHP|RM|MYR|SGD|USD|S\$|\$)"
 
 _NUMLIKE_RE = re.compile(
     rf"^(?P<sign>-)?(?P<cur>{_CURRENCY})?(?P<body>[0-9{_CONF_CLASS}.,]+)$"
@@ -75,8 +75,8 @@ def fix_numeric_token(token: str) -> str:
     letters = [c for c in body if c in CONFUSABLE_TO_DIGIT]
     if letters:
         n_digits = sum(c in _DIGITS for c in body)
-        # Too many letters compared to numbers -> High possibility to be ID (ex:"BOSS.15").
-        if len(letters) > n_digits:
+        # Without an explicit PHP prefix, too many letters may indicate an ID (ex:"BOSS.15").
+        if len(letters) > n_digits and (cur or "").upper() != "PHP":
             return token
         # First digit must be number, or mistake right before a number.
         starts_ok = body[0] in _DIGITS or (

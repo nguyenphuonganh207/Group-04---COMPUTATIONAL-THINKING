@@ -18,6 +18,11 @@ def test_numeric_fix_inside_text():
     assert normalize_text("CASH 25.4S") == "CASH 25.45"
 
 
+def test_php_currency_prefix_allows_ocr_zero_correction():
+    assert normalize_text("Php3g.45 Php3oo.00") == "Php3g.45 Php300.00"
+    assert normalize_text("Php3oo.0o") == "Php300.00"
+
+
 # --- Không sửa nhầm -----------------------------------------------------------
 @pytest.mark.parametrize("tok", ["10S", "500ML", "B52", "BOSS.15", "S.50", "03/04/18", "2.60", "12"])
 def test_tokens_that_must_not_change(tok):
@@ -48,6 +53,7 @@ def test_punctuation_around_numbers():
 # --- parse_money ------------------------------------------------------------------
 @pytest.mark.parametrize("raw,expected", [
     ("2.60", 260), ("0.05", 5), ("RM 1,234.50", 123450), ("RM2.6O", 260),
+    ("PHP300.00", 30000),
     ("-2.50", -250), ("2.50-", -250), ("(2.50)", -250),
     ("12", 1200), ("2,60", 260), ("0.125", 13),
 ])
