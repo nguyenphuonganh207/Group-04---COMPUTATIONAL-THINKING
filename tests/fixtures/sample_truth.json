@@ -1,0 +1,31 @@
+{
+  "SAMPLE001": [
+    {
+      "name": "PANADOL ACTIFAST 10S",
+      "quantity": 2,
+      "line_total": 2500
+    },
+    {
+      "name": "MINERAL WATER 500ML",
+      "quantity": 1,
+      "line_total": 260
+    },
+    {
+      "name": "MYSTERY ITEM XYZ",
+      "quantity": 1,
+      "line_total": 500
+    }
+  ],
+  "SAMPLE002": [
+    {
+      "name": "COLA",
+      "quantity": 1,
+      "line_total": 260
+    },
+    {
+      "name": "MILK 1L",
+      "quantity": 1,
+      "line_total": 650
+    }
+  ]
+}

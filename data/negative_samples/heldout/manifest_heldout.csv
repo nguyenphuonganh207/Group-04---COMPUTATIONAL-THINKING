@@ -1,0 +1,28 @@
+﻿filename,tier,description
+neg_09_meeting_memo.txt,Tier 1 (Easy),"Office meeting agenda memo with date, no prices."
+neg_10_warranty_card.txt,Tier 1 (Easy),Product warranty registration card with serial and date.
+neg_11_clinic_appointment.txt,Tier 1 (Easy),Clinic appointment slip with date and doctor name.
+neg_12_parking_entry_ticket.txt,Tier 1 (Easy),"Parking entry ticket with entry time only, no price."
+neg_13_parcel_label.txt,Tier 1 (Easy),E-commerce shipping label with barcode and tracking.
+neg_14_membership_card_letter.txt,Tier 1 (Easy),Loyalty membership welcome notice.
+neg_15_holiday_notice.txt,Tier 1 (Easy),Store holiday closure announcement.
+neg_16_queue_number_slip.txt,Tier 1 (Easy),Bank queue number ticket.
+neg_17_book_borrow_slip.txt,Tier 1 (Easy),University library loan slip with due date.
+neg_18_product_spec_sheet.txt,Tier 1 (Easy),Electronics specification tag without monetary total.
+neg_19_bank_transfer_slip.txt,Tier 2 (Medium),Online bank transfer confirmation slip.
+neg_20_salon_pricelist.txt,Tier 2 (Medium),Hair salon service price list without total or date.
+neg_21_cafe_drink_menu.txt,Tier 2 (Medium),"Cafe drink menu with right-aligned prices and sizes, no date/total."
+neg_22_supermarket_promo_flyer.txt,Tier 2 (Medium),"Weekly promo flyer with valid date range and prices, no total."
+neg_23_credit_card_statement.txt,Tier 2 (Medium),Monthly credit card statement with balance lines.
+neg_24_flight_itinerary.txt,Tier 2 (Medium),Airline e-ticket itinerary with fare breakdown.
+neg_25_payslip_summary.txt,Tier 2 (Medium),Employee monthly salary slip.
+neg_26_electricity_bill.txt,Tier 2 (Medium),Utility electricity bill with previous balance and GST.
+neg_27_deposit_voucher.txt,Tier 2 (Medium),"Cash deposit slip with date and amount, no items."
+neg_28_rental_reminder.txt,Tier 2 (Medium),Monthly room rental reminder notice.
+neg_29_b2b_price_quotation.txt,Tier 3 (Hard Adversarial),"B2B Price Quotation with items, right-aligned prices, GST 6%, date and TOTAL."
+neg_30_proforma_invoice.txt,Tier 3 (Hard Adversarial),"Pro-forma invoice (not a paid receipt) with items, VAT and TOTAL."
+neg_31_purchase_order.txt,Tier 3 (Hard Adversarial),"B2B Purchase Order with line items, right-aligned prices, SST and TOTAL."
+neg_32_menu_updated_date_sst.txt,Tier 3 (Hard Adversarial),"Restaurant menu with 'MENU UPDATED' date (evades PROMO_DATE_RE) + SST + aligned prices, NO TOTAL."
+neg_33_delivery_order_priced.txt,Tier 3 (Hard Adversarial),"Delivery order showing item prices, GST and total value."
+neg_34_telecom_monthly_bill.txt,Tier 3 (Hard Adversarial),"Postpaid telecom monthly bill with line charges, SST and TOTAL."
+neg_35_car_repair_estimate.txt,Tier 3 (Hard Adversarial),"Workshop repair estimate before actual payment, with items, GST and TOTAL."

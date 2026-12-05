@@ -1,0 +1,276 @@
+{
+ "split": "test",
+ "params": {
+  "THRESHOLD": 0.5
+ },
+ "hang_hoa": {
+  "n": 25,
+  "accuracy": [
+   11,
+   25
+  ],
+  "other_rate": [
+   15,
+   25
+  ],
+  "known_accuracy": [
+   8,
+   22
+  ],
+  "known_to_other": [
+   12,
+   22
+  ],
+  "known_wrong_group": [
+   2,
+   22
+  ],
+  "unknown_to_other": [
+   3,
+   3
+  ],
+  "distinct_accuracy": [
+   9,
+   23
+  ],
+  "corrections": [
+   14,
+   20
+  ],
+  "errors": [
+   {
+    "item_id": "ITEM_166",
+    "raw_line": "SR I00100000169- VEGGIES $1.30 1 $1.30",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_169",
+    "raw_line": "1 AUST RIB-EYE STEAK SR 74.90",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_172",
+    "raw_line": "1 205 MEE MAMAK *G. COLESLAW 9.80 SR",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_181",
+    "raw_line": "CBE-S217 CBE 7\" SCISSORS (2.0MM 1 A27269 6.20 SR 6.20",
+    "label": "09",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_184",
+    "raw_line": "2 BEH TEH SAW 8PCS @8.00 16.00 SR",
+    "label": "01",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_187",
+    "raw_line": "MOJITO 1@0.00 0.00",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_190",
+    "raw_line": "1 STEAMED GINGER CHICKEN 15.00 SR",
+    "label": "11",
+    "pred": "01",
+    "conf": 0.9
+   },
+   {
+    "item_id": "ITEM_202",
+    "raw_line": "103 SUNQUICK OREN 840ML RM11.40 S",
+    "label": "01",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_208",
+    "raw_line": "2 DB TAU SAR PNEAH (S) 12PCS @7.60 15.20 SR",
+    "label": "01",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_211",
+    "raw_line": "9555112913331 STORAGE BOX(SM 10.90 S",
+    "label": "05",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_214",
+    "raw_line": "FG-Y00133 KARAAGE 1 16.80 16.80 SR",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_217",
+    "raw_line": "A1 LO BAK RICE - SET 1 12.00 12.00 SR",
+    "label": "11",
+    "pred": "01",
+    "conf": 0.9
+   },
+   {
+    "item_id": "ITEM_223",
+    "raw_line": "2 HH ASAHI 1+1/2 SR 77.80",
+    "label": "02",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_229",
+    "raw_line": "FG-Y00229 MISO SOUP 1 18.80 18.80 SR",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   }
+  ]
+ },
+ "tat_ca": {
+  "n": 26,
+  "accuracy": [
+   12,
+   26
+  ],
+  "other_rate": [
+   16,
+   26
+  ],
+  "known_accuracy": [
+   8,
+   22
+  ],
+  "known_to_other": [
+   12,
+   22
+  ],
+  "known_wrong_group": [
+   2,
+   22
+  ],
+  "unknown_to_other": [
+   4,
+   4
+  ],
+  "distinct_accuracy": [
+   10,
+   24
+  ],
+  "corrections": [
+   14,
+   21
+  ],
+  "errors": [
+   {
+    "item_id": "ITEM_166",
+    "raw_line": "SR I00100000169- VEGGIES $1.30 1 $1.30",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_169",
+    "raw_line": "1 AUST RIB-EYE STEAK SR 74.90",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_172",
+    "raw_line": "1 205 MEE MAMAK *G. COLESLAW 9.80 SR",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_181",
+    "raw_line": "CBE-S217 CBE 7\" SCISSORS (2.0MM 1 A27269 6.20 SR 6.20",
+    "label": "09",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_184",
+    "raw_line": "2 BEH TEH SAW 8PCS @8.00 16.00 SR",
+    "label": "01",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_187",
+    "raw_line": "MOJITO 1@0.00 0.00",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_190",
+    "raw_line": "1 STEAMED GINGER CHICKEN 15.00 SR",
+    "label": "11",
+    "pred": "01",
+    "conf": 0.9
+   },
+   {
+    "item_id": "ITEM_202",
+    "raw_line": "103 SUNQUICK OREN 840ML RM11.40 S",
+    "label": "01",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_208",
+    "raw_line": "2 DB TAU SAR PNEAH (S) 12PCS @7.60 15.20 SR",
+    "label": "01",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_211",
+    "raw_line": "9555112913331 STORAGE BOX(SM 10.90 S",
+    "label": "05",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_214",
+    "raw_line": "FG-Y00133 KARAAGE 1 16.80 16.80 SR",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_217",
+    "raw_line": "A1 LO BAK RICE - SET 1 12.00 12.00 SR",
+    "label": "11",
+    "pred": "01",
+    "conf": 0.9
+   },
+   {
+    "item_id": "ITEM_223",
+    "raw_line": "2 HH ASAHI 1+1/2 SR 77.80",
+    "label": "02",
+    "pred": "Other",
+    "conf": 0.0
+   },
+   {
+    "item_id": "ITEM_229",
+    "raw_line": "FG-Y00229 MISO SOUP 1 18.80 18.80 SR",
+    "label": "11",
+    "pred": "Other",
+    "conf": 0.0
+   }
+  ]
+ }
+}

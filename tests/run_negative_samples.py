@@ -1,10 +1,13 @@
-"""W1-12: Run the guardrail on every negative sample."""
+"""W1-12: run the guardrail on every negative sample and write the results table.
 
+Usage (from project root):  python -m tests.run_negative_samples
+Writes data/negative_samples/guardrail_results.csv and prints a Markdown table.
+"""
 import csv
 from pathlib import Path
 
-from test_guardrail import NEG_DIR, _load_raw_ocr_as_lines
 from guardrail import check_receipt
+from tests.test_guardrail import NEG_DIR, _load_raw_ocr_as_lines
 
 
 def main() -> None:
@@ -23,7 +26,7 @@ def main() -> None:
         })
     out = NEG_DIR / "guardrail_results.csv"
     with out.open("w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader(); w.writerows(rows)
     print("| file | score | result | main reason |\n|---|---|---|---|")
     for r in rows:

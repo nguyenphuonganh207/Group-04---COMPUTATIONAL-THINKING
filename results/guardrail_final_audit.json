@@ -1,0 +1,191 @@
+{
+  "tradeoff": [
+    {
+      "threshold": 3,
+      "sroie_recall": [
+        77,
+        80
+      ],
+      "wild_recall": [
+        75,
+        120
+      ],
+      "pos_recall": [
+        152,
+        200
+      ],
+      "dev_neg_spec": [
+        5,
+        8
+      ],
+      "held_neg_spec": [
+        14,
+        27
+      ],
+      "all_neg_spec": [
+        19,
+        35
+      ]
+    },
+    {
+      "threshold": 4,
+      "sroie_recall": [
+        77,
+        80
+      ],
+      "wild_recall": [
+        61,
+        120
+      ],
+      "pos_recall": [
+        138,
+        200
+      ],
+      "dev_neg_spec": [
+        7,
+        8
+      ],
+      "held_neg_spec": [
+        18,
+        27
+      ],
+      "all_neg_spec": [
+        25,
+        35
+      ]
+    },
+    {
+      "threshold": 5,
+      "sroie_recall": [
+        77,
+        80
+      ],
+      "wild_recall": [
+        47,
+        120
+      ],
+      "pos_recall": [
+        124,
+        200
+      ],
+      "dev_neg_spec": [
+        8,
+        8
+      ],
+      "held_neg_spec": [
+        20,
+        27
+      ],
+      "all_neg_spec": [
+        28,
+        35
+      ]
+    },
+    {
+      "threshold": 6,
+      "sroie_recall": [
+        77,
+        80
+      ],
+      "wild_recall": [
+        44,
+        120
+      ],
+      "pos_recall": [
+        121,
+        200
+      ],
+      "dev_neg_spec": [
+        8,
+        8
+      ],
+      "held_neg_spec": [
+        21,
+        27
+      ],
+      "all_neg_spec": [
+        29,
+        35
+      ]
+    },
+    {
+      "threshold": 7,
+      "sroie_recall": [
+        76,
+        80
+      ],
+      "wild_recall": [
+        32,
+        120
+      ],
+      "pos_recall": [
+        108,
+        200
+      ],
+      "dev_neg_spec": [
+        8,
+        8
+      ],
+      "held_neg_spec": [
+        21,
+        27
+      ],
+      "all_neg_spec": [
+        29,
+        35
+      ]
+    }
+  ],
+  "tier_at_5": {
+    "Tier 1 (Easy)": [
+      10,
+      10
+    ],
+    "Tier 2 (Medium)": [
+      10,
+      10
+    ],
+    "Tier 3 (Hard Adversarial)": [
+      0,
+      7
+    ]
+  },
+  "leaks_at_5": [
+    {
+      "filename": "neg_29_b2b_price_quotation.txt",
+      "tier": "Tier 3 (Hard Adversarial)",
+      "score": 8
+    },
+    {
+      "filename": "neg_30_proforma_invoice.txt",
+      "tier": "Tier 3 (Hard Adversarial)",
+      "score": 8
+    },
+    {
+      "filename": "neg_31_purchase_order.txt",
+      "tier": "Tier 3 (Hard Adversarial)",
+      "score": 8
+    },
+    {
+      "filename": "neg_32_menu_updated_date_sst.txt",
+      "tier": "Tier 3 (Hard Adversarial)",
+      "score": 5
+    },
+    {
+      "filename": "neg_33_delivery_order_priced.txt",
+      "tier": "Tier 3 (Hard Adversarial)",
+      "score": 8
+    },
+    {
+      "filename": "neg_34_telecom_monthly_bill.txt",
+      "tier": "Tier 3 (Hard Adversarial)",
+      "score": 8
+    },
+    {
+      "filename": "neg_35_car_repair_estimate.txt",
+      "tier": "Tier 3 (Hard Adversarial)",
+      "score": 8
+    }
+  ],
+  "mean_ms": 0.05962222348898649
+}

@@ -1,0 +1,35 @@
+{
+  "items": [
+    {
+      "name": "PANADOL ACTIFAST 10S",
+      "quantity": 2,
+      "unit_price": null,
+      "line_total": 2500
+    },
+    {
+      "name": "MINERAL WATER 500ML",
+      "quantity": 1,
+      "unit_price": null,
+      "line_total": 260
+    },
+    {
+      "name": "MYSTERY ITEM XYZ",
+      "quantity": 1,
+      "unit_price": null,
+      "line_total": 500
+    }
+  ],
+  "totals": {
+    "subtotal": null,
+    "tax": 0,
+    "discount": 0,
+    "rounding": 0,
+    "extracted_total": 3260,
+    "total_candidates": [ 3260 ],
+    "calculated_total": 3260
+  },
+  "validation": {
+    "status": "OK",
+    "warnings": []
+  }
+}

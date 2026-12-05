@@ -1,0 +1,10 @@
+[project]
+name = "smart-receipt"
+version = "0.1.0"
+description = "Smart Receipt Layout Analyzer & Field Extractor (W1-03 & W1-04)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

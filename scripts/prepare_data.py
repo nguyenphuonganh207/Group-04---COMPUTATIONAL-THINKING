@@ -14,12 +14,12 @@ BENCH_DIR.mkdir(parents=True, exist_ok=True)
 
 rng = random.Random(42)
 
-# 1. Chọn 100 hóa đơn & chia cố định 70 dev / 30 test
+# 1. Chọn 360 hóa đơn cố định (240 dev / 120 test — tỷ lệ 2:1) để dư trên 240 item sạch
 valid_ids = sorted({p.stem for p in RAW_BOX.glob("*.txt")} & {p.stem for p in RAW_ENT.glob("*.txt")})
-assert len(valid_ids) >= 100, f"Không tìm thấy đủ file trong raw/box và raw/entities (hiện có {len(valid_ids)} file)."
+assert len(valid_ids) >= 360, f"Thiếu file trong raw/box và raw/entities (hiện có {len(valid_ids)} file)."
 
-selected = rng.sample(valid_ids, 100)
-dev_ids, test_ids = sorted(selected[:70]), sorted(selected[70:])
+selected = rng.sample(valid_ids, 360)
+dev_ids, test_ids = sorted(selected[:240]), sorted(selected[240:])
 (SPLITS_DIR / "receipt_splits.json").write_text(
     json.dumps({"seed": 42, "dev": dev_ids, "test": test_ids}, indent=2),
     encoding="utf-8",
@@ -43,13 +43,29 @@ for split, ids in [("dev", dev_ids), ("test", test_ids)]:
     encoding="utf-8",
 )
 
-# 3. Gom dòng từ box/ & lọc ứng viên item sạch
-BAD_KW = re.compile(
-    r"\b(TOTAL|SUBTOTAL|CASH|CHANGE|TENDER|GST|VAT|SST|TAX|ROUNDING|DISCOUNT|QTY|TEL|FAX|REG|NO\.|DATE|TIME|SDN|BHD|INV)\b",
+# 3. Bộ lọc nhận diện vùng FOOTER và loại bỏ dòng không phải tên sản phẩm
+FOOTER_START_KW = re.compile(
+    r"\b(SUBTOTAL|SUB-TOTAL|SUB TOTAL|TOTAL|GRAND TOTAL|NETT TOTAL|AMOUNT DUE|BALANCE DUE|CASH|VISA|MASTERCARD|AMEX|DEBIT|CREDIT CARD|PAYMENT|PAID|CHANGE|TENDER|ROUND|ROUNDING|ROUND ADJ|GST SUMMARY|TAX SUMMARY)\b",
     re.I,
 )
-pool = {"dev": [], "test": []}
 
+NON_ITEM_KW = re.compile(
+    r"\b(TOTAL|SUBTOTAL|SUB-TOTAL|CASH|CHANGE|TENDER|VISA|MASTER|MASTERCARD|AMEX|DEBIT|CREDIT|PAYMENT|PAID|BALANCE|DUE|NETT|AMOUNT|AMT|GST|VAT|SST|TAX|ROUND|ROUNDING|ADJ|ADJUSTMENT|SERV|SERVICE|CHARGE|CHG|DISCOUNT|DISC|REBATE|PROMO|SAVINGS|VOUCHER|COUPON|POINTS|TEL|FAX|REG|DATE|SDN|BHD|INVOICE|RECEIPT|CASHIER|TERMINAL|APPROVAL|AUTH|BATCH|TRACE|EXEMPT|ZERO RATED|STANDARD RATED|UNIT PRICE|DESCRIPTION|EDC|ZRL|DPT)\b",
+    re.I,
+)
+
+NOISE_WORDS = {"RM", "SR", "ZR", "ZRL", "TX", "SVC", "PCS", "PC", "QTY", "UNIT", "PACK", "PKT", "BOX", "BTL", "CAN", "SET", "NO", "X"}
+PRICE_END_RE = re.compile(r"(?<!\d)\d{1,4}\s*[.,]\s*\d{2}\s*(?:\(?[A-Z]{1,3}\)?|\*)?$")
+DATE_OR_TIME_RE = re.compile(r"(\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b\d{1,2}:\d{2}\b)")
+
+
+def has_real_product_name(txt: str) -> bool:
+    words = [w.upper() for w in re.findall(r"[A-Za-z]{3,}", txt)]
+    meaningful = [w for w in words if w not in NOISE_WORDS]
+    return len(meaningful) >= 1
+
+
+pool = {"dev": [], "test": []}
 for split, ids in [("dev", dev_ids), ("test", test_ids)]:
     for rid in ids:
         boxes = []
@@ -59,20 +75,34 @@ for split, ids in [("dev", dev_ids), ("test", test_ids)]:
                 c = list(map(int, p[:8]))
                 boxes.append((min(c[0::2]), (min(c[1::2]) + max(c[1::2])) / 2, max(c[1::2]) - min(c[1::2]), p[8].strip()))
         boxes.sort(key=lambda x: x[1])
+
         lines = []
         for b in boxes:
             for l in lines:
-                if abs(b[1] - l[0][1]) <= max(l[0][2] * 0.5, 5):
+                avg_y = sum(x[1] for x in l) / len(l)
+                avg_h = sum(x[2] for x in l) / len(l)
+                if abs(b[1] - avg_y) <= max(avg_h * 0.85, 12):
                     l.append(b)
                     break
             else:
                 lines.append([b])
+
+        in_body = False
         for l in lines:
-            txt = " ".join(x[3] for x in sorted(l, key=lambda x: x[0]))
-            if not BAD_KW.search(txt) and sum(ch.isalpha() for ch in txt) >= 4 and re.search(r"\d+\.\d{2}$", txt):
+            txt = " ".join(x[3] for x in sorted(l, key=lambda x: x[0])).strip()
+            has_price = bool(PRICE_END_RE.search(txt))
+            if in_body and FOOTER_START_KW.search(txt):
+                break
+            if NON_ITEM_KW.search(txt) or DATE_OR_TIME_RE.search(txt):
+                continue
+            if has_price and has_real_product_name(txt):
+                in_body = True
                 pool[split].append({"receipt_id": rid, "split": split, "raw_line": txt})
 
-# 4. Bốc 160 dev + 80 test (tổng 240 items) & chia đều 80 item/người
+print(f"Item sạch có tên sản phẩm: dev={len(pool['dev'])}, test={len(pool['test'])}")
+assert len(pool["dev"]) >= 160 and len(pool["test"]) >= 80
+
+# 4. Bốc đúng 160 dev + 80 test = 240 items & chia đều 80 item/người
 rng.shuffle(pool["dev"])
 rng.shuffle(pool["test"])
 master = pool["dev"][:160] + pool["test"][:80]
@@ -84,17 +114,19 @@ with (BENCH_DIR / "items_240_master.csv").open("w", newline="", encoding="utf-8-
     w.writeheader()
     w.writerows(master)
 
+backups = pool["dev"][160:210] + pool["test"][80:110]
 with (BENCH_DIR / "backup_candidates.csv").open("w", newline="", encoding="utf-8-sig") as f:
     w = csv.DictWriter(f, fieldnames=["receipt_id", "split", "raw_line"])
     w.writeheader()
-    w.writerows(pool["dev"][160:200] + pool["test"][80:100])
+    w.writerows(backups)
 
 for idx, name in enumerate(["Thu", "Han", "Nguyen"]):
     subset = master[idx::3]
+    assert len(subset) == 80
     with (BENCH_DIR / f"assign_{name}_80.csv").open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=["item_id", "receipt_id", "split", "raw_line", "coicop_label", "rationale"])
         w.writeheader()
         for r in subset:
             w.writerow({**r, "coicop_label": "", "rationale": ""})
 
-print(f"Hoàn tất! Đã tạo data/splits/ (100 hóa đơn) và data/benchmark/ ({len(master)} items, mỗi người 80 items).")
+print(f"Hoàn tất! Đã tạo đủ {len(master)} items (80 item/người) và {len(backups)} dòng dự phòng trong backup_candidates.csv.")

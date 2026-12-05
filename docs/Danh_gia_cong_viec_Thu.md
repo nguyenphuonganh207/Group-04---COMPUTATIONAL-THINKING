@@ -1,0 +1,18 @@
+# Đánh giá & Tổng kết công việc của Thư (W1-07, W1-08, W2-07, W2-08, W3-07, W3-08)
+
+Cập nhật: 2026-11-19. Nguồn: repo `Group-04---COMPUTATIONAL-THINKING`, mô tả công việc Tuần 1 và Tuần 2–3.
+
+## Kết luận
+**Đã hoàn chỉnh toàn bộ các đầu việc của Thư (Tuần 1, Tuần 2, Tuần 3)** trong repo và tài liệu bàn giao.
+
+## Bảng đối chiếu chi tiết theo từng mã việc
+
+| Mã việc | Yêu cầu bàn giao & tiêu chí hoàn thành | Trạng thái | File / Bằng chứng trong repo |
+|---|---|---|---|
+| **W1-07** | Hàm `category`/`confidence` (`"MILK"` → `"01"`, item lạ → `"Other"`), tài liệu quy tắc, định nghĩa nhãn COICOP 2018 | **Hoàn thành** | [categorizer.py](file:///d:/Group-04---COMPUTATIONAL-THINKING/src/categorizer/categorizer.py), [Quy_tac_COICOP_va_dinh_nghia_nhan.md](file:///d:/Group-04---COMPUTATIONAL-THINKING/docs/Quy_tac_COICOP_va_dinh_nghia_nhan.md) |
+| **W1-08** | 80 nhãn kèm căn cứ, định nghĩa nhãn bản cuối, ghi chú kiểm tra chéo & chốt bất đồng | **Hoàn thành** | [assign_Thu_80.csv](file:///d:/Group-04---COMPUTATIONAL-THINKING/data/benchmark/assign_Thu_80.csv) (đủ 80 dòng + `rationale`), [w1-08_cross_check_notes.md](file:///d:/Group-04---COMPUTATIONAL-THINKING/docs/w1-08_cross_check_notes.md) |
+| **W2-07** | Đánh giá phân loại trên `dev`, hoàn thiện user-assisted correction, lưu số lần sửa, cập nhật tổng theo nhóm | **Hoàn thành** | [correction.py](file:///d:/Group-04---COMPUTATIONAL-THINKING/src/categorizer/correction.py), [demo_thu.py](file:///d:/Group-04---COMPUTATIONAL-THINKING/demo_thu.py), [test_correction.py](file:///d:/Group-04---COMPUTATIONAL-THINKING/tests/test_correction.py) |
+| **W2-08** | Chốt `THRESHOLD`, quy tắc và chỉ tiêu; đo accuracy, fallback rate (`Other`), corrections/receipt; so với mục tiêu `< 15%` và ghi nhận rõ nếu chưa đạt; gửi Hân số liệu thật | **Hoàn thành** | [params_frozen.json](file:///d:/Group-04---COMPUTATIONAL-THINKING/results/categorizer/params_frozen.json), [dev_result.json](file:///d:/Group-04---COMPUTATIONAL-THINKING/results/categorizer/dev_result.json), [test_result.json](file:///d:/Group-04---COMPUTATIONAL-THINKING/results/categorizer/test_result.json), mục 1 & 2 trong [Bao_cao_W2_W3_Thu_COICOP.md](file:///d:/Group-04---COMPUTATIONAL-THINKING/docs/Bao_cao_W2_W3_Thu_COICOP.md); bộ held-out mới [test_v2_to_label.csv](file:///d:/Group-04---COMPUTATIONAL-THINKING/data/benchmark/test_v2_to_label.csv) + [Quy_trinh_held_out_moi.md](file:///d:/Group-04---COMPUTATIONAL-THINKING/docs/Quy_trinh_held_out_moi.md) |
+| **W3-07** | Rà luồng `category → correction → report` (known/unknown/sửa nhãn); ghi lại lỗi phân loại tiêu biểu và giới hạn của `confidence` (không phải xác suất) | **Hoàn thành** | Mục 3 & 4 trong [Bao_cao_W2_W3_Thu_COICOP.md](file:///d:/Group-04---COMPUTATIONAL-THINKING/docs/Bao_cao_W2_W3_Thu_COICOP.md), `demo_thu.py`, 38/38 unit test của Thư PASS (`test_categorizer.py`, `test_correction.py`, `test_labels.py`, `test_llm_fallback.py`) |
+| **W3-08** | Soạn phần nói COICOP, threshold, nhãn `Other`, chuẩn bị Q&A về giới hạn & cách chọn ngưỡng, nội dung góp ý slide gửi Hân và Nguyên | **Hoàn thành** | Mục 5 trong [Bao_cao_W2_W3_Thu_COICOP.md](file:///d:/Group-04---COMPUTATIONAL-THINKING/docs/Bao_cao_W2_W3_Thu_COICOP.md) |
+| **Mở rộng** | Tích hợp AI (Gemini LLM Fallback) cho các item rơi vào `Other` (mặc định tắt, có cache & unit test) | **Hoàn thành** | [llm_fallback.py](file:///d:/Group-04---COMPUTATIONAL-THINKING/src/categorizer/llm_fallback.py), [test_llm_fallback.py](file:///d:/Group-04---COMPUTATIONAL-THINKING/tests/test_llm_fallback.py), [LLM_fallback.md](file:///d:/Group-04---COMPUTATIONAL-THINKING/docs/LLM_fallback.md) |
