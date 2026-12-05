@@ -10,10 +10,10 @@
 | :--- | :--- | :--- |
 | **Kiểm thử tự động (`pytest`)** | **417 / 417 PASS (100%)**, + 20 subtests | Đã bổ sung test bộ nhớ tự học bền vững, so sánh 5 mô hình, cổng Hybrid `0.80` và batch Gemini API. |
 | **Độ phủ Bộ Test Final (200 hóa đơn)** | **200 hóa đơn (`80 SROIE + 120 WildReceipt`) / `701` món có nhãn** | Phủ **100% (`9/9`) nhóm COICOP** ($\ge 11$ món/nhóm), **163 cửa hàng khác nhau** (chuỗi lớn nhất `4.0% <= 5%`), **2 miền dữ liệu** (Malaysia `31%` + Mỹ `69%`). (`results/coverage_audit.md`) |
-| **Mở rộng Độ phủ Tập `dev`** | **`170` hóa đơn (`120 SROIE + 50 WildReceipt mới`) / `627` món** | Kiểm tra **`0/100` trùng exact ID và `0/100` trùng hash stem** với `test_200`. |
+| **Tập `dev` đa miền mới (`dev_100`)** | **`100` hóa đơn (`50 SROIE + 50 WildReceipt mới`) / `444` món** | Kiểm tra **`0/100` trùng exact ID và `0/100` trùng hash stem** với `test_200`. |
 | **Guardrail (Xóa con số `100%` nguy hiểm)** | **35 mẫu Negative (`8` Dev + `27` Held-out 3 tầng)** | Tại ngưỡng `5/8`: chặn **`10/10` (100%) Tier 1 Easy**, **`10/10` (100%) Tier 2 Medium**, và **`0/7` Tier 3 Adversarial Hard Negatives** (*Quotation, Pro-forma, Purchase Order, Menu kiểu mới*) $\rightarrow$ tổng **`28/35 (80.0%)`**, Recall SROIE **`96.2% (77/80)`**, WildReceipt **`39.2% (47/120)`** (Domain Shift do `TAX` & lỗi dấu cách OCR). (`results/guardrail_final_audit.md`) |
-| **So sánh 5 Mô hình COICOP (sau `dev_100` + v8, `701` món)** | **M1:** `34.2%` \| **M2 (Rule v8):** `53.8%` \| **M3 (ML):** `35.0%` \| **M5 (Hybrid v8 `gate=0.80`):** **`85.9%`** \| **M4 (Agent thuần):** **`88.4%`** | **M5 Hybrid (`HYBRID_RULE_MIN_CONF=0.80` chọn trên `dev_170`)** đạt `Other = 6.7%` (thấp hơn cả M4 `7.8%`!), `Macro-F1 9 nhóm = 0.880`, **thắng/hòa M4 ở 5/9 nhóm COICOP** (`02, 03, 05, 07, 13`), **tiết kiệm `45.8%` API** và thắng M4 trên SROIE (`95.0%` vs `87.7%`). Bản sạch 0% rò rỉ (`617` món): M2 `47.8%`, M3 `33.5%`, M5 `84.3%`, M4 `88.2%`. |
-| **Cơ sở chọn ngưỡng Hybrid (`0.80`) trên `dev_170`** | Khớp yếu `< 0.80` đúng `70.3%` (`0.70` chỉ `47.1%`) vs. khớp mạnh `>= 0.80` đúng **`92.0%`** trên `627` món `dev_170` | Tách 2 ngưỡng minh bạch: `THRESHOLD = 0.60` (Offline M2) và `HYBRID_RULE_MIN_CONF = 0.80` (Hybrid M5); nếu API lỗi tự rơi về kết quả luật. |
+| **So sánh 5 Mô hình COICOP (sau `dev_100` + v8, `701` món)** | **M1:** `34.2%` \| **M2 (Rule v8):** `53.8%` \| **M3 (ML):** `27.8%` \| **M5 (Hybrid v8 `gate=0.80`):** **`85.9%`** \| **M4 (Agent thuần):** **`88.4%`** | **M5 Hybrid (`HYBRID_RULE_MIN_CONF=0.80` chọn trên `dev_100`)** đạt `Other = 6.7%` (thấp hơn cả M4 `7.8%`!), `Macro-F1 9 nhóm = 0.880`, **thắng/hòa M4 ở 5/9 nhóm COICOP** (`02, 03, 05, 07, 13`), **tiết kiệm `45.8%` API** và thắng M4 trên SROIE (`95.0%` vs `87.7%`). Bản sạch 0% rò rỉ (`617` món): M2 `47.8%`, M3 `26.6%`, M5 `84.3%`, M4 `88.2%`. |
+| **Cơ sở chọn ngưỡng Hybrid (`0.80`) trên `dev_100`** | Khớp yếu `< 0.80` đúng `63.3%` (`0.70` chỉ `47.1%`) vs. khớp mạnh `>= 0.80` đúng **`88.3%`** trên `444` món `dev_100` | Tách 2 ngưỡng minh bạch: `THRESHOLD = 0.60` (Offline M2) và `HYBRID_RULE_MIN_CONF = 0.80` (Hybrid M5); nếu API lỗi tự rơi về kết quả luật. |
 
 ---
 
@@ -84,18 +84,18 @@
   * Bảng chốt gọn:
     * **M1 (Rule thô):** `34.2%` | `Other 60.9%` | `Macro-F1 0.411`
     * **M2 (Rule v8):** `53.8%` *(SROIE **`97.7%`** / WildReceipt `33.7%`)* | `Other 39.2%` | `Macro-F1 0.583` | `0%` API
-    * **M3 (TF-IDF + LogReg, train 570 dev):** `35.0%` | `Other 63.1%` | `Macro-F1 0.258` *(F1 = `0.00` ở 3 nhóm hiếm `03, 07, 13`)*
+    * **M3 (TF-IDF + LogReg, train 420 dev):** `27.8%` | `Other 69.9%` | `Macro-F1 0.175` *(F1 = `0.00` ở 5 nhóm hiếm `02, 03, 06, 07, 13`)*
     * **M4 (Pure Gemini `3.5-flash-lite`):** **`88.4%`** *(SROIE `87.7%` / Wild `88.8%`)* | `Other 7.8%` | `Macro-F1 0.891` | `100%` API
     * **M5 (Proposed Hybrid v8 `gate=0.80`):** **`85.9%`** *(SROIE **`95.0%`** / Wild `81.7%`)* | **`Other 6.7% (<15%)`** | **`Macro-F1 0.880`** *(thắng/hòa M4 ở `5/9` nhóm!)* | **`54.2%` API (tiết kiệm `45.8%`!)**
-    * *Lý do chọn ngưỡng `0.80` trên `dev_170`:* khớp yếu `< 0.80` chỉ đúng `70.3%` (`0.70` chỉ `47.1%`) vs. khớp mạnh `>= 0.80` đúng `92.0%`.
+    * *Lý do chọn ngưỡng `0.80` trên `dev_100`:* khớp yếu `< 0.80` chỉ đúng `63.3%` (`0.70` chỉ `47.1%`) vs. khớp mạnh `>= 0.80` đúng `88.3%`.
 * **Nội dung Slide 5 (Treo suốt Q&A):** `Executive Summary & Key Takeaways` — 4 hộp: (1) Multi-Domain 200-Receipt Coverage (`9/9` COICOP) + 35 Negatives, (2) 7-Stage Modular Architecture & Persistent Memory, (3) 5-Model Scientific Findings (`M5 Hybrid 85.9%, Macro-F1 0.880, -45.8% API`), (4) Full-Stack MVP & `417/417` Tests PASS.
 
 #### Lời thoại (Hân)
 > Thank you, Hà. We benchmarked five models on all 701 items from our 200-receipt test set — and verified the exact same trends on the 617-item zero-leakage subset. All 417 automated unit tests pass.
 >
-> Look at the left chart: inside the Malaysian SROIE domain, our Rule v8 engine achieves 97.7% accuracy at zero cost — beating even Pure Gemini at 87.7%. However, on out-of-domain US WildReceipt items, both Rule v8 and Classical ML drop sharply due to domain shift, and TF-IDF Logistic Regression scores zero F1 on rare classes 03, 07, and 13.
+> Look at the left chart: inside the Malaysian SROIE domain, our Rule v8 engine achieves 97.7% accuracy at zero cost — beating even Pure Gemini at 87.7%. However, on out-of-domain US WildReceipt items, both Rule v8 and Classical ML drop sharply due to domain shift, and TF-IDF Logistic Regression scores zero F1 on five rare classes: 02, 03, 06, 07, and 13.
 >
-> On our new 170-receipt Dev set, we observed that weak rule matches below 0.80 had only 70.3% precision — and 47.1% at 0.70 — whereas strong matches at or above 0.80 reached 92.0%. So we separated two thresholds: 0.60 for offline mode, and a 0.80 confidence gate in Hybrid mode to escalate weak matches to Gemini.
+> On our new 100-receipt multi-domain Dev set, we observed that weak rule matches below 0.80 had only 63.3% precision — and 47.1% at 0.70 — whereas strong matches at or above 0.80 reached 88.3%. So we separated two thresholds: 0.60 for offline mode, and a 0.80 confidence gate in Hybrid mode to escalate weak matches to Gemini.
 >
 > Our Hybrid M5 model reaches 85.9% accuracy, 0.880 Macro-F1 across all 9 categories — beating or tying Pure Agent M4 in five out of nine categories — and achieves a 6.7% Other rate, even lower than Pure Agent's 7.8%, while cutting API calls by 45.8% and still beating Pure Agent by +7.3% on SROIE receipts.
 >
@@ -111,8 +111,8 @@
      2. **Tiết kiệm `45.8%` chi phí API** trên tập đa miền (và tiết kiệm tới `95%` trên đơn SROIE cùng miền), chạy tức thì `< 0.3 ms` cho các món phổ thông.
      3. **Chống "chết trắng" khi API sập (Graceful Degradation):** Chính tuần này Google ngừng `gemini-2.5-flash` (HTTP 404). Khi API lỗi hoặc hết quota miễn phí, M4 sập về `0%` món biết nhãn, còn M5 tự rơi về Luật v8 + Bộ nhớ tự học `learned_rules.json` chạy offline hoàn toàn bình thường.
      4. **Quyền riêng tư & tính giải thích:** Không phải gửi 100% lịch sử mua sắm của người dùng lên đám mây khi luật cục bộ đã biết chắc chắn `MILK`, `PANADOL`, `PETROL`.
-2. **Hỏi:** *Tại sao M3 (TF-IDF + Logistic Regression) điểm thấp (`35.0%`) và bị `0.00` F1 ở nhóm `03, 07, 13`?*
-   * **Đáp:** Tập huấn luyện chỉ có 570 dòng dev và bị mất cân bằng nặng (nhóm `03` chỉ có 6 mẫu, `07` có 14 mẫu), trong khi hóa đơn Mỹ có từ vựng mới và lỗi OCR dính chữ nên xác suất dự đoán rơi dưới ngưỡng `0.60` (đẩy `63.1%` sang `Other`). Ngay cả khi bỏ ngưỡng (chỉ lấy argmax), M3 cũng chỉ đạt `53.8%`. Điều này chứng minh bài toán ít dữ liệu + đa miền cần **Rule + LLM Hybrid** hơn là Classical ML thuần túy.
+2. **Hỏi:** *Tại sao M3 (TF-IDF + Logistic Regression) điểm thấp (`27.8%`) và bị `0.00` F1 ở 5 nhóm `02, 03, 06, 07, 13`?*
+   * **Đáp:** Tập huấn luyện `dev_100` chỉ có 420 dòng non-Other và bị mất cân bằng nặng (nhóm `02` chỉ 2 mẫu, `07` chỉ 4 mẫu, `03` & `06` chỉ 6 mẫu), trong khi hóa đơn Mỹ có từ vựng mới và lỗi OCR dính chữ nên xác suất dự đoán rơi dưới ngưỡng `0.60` (đẩy `69.9%` sang `Other`). Ngay cả khi bỏ ngưỡng (chỉ lấy argmax), M3 cũng chỉ đạt `48.5%`. Điều này chứng minh bài toán ít dữ liệu + đa miền cần **Rule + LLM Hybrid** hơn là Classical ML thuần túy.
 3. **Hỏi:** *Guardrail của các em chỉ chặn được `28/35 (80%)` và lọt cả `7/7` mẫu Tier 3 Hard Negatives — vậy làm sao xử lý?*
    * **Đáp:** Chúng em cố tình tạo 7 mẫu đối kháng (*Quotation, Pro-forma Invoice, Purchase Order, Repair Estimate*) để chứng minh trung thực giới hạn của bộ lọc cấu trúc `0.44 ms`: các tài liệu này có bố cục hình học giống hệt hóa đơn thật (cột giá căn phải + thuế + `TOTAL`). Hướng xử lý không phải là tăng ngưỡng điểm (sẽ làm rớt hóa đơn thật), mà là bổ sung bộ từ khóa ngữ nghĩa chứng từ (`QUOTATION`, `PRO-FORMA`, `PURCHASE ORDER`, `ESTIMATE`, `DELIVERY ORDER`) kết hợp cờ kiểm duyệt ở Stage 7.
 4. **Hỏi:** *Tại sao Guardrail rớt mạnh trên WildReceipt (`39.2%`) trong khi SROIE đạt `96.2%`?*

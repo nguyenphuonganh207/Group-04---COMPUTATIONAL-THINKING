@@ -87,7 +87,7 @@ xc = np.arange(len(COICOP9))
 w2 = 0.19
 plot_models = [
     ("m2", "M2 Rule v8", "#3b82f6"),
-    ("m3", "M3 TF-IDF ML (dev_170)", "#f59e0b"),
+    ("m3", "M3 TF-IDF ML (dev_100)", "#f59e0b"),
     ("m5", "M5 Hybrid v8 (gate 0.80)", "#10b981"),
     ("m4", "M4 Agent thuần", "#8b5cf6"),
 ]
@@ -122,7 +122,7 @@ wb = 0.34
 b_vals = [pct(before[k]["metrics"]["accuracy"]) for k in ba_keys]
 a_vals = [pct(after[k]["metrics"]["accuracy"]) for k in ba_keys]
 bars_b = ax.bar(xb - wb / 2, b_vals, wb, label="Trước: Dev cũ 120 SROIE (Zero-Shot Cross-Domain)", color="#94a3b8")
-bars_a = ax.bar(xb + wb / 2, a_vals, wb, label="Sau: Dev mới 170 đa miền + Categorizer v8", color="#2563eb")
+bars_a = ax.bar(xb + wb / 2, a_vals, wb, label="Sau: Dev mới 100 đa miền + Categorizer v8", color="#2563eb")
 for bar in bars_b:
     h = bar.get_height()
     ax.text(bar.get_x() + bar.get_width() / 2, h + 1.2, f"{h:.1f}%", ha="center", va="bottom", fontsize=8.5)
