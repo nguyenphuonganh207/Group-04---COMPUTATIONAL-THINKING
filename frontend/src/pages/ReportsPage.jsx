@@ -57,13 +57,13 @@ const GUARDRAIL_TRADEOFF = [
   { threshold: "7 / 8", recall: "50.5% (101/200)", split: "SROIE 71/80 · Wild 30/120", spec: "74.29% (26/35)", leaked: "9 mẫu lọt", note: "Quá khắt khe — mất gần một nửa hóa đơn thật" },
 ];
 
-// Số liệu thực tế từ bang_f03_test_200.md (Item Parser Rule-only vs. Hybrid)
+// Số liệu chốt cuối F-03 trên Test 200 (Code hiện tại · Hybrid dùng LLM cache)
 const ITEM_PARSER_BENCHMARK = [
-  { metric: "Arithmetic OK (Tổng 200 đơn)", rule: "68/200 (34.0%)", hybrid: "72/200 (36.0%)", diff: "+4 đơn (+2.0 pp)", note: "Cứu 4 hóa đơn SROIE từ NEEDS_REVIEW → OK" },
-  { metric: "↳ Riêng tập SROIE (80 đơn sạch)", rule: "62/80 (77.5%)", hybrid: "66/80 (82.5%)", diff: "+4 đơn (+5.0 pp)", note: "Hóa đơn rõ nét, ít nhiễu ký tự tiền tệ" },
-  { metric: "↳ Riêng tập WildReceipt (120 đơn)", rule: "6/120 (5.0%)", hybrid: "6/120 (5.0%)", diff: "0", note: "OCR mờ đọc nhầm '$' thành số; checker chủ động gắn cờ" },
-  { metric: "Items Strict F1 (Tên + SL + Tiền)", rule: "14.7%", hybrid: "28.4%", diff: "+13.7 pp", note: "Tăng gần gấp đôi nhờ sửa tên món và số lượng", best: true },
-  { metric: "Items Amount-only F1 (Chỉ tính tiền)", rule: "60.8%", hybrid: "60.8%", diff: "0.0 pp", note: "Arbiter chặn an toàn 15 ca LLM bịa số + 1 ca lệch tổng" },
+  { metric: "Items Strict F1 (Tên + SL + Tiền)", rule: "26.5%", hybrid: "37.5%", diff: "+11.0 pp", note: "Code parser mới cải thiện mạnh nhận diện dòng món & số lượng", best: true },
+  { metric: "Arithmetic OK (Tổng 200 đơn)", rule: "67/200 (33.5%)", hybrid: "70/200 (35.0%)", diff: "+3 đơn (+1.5 pp)", note: "Cứu thêm 3 hóa đơn SROIE từ NEEDS_REVIEW → OK" },
+  { metric: "↳ Riêng tập SROIE (80 đơn sạch)", rule: "62/80 (77.5%)", hybrid: "65/80 (81.2%)", diff: "+3 đơn (+3.7 pp)", note: "Hóa đơn rõ nét, ít nhiễu ký tự tiền tệ" },
+  { metric: "↳ Riêng tập WildReceipt (120 đơn)", rule: "5/120 (4.2%)", hybrid: "5/120 (4.2%)", diff: "0", note: "OCR mờ đọc nhầm '$' thành số; checker chủ động gắn cờ NEEDS_REVIEW" },
+  { metric: "NEEDS_REVIEW (Tổng 200 đơn)", rule: "133/200 (66.5%)", hybrid: "130/200 (65.0%)", diff: "-3 đơn (-1.5 pp)", note: "Đẩy các ca lệch tổng sang kiểm tra thủ công thay vì tự sửa sai" },
 ];
 
 export default function ReportsPage() {
@@ -182,7 +182,7 @@ export default function ReportsPage() {
           <span className="tag-pill tag-pill--green">Phủ đủ 9/9 nhóm (100%)</span>
         </div>
         <p className="panel-desc">
-          Thanh xám: Tập cũ (80 mẫu, khuyết 4 nhóm 03, 06, 07, 13 = 0 mẫu) • Thanh xanh lá: Tập Test mới (200 hóa đơn phân tầng, 701 món).
+          Sau khi tinh chỉnh trên tập Dev 100 đa miền (50 SROIE + 50 WildReceipt, 420 món) và nâng ngưỡng tin luật Hybrid lên 0.80, M5 đạt 85.9% Accuracy (Macro-F1 0.880), thắng/hòa M4 ở 5/9 nhóm COICOP và tiết kiệm 45.8% lượt gọi API.
         </p>
 
         <div className="cov-list">
@@ -343,12 +343,12 @@ export default function ReportsPage() {
       <section className="card panel panel--full">
         <div className="panel-head">
           <h2 className="panel-title">
-            4. Chặng Item Parser: Rule-only vs. Hybrid LLM (Trigger + Arbiter)
+            4. Chặng Item Parser (F-03): Rule-only vs. Hybrid (LLM Cache)
           </h2>
-          <span className="tag-pill tag-pill--green">Không cần gọi LLM: 45.5% (91/200)</span>
+          <span className="tag-pill tag-pill--green">Test 200 · Strict F1: 26.5% → 37.5%</span>
         </div>
         <p className="panel-desc">
-          Hybrid LLM nâng tỷ lệ chuẩn số học trên SROIE từ 77.5% lên 82.5% (+4 đơn) và tăng gần gấp đôi Items Strict F1 trên toàn tập 200 đơn (14.7% → 28.4%).
+          Đánh giá trên code parser hiện tại với tập Test 200 (80 SROIE + 120 WildReceipt; lượt Hybrid sử dụng phản hồi cache sẵn có): Strict F1 tăng +11.0 pp (26.5% → 37.5%) và Arithmetic OK trên SROIE đạt 81.2% (65/80).
         </p>
         <div className="table-wrap">
           <table className="cartoon-table">
