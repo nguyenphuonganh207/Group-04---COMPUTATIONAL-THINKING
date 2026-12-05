@@ -3,6 +3,8 @@ from __future__ import annotations
 import copy
 import sys
 import tempfile
+import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -19,14 +21,19 @@ from src.categorizer import (  # noqa: E402
     CATEGORY_OTHER,
     COICOP_NAMES,
     LEARNED_RULES,
+    LEARNED_TOKENS,
     apply_correction,
     categorize_receipt,
     category_totals,
     clear_learned_rules,
     correction_count,
     corrections_per_receipt,
+    learn_correction,
+    learned_rules_file,
     needs_review,
+    normalize_name,
     other_ratio,
+    unlearn_correction,
 )
 from src.loader.loader import load_ocr_file  # noqa: E402
 from src.pipeline.pipeline import Pipeline  # noqa: E402
@@ -86,6 +93,16 @@ SAMPLES: list[dict[str, str]] = [
         "path": "raw/box/X51008164992.txt",
     },
     {
+        "id": "X51005757346",
+        "label": "Demo Tự học #1: X51005757346 – MR. D.I.Y. (23/03/2018 · Sửa Other -> 05)",
+        "path": "raw/box/X51005757346.txt",
+    },
+    {
+        "id": "X51007103641",
+        "label": "Demo Tự học #2: X51007103641 – MR. D.I.Y. (19/04/2018 · Kiểm chứng learned_rules.json)",
+        "path": "raw/box/X51007103641.txt",
+    },
+    {
         "id": "neg_01_restaurant_menu",
         "label": "neg_01_restaurant_menu – Mẫu không phải hóa đơn (Guardrail REJECTED)",
         "path": "data/negative_samples/neg_01_restaurant_menu.txt",
@@ -100,6 +117,26 @@ class AnalyzeRequest(BaseModel):
     auto_save: bool = True
 
 
+class ItemEdit(BaseModel):
+    index: int
+    name: str | None = None
+    quantity: float | None = None
+    unit_price: int | None = None
+    line_total: int | None = None
+
+
+class UpdateReceiptRequest(BaseModel):
+    store: str | None = None
+    date: str | None = None
+    extracted_total_cents: int | None = None
+    items: list[ItemEdit] | None = None
+    manual_labels: dict[int, str | None] | None = None
+
+
+class SaveWorkspaceRequest(UpdateReceiptRequest):
+    receipt_id: str | None = None
+
+
 class CorrectRequest(BaseModel):
     receipt_id: str
     item_index: int
@@ -111,10 +148,7 @@ class ManualLabelRequest(BaseModel):
     receipt_id: str
     item_index: int
     manual_label: str | None = None
-
-
-class SaveWorkspaceRequest(BaseModel):
-    receipt_id: str
+    learn: bool = True
 
 
 class BudgetUpdateRequest(BaseModel):
@@ -136,6 +170,48 @@ def _extract_preview_lines(path: Path) -> list[dict[str, str]]:
         return []
 
 
+def _to_ocr_box_text(raw_text: str) -> str:
+    """Chuyển text hóa đơn thường sang định dạng 8 tọa độ OCR để đi qua đủ Pipeline 7 bước."""
+    rows = []
+    top = 10
+    for ln in raw_text.splitlines():
+        text = ln.strip()
+        if not text:
+            continue
+        rows.append(f"0,{top},400,{top},400,{top + 14},0,{top + 14},{text}")
+        top += 20
+    return "\n".join(rows)
+
+
+def _process_raw_text(raw_text: str, rid: str) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as tf:
+        tf.write(raw_text)
+        tmp_path = Path(tf.name)
+    try:
+        loaded = load_ocr_file(tmp_path)
+        if not loaded.boxes:
+            synthetic = _to_ocr_box_text(raw_text)
+            if synthetic:
+                tmp_path.write_text(synthetic, encoding="utf-8")
+        rec = _PIPELINE.process_file(tmp_path)
+        rec["receipt_id"] = rid
+        preview_lines = _extract_preview_lines(tmp_path)
+        return rec, preview_lines
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+def _matched_learned_token(name: str) -> bool:
+    if not LEARNED_TOKENS:
+        return False
+    words = normalize_name(name).split()
+    for w in words:
+        for tok in LEARNED_TOKENS:
+            if w == tok or (len(w) >= 5 and len(tok) >= 5 and (w in tok or tok in w)):
+                return True
+    return False
+
+
 def _method_tag(item: dict[str, Any]) -> str:
     cat = item.get("category")
     conf = float(item.get("confidence") or 0.0)
@@ -143,8 +219,11 @@ def _method_tag(item: dict[str, Any]) -> str:
         return "other"
     if conf >= 0.99:
         return "user"
-    if abs(conf - 0.85) < 0.01:
+    norm = normalize_name(item.get("name") or "")
+    if abs(conf - 0.85) < 0.01 or norm in LEARNED_RULES:
         return "learned"
+    if abs(conf - 0.70) < 0.01 and _matched_learned_token(item.get("name") or ""):
+        return "learned_token"
     if abs(conf - 0.70) < 0.01 or abs(conf - 0.65) < 0.01:
         return "fuzzy_or_context"
     if conf <= 0.80:
@@ -171,6 +250,144 @@ def _ensure_seeded() -> None:
             _WORKSPACE_IDS.append(rid)
 
 
+def _validate_iso_date(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    try:
+        parsed = datetime.strptime(cleaned, "%Y-%m-%d").date()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Ngày hóa đơn phải theo định dạng YYYY-MM-DD (VD: 2026-12-04).",
+        ) from exc
+    return parsed.isoformat()
+
+
+def _recompute_validation(rec: dict[str, Any]) -> None:
+    guard = rec.get("guardrail") or {}
+    if not guard.get("is_receipt", True):
+        rec.setdefault("validation", {})["status"] = "REJECTED"
+        return
+
+    totals = rec.setdefault("totals", {})
+    items = rec.get("items") or []
+    tax = int(totals.get("tax") or 0)
+    discount = int(totals.get("discount") or 0)
+    rounding = int(totals.get("rounding") or 0)
+    if items:
+        totals["calculated_total"] = (
+            sum(int(it.get("line_total") or 0) for it in items) + tax - discount + rounding
+        )
+    elif totals.get("extracted_total") is not None:
+        totals["calculated_total"] = int(totals["extracted_total"])
+    else:
+        totals["calculated_total"] = 0
+
+    warnings: list[str] = []
+    if not rec.get("store"):
+        warnings.append("Thiếu tên cửa hàng — vui lòng nhập trước khi lưu.")
+    if not rec.get("date"):
+        warnings.append("Thiếu ngày hóa đơn — vui lòng nhập theo dạng YYYY-MM-DD.")
+    ext_total = totals.get("extracted_total")
+    calc_total = totals.get("calculated_total")
+    if ext_total is None:
+        warnings.append("Thiếu tổng tiền hóa đơn — vui lòng kiểm tra hoặc nhập tay.")
+    elif items and abs(int(ext_total) - int(calc_total)) > 1:
+        warnings.append(
+            f"Tổng tiền ({ext_total / 100:.2f}) chưa khớp tổng các món ({calc_total / 100:.2f})."
+        )
+
+    rec["validation"] = {
+        "status": "OK" if not warnings else "NEEDS_REVIEW",
+        "warnings": warnings,
+    }
+
+
+def _apply_manual_label(
+    receipt_id: str,
+    item_index: int,
+    manual_label: str | None,
+    *,
+    learn: bool = True,
+) -> None:
+    rec = _RECORDS.get(receipt_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {receipt_id}")
+
+    items = rec.get("items") or []
+    if not 0 <= item_index < len(items):
+        raise HTTPException(status_code=400, detail=f"Mặt hàng #{item_index} không tồn tại")
+
+    item = items[item_index]
+    if item.get("category") != CATEGORY_OTHER:
+        raise HTTPException(
+            status_code=400,
+            detail="Chỉ gán tay cho mặt hàng có nhãn dự đoán Other",
+        )
+    if manual_label is not None and manual_label not in COICOP_NAMES:
+        raise HTTPException(status_code=400, detail=f"Mã COICOP không hợp lệ: {manual_label}")
+
+    _MANUAL.set(receipt_id, item_index, manual_label)
+    if learn:
+        if manual_label is not None:
+            learn_correction(item.get("name") or "", manual_label)
+        else:
+            unlearn_correction(item.get("name") or "")
+
+
+def _apply_receipt_edits(receipt_id: str, body: UpdateReceiptRequest) -> None:
+    rec = _RECORDS.get(receipt_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {receipt_id}")
+
+    fields_set = body.model_fields_set
+    if "store" in fields_set:
+        cleaned_store = (body.store or "").strip()
+        rec["store"] = cleaned_store or None
+    if "date" in fields_set:
+        rec["date"] = _validate_iso_date(body.date)
+        rec["date_ambiguous"] = False
+    if "extracted_total_cents" in fields_set:
+        if body.extracted_total_cents is not None and body.extracted_total_cents < 0:
+            raise HTTPException(status_code=400, detail="Tổng tiền không được âm.")
+        rec.setdefault("totals", {})["extracted_total"] = body.extracted_total_cents
+
+    if body.items:
+        items = rec.get("items") or []
+        for edit in body.items:
+            if not 0 <= edit.index < len(items):
+                raise HTTPException(status_code=400, detail=f"Mặt hàng #{edit.index} không tồn tại")
+            it = items[edit.index]
+            if edit.name is not None:
+                cleaned_name = edit.name.strip()
+                if not cleaned_name:
+                    raise HTTPException(status_code=400, detail="Tên mặt hàng không được để trống.")
+                it["name"] = cleaned_name
+            if edit.quantity is not None:
+                if edit.quantity <= 0:
+                    raise HTTPException(status_code=400, detail="Số lượng phải lớn hơn 0.")
+                it["quantity"] = edit.quantity
+            if edit.unit_price is not None:
+                if edit.unit_price < 0:
+                    raise HTTPException(status_code=400, detail="Đơn giá không được âm.")
+                it["unit_price"] = edit.unit_price
+            if edit.line_total is not None:
+                if edit.line_total < 0:
+                    raise HTTPException(status_code=400, detail="Thành tiền mặt hàng không được âm.")
+                it["line_total"] = edit.line_total
+            elif edit.quantity is not None or edit.unit_price is not None:
+                it["line_total"] = int(round(float(it.get("quantity") or 1) * int(it.get("unit_price") or 0)))
+
+    if body.manual_labels:
+        for idx, code in body.manual_labels.items():
+            _apply_manual_label(receipt_id, int(idx), code, learn=True)
+
+    _recompute_validation(rec)
+
+
 def _serialize_state(receipt_id: str) -> dict[str, Any]:
     rec = _RECORDS[receipt_id]
     log = _LOGS.get(receipt_id, [])
@@ -180,9 +397,11 @@ def _serialize_state(receipt_id: str) -> dict[str, Any]:
         predicted = it.get("category")
         manual = labels.get(idx)
         shown = display_label(predicted, manual)
+        is_other_predicted = predicted == CATEGORY_OTHER
         items_out.append({
             **it,
             "index": idx,
+            "can_edit_category": is_other_predicted,
             "needs_review": False if manual else needs_review(it),
             "method": "manual" if manual else _method_tag(it),
             "predicted_label": predicted,
@@ -195,6 +414,7 @@ def _serialize_state(receipt_id: str) -> dict[str, Any]:
     init_totals = _INITIAL_TOTALS.get(receipt_id, curr_totals)
     return {
         "record": {**rec, "items": items_out},
+        "saved": receipt_id in _WORKSPACE_IDS,
         "semantic_lines": _LINES.get(receipt_id, []),
         "category_totals_before": init_totals,
         "category_totals": curr_totals,
@@ -205,6 +425,9 @@ def _serialize_state(receipt_id: str) -> dict[str, Any]:
         "correction_count": correction_count(log),
         "corrections_log": log,
         "learned_rules": dict(LEARNED_RULES),
+        "learned_tokens": dict(LEARNED_TOKENS),
+        "learned_rules_count": len(LEARNED_RULES),
+        "learned_rules_file": learned_rules_file(),
         "coicop_names": COICOP_NAMES,
     }
 
@@ -225,6 +448,9 @@ def get_categories() -> dict[str, Any]:
         "coicop_names": COICOP_NAMES,
         "other": CATEGORY_OTHER,
         "learned_rules": dict(LEARNED_RULES),
+        "learned_tokens": dict(LEARNED_TOKENS),
+        "learned_rules_count": len(LEARNED_RULES),
+        "learned_rules_file": learned_rules_file(),
     }
 
 
@@ -301,6 +527,8 @@ def get_workspace() -> dict[str, Any]:
         },
         "budgets": _BUDGETS,
         "learned_rules": dict(LEARNED_RULES),
+        "learned_tokens": dict(LEARNED_TOKENS),
+        "learned_rules_count": len(LEARNED_RULES),
         "coicop_names": COICOP_NAMES,
     }
 
@@ -318,15 +546,7 @@ def analyze_receipt(body: AnalyzeRequest) -> dict[str, Any]:
         preview_lines = _extract_preview_lines(target_path)
     elif body.raw_text and body.raw_text.strip():
         rid = Path(body.filename or "UPLOADED_RECEIPT").stem
-        with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as tf:
-            tf.write(body.raw_text)
-            tmp_path = Path(tf.name)
-        try:
-            rec = _PIPELINE.process_file(tmp_path)
-            rec["receipt_id"] = rid
-            preview_lines = _extract_preview_lines(tmp_path)
-        finally:
-            tmp_path.unlink(missing_ok=True)
+        rec, preview_lines = _process_raw_text(body.raw_text, rid)
     else:
         raise HTTPException(status_code=400, detail="Cần chọn hóa đơn mẫu hoặc tải lên file .txt OCR.")
 
@@ -346,11 +566,55 @@ def analyze_receipt(body: AnalyzeRequest) -> dict[str, Any]:
 def save_to_workspace(body: SaveWorkspaceRequest) -> dict[str, Any]:
     _ensure_seeded()
     rid = body.receipt_id
-    if rid not in _RECORDS:
+    if rid and rid in _RECORDS:
+        rec = _RECORDS[rid]
+        if not (rec.get("guardrail") or {}).get("is_receipt", True):
+            raise HTTPException(
+                status_code=400,
+                detail="Hóa đơn bị Guardrail từ chối (REJECTED), không thể lưu vào Workspace.",
+            )
+        has_edits = bool(body.model_fields_set - {"receipt_id"})
+        if has_edits:
+            _apply_receipt_edits(rid, body)
+    elif not rid and (body.store or body.extracted_total_cents is not None):
+        rid = f"MANUAL_{uuid.uuid4().hex[:8].upper()}"
+        cleaned_store = (body.store or "").strip() or None
+        validated_date = _validate_iso_date(body.date)
+        total_cents = body.extracted_total_cents
+        if total_cents is not None and total_cents < 0:
+            raise HTTPException(status_code=400, detail="Tổng tiền không được âm.")
+        rec = {
+            "receipt_id": rid,
+            "guardrail": {"is_receipt": True, "score": 8, "reasons": ["Manual entry"]},
+            "store": cleaned_store,
+            "date": validated_date,
+            "date_ambiguous": False,
+            "items": [],
+            "totals": {
+                "subtotal": total_cents,
+                "tax": 0,
+                "discount": 0,
+                "rounding": 0,
+                "extracted_total": total_cents,
+                "total_candidates": [total_cents] if total_cents is not None else [],
+                "calculated_total": total_cents or 0,
+            },
+            "validation": {"status": "OK", "warnings": []},
+        }
+        _RECORDS[rid] = rec
+        _LINES[rid] = []
+        _LOGS[rid] = []
+        _MANUAL.clear(rid)
+        _INITIAL_TOTALS[rid] = {}
+        _recompute_validation(rec)
+    else:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {rid}")
+
     if rid not in _WORKSPACE_IDS:
         _WORKSPACE_IDS.insert(0, rid)
-    return get_workspace()
+    ws = get_workspace()
+    ws["saved_receipt"] = _serialize_state(rid)
+    return ws
 
 
 @router.delete("/workspace/{receipt_id}")
@@ -368,6 +632,14 @@ def correct_item(body: CorrectRequest) -> dict[str, Any]:
     if rid not in _RECORDS:
         raise HTTPException(status_code=404, detail=f"Chưa nạp hóa đơn {rid}. Hãy bấm Phân tích trước.")
     rec = _RECORDS[rid]
+    items = rec.get("items") or []
+    if not 0 <= body.item_index < len(items):
+        raise HTTPException(status_code=400, detail=f"Mặt hàng #{body.item_index} không tồn tại")
+    if items[body.item_index].get("category") != CATEGORY_OTHER:
+        raise HTTPException(
+            status_code=400,
+            detail="Chỉ cho phép sửa nhãn mặt hàng thuộc nhóm Other để lưu vào learned_rules.json",
+        )
     log = _LOGS.setdefault(rid, [])
     try:
         apply_correction(rec, body.item_index, body.new_category, log, learn=body.learn)
@@ -379,21 +651,7 @@ def correct_item(body: CorrectRequest) -> dict[str, Any]:
 @router.post("/manual-label")
 def set_manual_label(body: ManualLabelRequest) -> dict[str, Any]:
     _ensure_seeded()
-    rec = _RECORDS.get(body.receipt_id)
-    if rec is None:
-        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {body.receipt_id}")
-
-    items = rec.get("items") or []
-    if not 0 <= body.item_index < len(items):
-        raise HTTPException(status_code=400, detail=f"Mặt hàng #{body.item_index} không tồn tại")
-
-    item = items[body.item_index]
-    if item.get("category") != CATEGORY_OTHER:
-        raise HTTPException(status_code=400, detail="Chỉ gán tay cho mặt hàng có nhãn dự đoán Other")
-    if body.manual_label is not None and body.manual_label not in COICOP_NAMES:
-        raise HTTPException(status_code=400, detail=f"Mã COICOP không hợp lệ: {body.manual_label}")
-
-    _MANUAL.set(body.receipt_id, body.item_index, body.manual_label)
+    _apply_manual_label(body.receipt_id, body.item_index, body.manual_label, learn=body.learn)
     return _serialize_state(body.receipt_id)
 
 
@@ -427,4 +685,23 @@ def update_budget(body: BudgetUpdateRequest) -> dict[str, Any]:
 @router.post("/clear-learned")
 def reset_learned() -> dict[str, Any]:
     clear_learned_rules()
-    return {"learned_rules": dict(LEARNED_RULES)}
+    return {
+        "learned_rules": dict(LEARNED_RULES),
+        "learned_tokens": dict(LEARNED_TOKENS),
+        "learned_rules_count": len(LEARNED_RULES),
+    }
+
+
+@router.get("/{receipt_id}")
+def get_receipt_detail(receipt_id: str) -> dict[str, Any]:
+    _ensure_seeded()
+    if receipt_id not in _RECORDS:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {receipt_id}")
+    return _serialize_state(receipt_id)
+
+
+@router.patch("/{receipt_id}")
+def update_receipt(receipt_id: str, body: UpdateReceiptRequest) -> dict[str, Any]:
+    _ensure_seeded()
+    _apply_receipt_edits(receipt_id, body)
+    return _serialize_state(receipt_id)
