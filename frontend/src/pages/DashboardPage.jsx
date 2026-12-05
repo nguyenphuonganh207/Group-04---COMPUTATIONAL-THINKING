@@ -4,8 +4,10 @@ import { getWorkspace } from "../api/receipts.js";
 import {
   BarChart,
   CartoonLayout,
+  DEFAULT_DATE_FILTER,
   DonutChart,
   StatCard,
+  matchesDateFilter,
 } from "../components/CartoonLayout.jsx";
 import piggyImg from "../assets/piggy.svg"; // Chỉnh lại đường dẫn tương đối cho đúng vị trí file của bạn
 
@@ -40,6 +42,7 @@ export default function DashboardPage() {
   const [summary, setSummary] = useState(null);
   const [workspace, setWorkspace] = useState(null);
   const [selectedCat, setSelectedCat] = useState(null);
+  const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
   const [saved, setSaved] = useState(320);
   const goal = 500;
 
@@ -75,27 +78,53 @@ export default function DashboardPage() {
   const recentReceipts = useMemo(() => {
     const list = workspace?.receipts || [];
     if (list.length === 0) return FALLBACK_RECEIPTS;
-    return list.slice(0, 4).map((st) => {
+    const shortByCode = Object.fromEntries(
+      (workspace?.categories || []).map((c) => [c.code, c.short_name])
+    );
+    return list.map((st) => {
       const r = st.record || {};
-      const firstCat = r.items?.[0]?.category || "Other";
-      const catLabel = (coicop[firstCat] || "Other").split(" ")[0];
+      const itemCodes = Array.from(
+        new Set((r.items || []).map((it) => it.display_label || it.category || "Other"))
+      );
+      const firstCat = r.primary_category || itemCodes[0] || "Other";
+      const catLabel = shortByCode[firstCat] || (coicop[firstCat] || "Other").split(" ")[0];
       const totalCents = r.totals?.extracted_total ?? r.totals?.calculated_total ?? 0;
       return {
         id: r.receipt_id,
         store: r.store || r.receipt_id,
+        date: r.date || "",
         meta: `${r.date || "Recent"} · ${catLabel}`,
         amount: fmtMoney(totalCents),
         code: firstCat,
+        codes: itemCodes.length ? itemCodes : [firstCat],
       };
     });
-  }, [workspace?.receipts, coicop]);
+  }, [workspace?.receipts, workspace?.categories, coicop]);
 
-  const visibleReceipts = selectedCat
-    ? recentReceipts.filter((r) => r.code === selectedCat)
-    : recentReceipts;
+  const selectedCodes = useMemo(
+    () => (Array.isArray(selectedCat) ? selectedCat : selectedCat ? [selectedCat] : []),
+    [selectedCat]
+  );
+
+  const visibleReceipts = useMemo(() => {
+    return recentReceipts
+      .filter(
+        (r) =>
+          selectedCodes.length === 0 ||
+          selectedCodes.includes(r.code) ||
+          (r.codes || []).some((c) => selectedCodes.includes(c))
+      )
+      .filter((r) => matchesDateFilter(r.date, dateFilter))
+      .slice(0, 6);
+  }, [recentReceipts, selectedCodes, dateFilter]);
 
   return (
-    <CartoonLayout selectedCategory={selectedCat} onSelectCategory={setSelectedCat}>
+    <CartoonLayout
+      selectedCategory={selectedCat}
+      onSelectCategory={setSelectedCat}
+      dateFilter={dateFilter}
+      onDateFilterChange={setDateFilter}
+    >
       <div className="page-header">
         <div>
           <h1 className="page-title hero">A little more financial clarity.</h1>
@@ -131,18 +160,24 @@ export default function DashboardPage() {
         <section className="card panel">
           <div className="panel-head">
             <h2 className="panel-title">Recent receipts</h2>
-            {selectedCat && (
-              <span className="tag-pill">Đang lọc nhóm [{selectedCat}]</span>
+            {selectedCodes.length > 0 && (
+              <span className="tag-pill">Đang lọc nhóm [{selectedCodes.join(", ")}]</span>
             )}
           </div>
           <ul className="receipts">
-            {(visibleReceipts.length > 0 ? visibleReceipts : recentReceipts).map((r) => (
-              <li key={r.id} className="receipt">
-                <span>{r.store}</span>
-                <span>{r.meta}</span>
-                <strong>{r.amount}</strong>
+            {visibleReceipts.length > 0 ? (
+              visibleReceipts.map((r) => (
+                <li key={r.id} className="receipt">
+                  <span>{r.store}</span>
+                  <span>{r.meta}</span>
+                  <strong>{r.amount}</strong>
+                </li>
+              ))
+            ) : (
+              <li className="receipt">
+                <span>Không có hóa đơn phù hợp bộ lọc hiện tại.</span>
               </li>
-            ))}
+            )}
           </ul>
         </section>
 

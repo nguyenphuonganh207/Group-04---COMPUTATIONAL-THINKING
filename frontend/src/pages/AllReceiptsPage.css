@@ -22,8 +22,14 @@
 }
 
 .sr-cartoon .rc-row b { font-weight: 700; }
+.sr-cartoon .rc-merchant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
 .sr-cartoon .rc-mid { text-align: center; }
-.sr-cartoon .rc-flag { margin-left: 8px; }
+.sr-cartoon .rc-flag { margin-left: 0; }
 .sr-cartoon .rc-flag--other { background: var(--purple); }
 
 .sr-cartoon .rc-row--clickable {

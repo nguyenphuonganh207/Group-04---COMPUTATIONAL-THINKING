@@ -10,8 +10,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
@@ -43,6 +45,10 @@ from src.pipeline.pipeline import Pipeline  # noqa: E402
 from src.semantic_splitter.semantic_routing import build_lines  # noqa: E402
 
 from .. import storage  # noqa: E402
+from ..database import get_db  # noqa: E402
+from ..deps import get_optional_user, use_db_store  # noqa: E402
+from ..models import User  # noqa: E402
+from ..services import receipt_db_service as db_svc  # noqa: E402
 from .manual_labels import (  # noqa: E402
     ManualLabelStore,
     display_label,
@@ -183,17 +189,25 @@ class ImportParsedRequest(BaseModel):
     receipts: list[ImportedReceiptItem] = Field(default_factory=list)
 
 
-def _extract_preview_lines(path: Path) -> list[dict[str, str]]:
+def _extract_preview_lines_and_boxes(
+    path: Path,
+) -> tuple[list[dict[str, str]], list[dict[str, Any]]]:
     try:
-        boxes = load_ocr_file(path).boxes
+        boxes = load_ocr_file(path).boxes or []
         lines = build_lines(boxes) if boxes else []
-        return [
+        preview = [
             {"region": str(ln.get("region", "BODY")), "text": str(ln.get("text", "")).strip()}
             for ln in lines
             if str(ln.get("text", "")).strip()
         ]
+        return preview, boxes
     except Exception:
-        return []
+        return [], []
+
+
+def _extract_preview_lines(path: Path) -> list[dict[str, str]]:
+    preview, _ = _extract_preview_lines_and_boxes(path)
+    return preview
 
 
 def _to_ocr_box_text(raw_text: str) -> str:
@@ -209,7 +223,9 @@ def _to_ocr_box_text(raw_text: str) -> str:
     return "\n".join(rows)
 
 
-def _process_raw_text(raw_text: str, rid: str) -> tuple[dict[str, Any], list[dict[str, str]]]:
+def _process_raw_text(
+    raw_text: str, rid: str
+) -> tuple[dict[str, Any], list[dict[str, str]], list[dict[str, Any]]]:
     with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as tf:
         tf.write(raw_text)
         tmp_path = Path(tf.name)
@@ -221,8 +237,8 @@ def _process_raw_text(raw_text: str, rid: str) -> tuple[dict[str, Any], list[dic
                 tmp_path.write_text(synthetic, encoding="utf-8")
         rec = _PIPELINE.process_file(tmp_path)
         rec["receipt_id"] = rid
-        preview_lines = _extract_preview_lines(tmp_path)
-        return rec, preview_lines
+        preview_lines, ocr_boxes = _extract_preview_lines_and_boxes(tmp_path)
+        return rec, preview_lines, ocr_boxes
     finally:
         tmp_path.unlink(missing_ok=True)
 
@@ -524,9 +540,26 @@ def _view_rec(receipt_id: str, rec: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.get("/categories")
-def get_categories() -> dict[str, Any]:
+def get_categories(
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    categories = db_svc.list_db_categories(db)
+    coicop_from_db = {c["code"]: c["name"] for c in categories if c["code"] != CATEGORY_OTHER} or COICOP_NAMES
+    if use_db_store(user):
+        learned_rules, learned_tokens = db_svc.load_user_learned_maps(db, user.id)
+        return {
+            "categories": categories,
+            "coicop_names": coicop_from_db,
+            "other": CATEGORY_OTHER,
+            "learned_rules": learned_rules,
+            "learned_tokens": learned_tokens,
+            "learned_rules_count": len(learned_rules),
+            "learned_rules_file": None,
+        }
     return {
-        "coicop_names": COICOP_NAMES,
+        "categories": categories,
+        "coicop_names": coicop_from_db,
         "other": CATEGORY_OTHER,
         "learned_rules": dict(LEARNED_RULES),
         "learned_tokens": dict(LEARNED_TOKENS),
@@ -535,13 +568,48 @@ def get_categories() -> dict[str, Any]:
     }
 
 
+@router.get("/learned-rules")
+def list_learned_rules(
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        rules = db_svc.list_user_learned_rules(db, user.id)
+        return {"count": len(rules), "rules": rules}
+    rules = [
+        {
+            "scope": "demo",
+            "rule_type": "item_name",
+            "pattern_key": k,
+            "target_value": v,
+            "confidence": 0.85,
+            "is_active": True,
+        }
+        for k, v in sorted(LEARNED_RULES.items())
+    ]
+    return {"count": len(rules), "rules": rules}
+
+
 @router.get("/samples")
 def list_samples() -> list[dict[str, str]]:
     return [s for s in SAMPLES if (ROOT / s["path"]).exists()]
 
 
-@router.get("/workspace")
-def get_workspace() -> dict[str, Any]:
+@router.get("/export-csv")
+def export_workspace_csv(
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    ws = db_svc.get_user_workspace(db, user.id) if use_db_store(user) else _get_demo_workspace()
+    csv_text = db_svc.build_workspace_csv(ws)
+    return Response(
+        content=csv_text,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="smart_receipt_batch_export.csv"'},
+    )
+
+
+def _get_demo_workspace() -> dict[str, Any]:
     _ensure_seeded()
     receipts_list = [_serialize_state(rid) for rid in _WORKSPACE_IDS if rid in _RECORDS]
 
@@ -614,23 +682,81 @@ def get_workspace() -> dict[str, Any]:
     }
 
 
+@router.get("/workspace")
+def get_workspace(
+    category: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        return db_svc.get_user_workspace(
+            db, user.id, category=category, date_from=date_from, date_to=date_to
+        )
+    ws = _get_demo_workspace()
+    ws["categories"] = db_svc.list_db_categories(db)
+    if category or date_from or date_to:
+        filtered = []
+        for st in ws["receipts"]:
+            rec = st["record"]
+            rec_date = rec.get("date") or ""
+            if date_from and (not rec_date or rec_date < date_from):
+                continue
+            if date_to and (not rec_date or rec_date > date_to):
+                continue
+            if category:
+                codes = {it.get("display_label", it.get("category")) for it in rec.get("items") or []}
+                if category not in codes:
+                    continue
+            filtered.append(st)
+        ws["receipts"] = filtered
+    return ws
+
+
 @router.post("/analyze")
-def analyze_receipt(body: AnalyzeRequest) -> dict[str, Any]:
-    _ensure_seeded()
+def analyze_receipt(
+    body: AnalyzeRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
     preview_lines: list[dict[str, str]] = []
+    ocr_boxes: list[dict[str, Any]] = []
+    raw_text_for_db: str | None = None
+
     if body.sample_id:
         sample = next((s for s in SAMPLES if s["id"] == body.sample_id), None)
         if not sample or not (ROOT / sample["path"]).exists():
             raise HTTPException(status_code=404, detail=f"Không tìm thấy mẫu {body.sample_id}")
         target_path = ROOT / sample["path"]
         rec = _PIPELINE.process_file(target_path)
-        preview_lines = _extract_preview_lines(target_path)
+        preview_lines, ocr_boxes = _extract_preview_lines_and_boxes(target_path)
+        try:
+            raw_text_for_db = target_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            raw_text_for_db = None
     elif body.raw_text and body.raw_text.strip():
         rid = Path(body.filename or "UPLOADED_RECEIPT").stem
-        rec, preview_lines = _process_raw_text(body.raw_text, rid)
+        rec, preview_lines, ocr_boxes = _process_raw_text(body.raw_text, rid)
+        raw_text_for_db = body.raw_text
     else:
         raise HTTPException(status_code=400, detail="Cần chọn hóa đơn mẫu hoặc tải lên file .txt OCR.")
 
+    if use_db_store(user):
+        learned_rules, learned_tokens = db_svc.categorize_receipt_for_user(db, user.id, rec)
+        return db_svc.create_receipt_from_pipeline(
+            db,
+            user.id,
+            rec,
+            raw_text=raw_text_for_db,
+            preview_lines=preview_lines,
+            ocr_boxes=ocr_boxes,
+            save_mode="auto" if body.auto_save else "draft",
+            learned_rules=learned_rules,
+            learned_tokens=learned_tokens,
+        )
+
+    _ensure_seeded()
     categorize_receipt(rec)
     rid = rec["receipt_id"]
     _RECORDS[rid] = copy.deepcopy(rec)
@@ -697,11 +823,18 @@ def _build_imported_items(raw_items: list[str], total_cents: int, fallback_name:
 
 
 @router.post("/import-parsed")
-def import_parsed_receipts(body: ImportParsedRequest) -> dict[str, Any]:
+def import_parsed_receipts(
+    body: ImportParsedRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
     """Lưu danh sách hóa đơn đã qua bước Parse/Review vào Workspace chung (BE-03)."""
-    _ensure_seeded()
     if not body.receipts:
         raise HTTPException(status_code=400, detail="Danh sách hóa đơn cần lưu đang rỗng.")
+
+    is_db = use_db_store(user)
+    if not is_db:
+        _ensure_seeded()
 
     saved_ids: list[str] = []
     skipped: list[dict[str, str]] = []
@@ -747,6 +880,33 @@ def import_parsed_receipts(body: ImportParsedRequest) -> dict[str, Any]:
                 "warnings": list(item.warnings),
             },
         }
+        preview = [
+            {"region": "BODY", "text": text}
+            for text in item.items
+            if isinstance(text, str) and text.strip()
+        ]
+
+        if is_db:
+            learned_rules, learned_tokens = db_svc.categorize_receipt_for_user(db, user.id, rec)
+            if item.category and item.category in COICOP_NAMES:
+                for line_item in rec["items"]:
+                    if line_item.get("category") == CATEGORY_OTHER:
+                        line_item["category"] = item.category
+                        line_item["confidence"] = 0.99
+            created = db_svc.create_receipt_from_pipeline(
+                db,
+                user.id,
+                rec,
+                raw_text="\n".join(t for t in item.items if isinstance(t, str)),
+                preview_lines=preview,
+                ocr_boxes=None,
+                save_mode="import",
+                learned_rules=learned_rules,
+                learned_tokens=learned_tokens,
+            )
+            saved_ids.append(created["record"]["receipt_id"])
+            continue
+
         categorize_receipt(rec)
         if item.category and item.category in COICOP_NAMES:
             for line_item in rec["items"]:
@@ -755,11 +915,7 @@ def import_parsed_receipts(body: ImportParsedRequest) -> dict[str, Any]:
                     line_item["confidence"] = 0.99
 
         _RECORDS[rid] = copy.deepcopy(rec)
-        _LINES[rid] = [
-            {"region": "BODY", "text": text}
-            for text in item.items
-            if isinstance(text, str) and text.strip()
-        ]
+        _LINES[rid] = preview
         _LOGS[rid] = []
         _MANUAL.clear(rid)
         _INITIAL_TOTALS[rid] = category_totals(rec)
@@ -767,19 +923,59 @@ def import_parsed_receipts(body: ImportParsedRequest) -> dict[str, Any]:
             _WORKSPACE_IDS.insert(0, rid)
         saved_ids.append(rid)
 
-    if saved_ids:
+    if not is_db and saved_ids:
         _persist_state()
 
+    ws = db_svc.get_user_workspace(db, user.id) if is_db else _get_demo_workspace()
     return {
         "saved_ids": saved_ids,
         "saved_count": len(saved_ids),
         "skipped": skipped,
-        "workspace": get_workspace(),
+        "workspace": ws,
     }
 
 
 @router.post("/save")
-def save_to_workspace(body: SaveWorkspaceRequest) -> dict[str, Any]:
+def save_to_workspace(
+    body: SaveWorkspaceRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        rid = body.receipt_id
+        if rid:
+            receipt = db_svc.get_receipt_for_user(db, user.id, rid, load_payload=True)
+            if not receipt.guardrail_is_receipt:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Hóa đơn bị Guardrail từ chối (REJECTED), không thể lưu vào Workspace.",
+                )
+            if receipt.save_mode == "draft":
+                receipt.save_mode = "manual"
+            has_edits = bool(body.model_fields_set - {"receipt_id"})
+            if has_edits:
+                saved_state = db_svc.apply_receipt_edits_db(
+                    db, user.id, receipt, body, trigger_event="save_with_edits"
+                )
+            else:
+                db.commit()
+                learned_rules, learned_tokens = db_svc.load_user_learned_maps(db, user.id)
+                saved_state = db_svc.serialize_db_receipt(receipt, learned_rules, learned_tokens)
+        elif body.store or body.extracted_total_cents is not None:
+            saved_state = db_svc.create_manual_receipt_db(
+                db,
+                user.id,
+                store=body.store,
+                date_str=body.date,
+                extracted_total_cents=body.extracted_total_cents,
+            )
+        else:
+            raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {rid}")
+
+        ws = db_svc.get_user_workspace(db, user.id)
+        ws["saved_receipt"] = saved_state
+        return ws
+
     _ensure_seeded()
     rid = body.receipt_id
     if rid and rid in _RECORDS:
@@ -829,22 +1025,36 @@ def save_to_workspace(body: SaveWorkspaceRequest) -> dict[str, Any]:
     if rid not in _WORKSPACE_IDS:
         _WORKSPACE_IDS.insert(0, rid)
     _persist_state()
-    ws = get_workspace()
+    ws = _get_demo_workspace()
     ws["saved_receipt"] = _serialize_state(rid)
     return ws
 
 
 @router.delete("/workspace/{receipt_id}")
-def delete_from_workspace(receipt_id: str) -> dict[str, Any]:
+def delete_from_workspace(
+    receipt_id: str,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        return db_svc.delete_receipt_db(db, user.id, receipt_id)
     _ensure_seeded()
     if receipt_id in _WORKSPACE_IDS:
         _WORKSPACE_IDS.remove(receipt_id)
         _persist_state()
-    return get_workspace()
+    return _get_demo_workspace()
 
 
 @router.post("/correct")
-def correct_item(body: CorrectRequest) -> dict[str, Any]:
+def correct_item(
+    body: CorrectRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        return db_svc.apply_correction_db(
+            db, user.id, body.receipt_id, body.item_index, body.new_category, learn=body.learn
+        )
     _ensure_seeded()
     rid = body.receipt_id
     if rid not in _RECORDS:
@@ -868,7 +1078,15 @@ def correct_item(body: CorrectRequest) -> dict[str, Any]:
 
 
 @router.post("/manual-label")
-def set_manual_label(body: ManualLabelRequest) -> dict[str, Any]:
+def set_manual_label(
+    body: ManualLabelRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        return db_svc.apply_manual_label_db(
+            db, user.id, body.receipt_id, body.item_index, body.manual_label, learn=body.learn
+        )
     _ensure_seeded()
     _apply_manual_label(body.receipt_id, body.item_index, body.manual_label, learn=body.learn)
     _persist_state()
@@ -876,7 +1094,12 @@ def set_manual_label(body: ManualLabelRequest) -> dict[str, Any]:
 
 
 @router.get("/manual-labels/export")
-def export_manual_labels() -> dict[str, Any]:
+def export_manual_labels(
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        return db_svc.export_manual_labels_db(db, user.id)
     _ensure_seeded()
     pairs = []
     for rid in sorted(_MANUAL.receipt_ids()):
@@ -894,18 +1117,42 @@ def export_manual_labels() -> dict[str, Any]:
 
 
 @router.post("/budgets")
-def update_budget(body: BudgetUpdateRequest) -> dict[str, Any]:
+def update_budget(
+    body: BudgetUpdateRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        db_svc.upsert_user_budget(
+            db,
+            user.id,
+            monthly_total_cents=body.monthly_total_cents,
+            category_code=body.category_code,
+            amount_cents=body.amount_cents,
+        )
+        return db_svc.get_user_workspace(db, user.id)
     _ensure_seeded()
     if body.monthly_total_cents is not None and body.monthly_total_cents >= 0:
         _BUDGETS["monthly_total_cents"] = body.monthly_total_cents
     if body.category_code and body.amount_cents is not None and body.amount_cents >= 0:
         _BUDGETS["by_category_cents"][body.category_code] = body.amount_cents
     _persist_state()
-    return get_workspace()
+    return _get_demo_workspace()
 
 
 @router.post("/clear-learned")
-def reset_learned() -> dict[str, Any]:
+def reset_learned(
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        db_svc.clear_user_learned_rules(db, user.id)
+        learned_rules, learned_tokens = db_svc.load_user_learned_maps(db, user.id)
+        return {
+            "learned_rules": learned_rules,
+            "learned_tokens": learned_tokens,
+            "learned_rules_count": len(learned_rules),
+        }
     _ensure_seeded()
     clear_learned_rules()
     _persist_state()
@@ -916,8 +1163,67 @@ def reset_learned() -> dict[str, Any]:
     }
 
 
+@router.get("/{receipt_id}/payload")
+def get_receipt_payload(
+    receipt_id: str,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        return db_svc.get_receipt_payload_db(db, user.id, receipt_id)
+    _ensure_seeded()
+    if receipt_id not in _RECORDS:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {receipt_id}")
+    return {
+        "receipt_id": receipt_id,
+        "raw_text": None,
+        "semantic_lines": _LINES.get(receipt_id, []),
+        "ocr_boxes": [],
+        "created_at": None,
+    }
+
+
+@router.get("/{receipt_id}/snapshots")
+def get_receipt_snapshots(
+    receipt_id: str,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        snaps = db_svc.get_receipt_snapshots_db(db, user.id, receipt_id)
+        return {"receipt_id": receipt_id, "count": len(snaps), "snapshots": snaps}
+    _ensure_seeded()
+    if receipt_id not in _RECORDS:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {receipt_id}")
+    return {"receipt_id": receipt_id, "count": 0, "snapshots": []}
+
+
+@router.get("/{receipt_id}/corrections")
+def get_receipt_corrections(
+    receipt_id: str,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        logs = db_svc.get_receipt_corrections_db(db, user.id, receipt_id)
+        return {"receipt_id": receipt_id, "count": len(logs), "corrections": logs}
+    _ensure_seeded()
+    if receipt_id not in _RECORDS:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {receipt_id}")
+    logs = _LOGS.get(receipt_id, [])
+    return {"receipt_id": receipt_id, "count": len(logs), "corrections": logs}
+
+
 @router.get("/{receipt_id}")
-def get_receipt_detail(receipt_id: str) -> dict[str, Any]:
+def get_receipt_detail(
+    receipt_id: str,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        receipt = db_svc.get_receipt_for_user(db, user.id, receipt_id, load_payload=True)
+        learned_rules, learned_tokens = db_svc.load_user_learned_maps(db, user.id)
+        return db_svc.serialize_db_receipt(receipt, learned_rules, learned_tokens)
     _ensure_seeded()
     if receipt_id not in _RECORDS:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {receipt_id}")
@@ -925,7 +1231,15 @@ def get_receipt_detail(receipt_id: str) -> dict[str, Any]:
 
 
 @router.patch("/{receipt_id}")
-def update_receipt(receipt_id: str, body: UpdateReceiptRequest) -> dict[str, Any]:
+def update_receipt(
+    receipt_id: str,
+    body: UpdateReceiptRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        receipt = db_svc.get_receipt_for_user(db, user.id, receipt_id, load_payload=True)
+        return db_svc.apply_receipt_edits_db(db, user.id, receipt, body, trigger_event="patch_edit")
     _ensure_seeded()
     _apply_receipt_edits(receipt_id, body)
     _persist_state()

@@ -154,9 +154,16 @@ export default function BudgetsPage() {
   const overallPct = Math.min(100, Math.max(0, Math.round((totalSpentCents / Math.max(1, monthlyBudgetCents)) * 100)));
   const savingsPct = Math.min(100, Math.max(0, Math.round((savedCoins / SAVINGS_GOAL) * 100)));
 
-  const visibleCategories = selectedCat
-    ? FEATURED_CATEGORIES.filter((c) => c.code === selectedCat)
-    : FEATURED_CATEGORIES;
+  const selectedCodes = Array.isArray(selectedCat)
+    ? selectedCat
+    : selectedCat
+      ? [selectedCat]
+      : [];
+
+  const visibleCategories =
+    selectedCodes.length > 0
+      ? FEATURED_CATEGORIES.filter((c) => selectedCodes.includes(c.code))
+      : FEATURED_CATEGORIES;
 
   return (
     <CartoonLayout selectedCategory={selectedCat} onSelectCategory={setSelectedCat}>
@@ -315,7 +322,7 @@ export default function BudgetsPage() {
               <article
                 key={cat.code}
                 className={`cartoon-budgets__card cartoon-budgets__cat-card ${
-                  selectedCat === cat.code ? "cartoon-budgets__cat-card--highlighted" : ""
+                  selectedCodes.includes(cat.code) ? "cartoon-budgets__cat-card--highlighted" : ""
                 }`}
               >
                 <div className="cartoon-budgets__cat-head">

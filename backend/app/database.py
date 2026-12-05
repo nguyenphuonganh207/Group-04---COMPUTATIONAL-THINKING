@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from .config import settings
-from .models import Base, User
+from .models import Base, Category, DEFAULT_CATEGORIES, User
 from .security import hash_password
 
 DEMO_USER_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
@@ -64,11 +64,23 @@ def _ensure_existing_users_columns() -> None:
             )
 
 
+def _seed_default_categories(db: Session) -> None:
+    existing_codes = set(db.scalars(select(Category.code)).all())
+    added = False
+    for row in DEFAULT_CATEGORIES:
+        if row["code"] not in existing_codes:
+            db.add(Category(**row))
+            added = True
+    if added:
+        db.commit()
+
+
 def init_db() -> None:
     _ensure_existing_users_columns()
     Base.metadata.create_all(bind=engine)
-    if settings.demo_mode:
-        with SessionLocal() as db:
+    with SessionLocal() as db:
+        _seed_default_categories(db)
+        if settings.demo_mode:
             existing = db.scalar(select(User).where(User.email == DEMO_EMAIL))
             if existing is None:
                 db.add(

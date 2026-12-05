@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { tokenStore } from "../api/client.js";
 import { getWorkspace } from "../api/receipts.js";
 import {
   BarChart,
@@ -110,7 +111,10 @@ export default function ReportsPage() {
   const handleExportCSV = async () => {
     setExporting(true);
     try {
-      const res = await fetch("/api/receipts/export-csv");
+      const token = tokenStore.get();
+      const res = await fetch("/api/receipts/export-csv", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (res.ok) {
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);

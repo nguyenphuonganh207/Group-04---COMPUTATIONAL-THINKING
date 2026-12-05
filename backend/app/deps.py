@@ -34,3 +34,22 @@ def get_current_user(
     if user is None:
         raise unauthorized
     return user
+
+
+def get_optional_user(
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Return authenticated User if Bearer token is present, or None when unauthenticated.
+
+    If a Bearer token IS supplied but invalid/expired, still raises 401 so real accounts
+    never silently fall back to the demo workspace.
+    """
+    if creds is None:
+        return None
+    return get_current_user(creds=creds, db=db)
+
+
+def use_db_store(user: User | None) -> bool:
+    """True for every real (non-demo) account; Demo & unauthenticated use the demo store."""
+    return isinstance(user, User) and not user.is_demo

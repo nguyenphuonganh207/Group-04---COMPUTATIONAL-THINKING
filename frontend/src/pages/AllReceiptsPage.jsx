@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CartoonLayout, StatCard } from "../components/CartoonLayout.jsx";
+import {
+  CartoonLayout,
+  DEFAULT_DATE_FILTER,
+  StatCard,
+  matchesDateFilter,
+} from "../components/CartoonLayout.jsx";
 import ReceiptReviewEditor from "../components/ReceiptReviewEditor.jsx";
 import { getWorkspace } from "../api/receipts.js";
 import "./AllReceiptsPage.css";
@@ -23,16 +28,6 @@ const shortDate = (s) => {
 // Lấy mã COICOP của một mặt hàng. Nếu backend đặt tên trường khác, sửa ở đây.
 const itemCode = (item) => item.display_label ?? item.category ?? null;
 
-// Mã COICOP -> tên chip trên navbar
-const CHIP_NAMES = {
-  "01": "Groceries",
-  "11": "Dining",
-  "07": "Transport",
-  "06": "Health",
-  "03": "Shopping",
-  "05": "Bills",
-};
-
 const shortName = (name) => (name ? name.split(" ")[0].replace(/,$/, "") : "Other");
 
 export default function AllReceiptsPage() {
@@ -41,6 +36,7 @@ export default function AllReceiptsPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [chipCode, setChipCode] = useState(null);
+  const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
   const [selectedId, setSelectedId] = useState(null);
 
   const reloadWorkspace = () =>
@@ -54,6 +50,9 @@ export default function AllReceiptsPage() {
 
   const rows = useMemo(() => {
     const coicop = workspace?.coicop_names || {};
+    const shortByCode = Object.fromEntries(
+      (workspace?.categories || []).map((c) => [c.code, c.short_name])
+    );
     return (workspace?.receipts || []).map((st) => {
       const r = st.record;
       const items = r.items || [];
@@ -75,7 +74,7 @@ export default function AllReceiptsPage() {
         merchant: r.store || r.receipt_id,
         date: r.date || "—",
         codes: Object.keys(byCode),
-        category: main ? CHIP_NAMES[main] ?? shortName(coicop[main]) : "Other",
+        category: main ? shortByCode[main] ?? shortName(coicop[main]) : "Other",
         cents: r.totals?.extracted_total ?? r.totals?.calculated_total,
         needsReview: (r.validation?.status || "OK") !== "OK",
         otherCount,
@@ -83,14 +82,20 @@ export default function AllReceiptsPage() {
     });
   }, [workspace]);
 
+  const selectedCodes = useMemo(
+    () => (Array.isArray(chipCode) ? chipCode : chipCode ? [chipCode] : []),
+    [chipCode]
+  );
+
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter(
       (r) =>
-        (!chipCode || r.codes.includes(chipCode)) &&
+        (selectedCodes.length === 0 || selectedCodes.some((code) => r.codes.includes(code))) &&
+        matchesDateFilter(r.date, dateFilter) &&
         (!q || `${r.merchant} ${r.category} ${r.id}`.toLowerCase().includes(q))
     );
-  }, [rows, search, chipCode]);
+  }, [rows, search, selectedCodes, dateFilter]);
 
   const selectedState = useMemo(
     () => (workspace?.receipts || []).find((st) => st.record.receipt_id === selectedId) || null,
@@ -116,7 +121,12 @@ export default function AllReceiptsPage() {
   const needsReview = rows.filter((r) => r.needsReview || r.otherCount > 0).length;
 
   return (
-    <CartoonLayout selectedCategory={chipCode} onSelectCategory={setChipCode}>
+    <CartoonLayout
+      selectedCategory={chipCode}
+      onSelectCategory={setChipCode}
+      dateFilter={dateFilter}
+      onDateFilterChange={setDateFilter}
+    >
       <div className="page-header">
         <div>
           <h1 className="page-title">All receipts</h1>

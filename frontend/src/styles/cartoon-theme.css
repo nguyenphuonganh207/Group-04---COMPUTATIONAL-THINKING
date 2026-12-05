@@ -335,6 +335,382 @@
   transform: translateY(2px);
 }
 
+/* Top-right Filter Toolbar & Speech-Bubble Popovers */
+.sr-cartoon .sr-filter-toolbar {
+  position: relative;
+  z-index: 35;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+
+.sr-cartoon .sr-filter-anchor {
+  position: relative;
+}
+
+.sr-cartoon .sr-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+}
+
+.sr-cartoon .sr-filter-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.sr-cartoon .sr-filter-pill:active,
+.sr-cartoon .sr-filter-pill.is-open {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.sr-cartoon .sr-filter-pill.is-active {
+  background: var(--cream);
+}
+
+.sr-cartoon .sr-filter-pill--default {
+  background: var(--yellow);
+}
+
+.sr-cartoon .sr-filter-pill--default:hover {
+  background: #f7f3ac;
+}
+
+.sr-cartoon .sr-filter-chevron {
+  transition: transform 0.15s ease;
+}
+
+.sr-cartoon .sr-filter-chevron.is-rotated {
+  transform: rotate(180deg);
+}
+
+.sr-cartoon .sr-popover {
+  position: absolute;
+  top: calc(100% + 14px);
+  z-index: 60;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 4px 6px 0 var(--ink);
+  padding: 16px 18px 14px;
+  font-family: "Fredoka", "Coiny", system-ui, sans-serif;
+  animation: sr-dropdown-pop 0.14s ease-out;
+}
+
+.sr-cartoon .sr-popover::before,
+.sr-cartoon .sr-popover::after {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+
+.sr-cartoon .sr-popover::before {
+  top: -13px;
+  border-width: 0 11px 13px 11px;
+  border-color: transparent transparent var(--ink) transparent;
+}
+
+.sr-cartoon .sr-popover::after {
+  top: -9.5px;
+  border-width: 0 9px 10.5px 9px;
+  border-color: transparent transparent var(--paper) transparent;
+}
+
+.sr-cartoon .sr-popover--date {
+  left: 50%;
+  transform: translateX(-50%);
+  width: 288px;
+  max-width: calc(100vw - 32px);
+}
+
+.sr-cartoon .sr-popover--date::before {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sr-cartoon .sr-popover--date::after {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sr-cartoon .sr-popover--category {
+  right: -12px;
+  width: 236px;
+  max-width: calc(100vw - 32px);
+}
+
+.sr-cartoon .sr-popover--category::before {
+  right: 54px;
+}
+
+.sr-cartoon .sr-popover--category::after {
+  right: 56px;
+}
+
+/* Date Range Calendar inside Popover */
+.sr-cartoon .sr-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.sr-cartoon .sr-cal-nav {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sr-cartoon .sr-cal-nav:hover {
+  background: var(--cream);
+  border-color: var(--ink);
+}
+
+.sr-cartoon .sr-cal-title {
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 2px 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sr-cartoon .sr-cal-title:hover {
+  background: var(--cream);
+  border-color: var(--ink);
+}
+
+.sr-cartoon .sr-cal-months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sr-cartoon .sr-cal-month-btn {
+  padding: 7px 6px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sr-cartoon .sr-cal-month-btn:hover {
+  background: var(--cream);
+}
+
+.sr-cartoon .sr-cal-month-btn.is-active {
+  background: #9fd9b8;
+}
+
+.sr-cartoon .sr-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sr-cartoon .sr-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-top: 1px solid #c6cec9;
+  border-left: 1px solid #c6cec9;
+  margin-bottom: 14px;
+  background: #ffffff;
+}
+
+.sr-cartoon .sr-cal-cell {
+  position: relative;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-right: 1px solid #c6cec9;
+  border-bottom: 1px solid #c6cec9;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sr-cartoon .sr-cal-cell.is-empty {
+  cursor: default;
+}
+
+.sr-cartoon .sr-cal-cell:not(.is-empty):hover .sr-cal-day {
+  transform: scale(1.08);
+}
+
+.sr-cartoon .sr-cal-day {
+  position: relative;
+  z-index: 2;
+  transition: transform 0.1s ease;
+}
+
+.sr-cartoon .sr-cal-cell.is-in-range::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -1px;
+  right: -1px;
+  background: #9fd9b8;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  z-index: 1;
+}
+
+.sr-cartoon .sr-cal-cell.is-in-range.is-seg-start::before {
+  left: 2px;
+  border-left: 1.5px solid var(--ink);
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+
+.sr-cartoon .sr-cal-cell.is-in-range.is-seg-end::before {
+  right: 2px;
+  border-right: 1.5px solid var(--ink);
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+
+/* Category Checklist inside Popover */
+.sr-cartoon .sr-checklist-title {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sr-cartoon .sr-checklist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.sr-cartoon .sr-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 3px 4px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sr-cartoon .sr-checklist-item:hover {
+  background: var(--cream);
+}
+
+.sr-cartoon .sr-checkbox {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 2px solid var(--ink);
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.1s ease;
+}
+
+.sr-cartoon .sr-checkbox.is-checked {
+  background: #9fd9b8;
+}
+
+.sr-cartoon .sr-checklist-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Popover Footer */
+.sr-cartoon .sr-popover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sr-cartoon .sr-popover-foot--end {
+  justify-content: flex-end;
+}
+
+.sr-cartoon .sr-popover-clear {
+  margin-right: auto;
+  background: transparent;
+  border: none;
+  padding: 4px 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #7d8881;
+}
+
+.sr-cartoon .sr-popover-clear:hover {
+  color: var(--ink);
+}
+
+.sr-cartoon .sr-popover-apply {
+  padding: 5px 15px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #a3df9f;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 2.5px 0 var(--ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.sr-cartoon .sr-popover-apply:hover {
+  background: #93d68f;
+}
+
+.sr-cartoon .sr-popover-apply:active {
+  transform: translateY(2px);
+  box-shadow: 0 0.5px 0 var(--ink);
+}
+
 /* Category Chips */
 .sr-cartoon .chips {
   display: flex;
@@ -711,4 +1087,31 @@
   }
   .sr-cartoon .bars, .sr-cartoon .bar-labels { gap: 8px; }
   .sr-cartoon .receipt { grid-template-columns: 1fr auto; }
+}
+
+@media (max-width: 600px) {
+  .sr-cartoon .sr-filter-toolbar {
+    justify-content: flex-start;
+  }
+  .sr-cartoon .sr-popover--date {
+    left: 0;
+    transform: none;
+  }
+  .sr-cartoon .sr-popover--date::before,
+  .sr-cartoon .sr-popover--date::after {
+    left: 42px;
+    transform: none;
+  }
+  .sr-cartoon .sr-popover--category {
+    right: auto;
+    left: 0;
+  }
+  .sr-cartoon .sr-popover--category::before {
+    right: auto;
+    left: 44px;
+  }
+  .sr-cartoon .sr-popover--category::after {
+    right: auto;
+    left: 46px;
+  }
 }

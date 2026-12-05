@@ -1,43 +1,54 @@
 import { request } from "./client.js";
 
 export const getSamples = () => request("/receipts/samples", { auth: false });
-export const getCategories = () => request("/receipts/categories", { auth: false });
-export const getWorkspace = () => request("/receipts/workspace", { auth: false });
+export const getCategories = () => request("/receipts/categories");
+export const getLearnedRules = () => request("/receipts/learned-rules");
+export const getWorkspace = (params = {}) => {
+  const qs = new URLSearchParams();
+  if (params.category) qs.set("category", params.category);
+  if (params.date_from) qs.set("date_from", params.date_from);
+  if (params.date_to) qs.set("date_to", params.date_to);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return request(`/receipts/workspace${suffix}`);
+};
 export const getReceipt = (receiptId) =>
-  request(`/receipts/${encodeURIComponent(receiptId)}`, { auth: false });
+  request(`/receipts/${encodeURIComponent(receiptId)}`);
+export const getReceiptPayload = (receiptId) =>
+  request(`/receipts/${encodeURIComponent(receiptId)}/payload`);
+export const getReceiptSnapshots = (receiptId) =>
+  request(`/receipts/${encodeURIComponent(receiptId)}/snapshots`);
+export const getReceiptCorrections = (receiptId) =>
+  request(`/receipts/${encodeURIComponent(receiptId)}/corrections`);
 export const analyzeReceipt = (payload) =>
-  request("/receipts/analyze", { method: "POST", body: payload, auth: false });
+  request("/receipts/analyze", { method: "POST", body: payload });
 export const updateReceipt = (receiptId, payload) =>
   request(`/receipts/${encodeURIComponent(receiptId)}`, {
     method: "PATCH",
     body: payload,
-    auth: false,
   });
 export const saveReceiptToWorkspace = (payloadOrId) => {
   const body =
     typeof payloadOrId === "string" ? { receipt_id: payloadOrId } : payloadOrId;
-  return request("/receipts/save", { method: "POST", body, auth: false });
+  return request("/receipts/save", { method: "POST", body });
 };
 export const deleteWorkspaceReceipt = (receiptId) =>
   request(`/receipts/workspace/${encodeURIComponent(receiptId)}`, {
     method: "DELETE",
-    auth: false,
   });
 export const deleteReceiptFromWorkspace = deleteWorkspaceReceipt;
 export const correctItem = (payload) =>
-  request("/receipts/correct", { method: "POST", body: payload, auth: false });
+  request("/receipts/correct", { method: "POST", body: payload });
 export const setManualLabel = (payload) =>
   request("/receipts/manual-label", {
     method: "POST",
     body: { learn: true, ...payload },
-    auth: false,
   });
 export const exportManualLabels = () =>
-  request("/receipts/manual-labels/export", { auth: false });
+  request("/receipts/manual-labels/export");
 export const updateBudget = (payload) =>
-  request("/receipts/budgets", { method: "POST", body: payload, auth: false });
+  request("/receipts/budgets", { method: "POST", body: payload });
 export const clearLearned = () =>
-  request("/receipts/clear-learned", { method: "POST", auth: false });
+  request("/receipts/clear-learned", { method: "POST" });
 
 function buildFallbackReceiptText(receipt) {
   const lines = [
