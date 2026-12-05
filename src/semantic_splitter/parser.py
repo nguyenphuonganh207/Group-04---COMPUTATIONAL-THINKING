@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from pathlib import Path
 
 from .models import BoundingBox
@@ -42,4 +44,9 @@ def parse_ocr_text(content: str) -> list[BoundingBox]:
 
 
 def parse_ocr_file(path: str | Path, encoding: str = "utf-8") -> list[BoundingBox]:
-    return parse_ocr_text(Path(path).read_text(encoding=encoding))
+    file_path = Path(path)
+    try:
+        content = file_path.read_text(encoding=encoding)
+    except UnicodeDecodeError:
+        content = file_path.read_text(encoding="latin-1")
+    return parse_ocr_text(content)
