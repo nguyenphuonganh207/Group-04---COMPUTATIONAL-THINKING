@@ -26,7 +26,7 @@ DATE_RE = re.compile(
     re.I,
 )
 TAX_KW_RE = re.compile(r"(?<![A-Z])(?:GST|VAT|SST)(?![A-Z])", re.I)
-PRICE_END_RE = re.compile(r"(?<!\d)\d{1,5}[.,]\d{2}\s*(?:\(?[A-Z]{1,3}\)?|\*)?$")
+PRICE_END_RE = re.compile(r"(?<!\d)\d{1,5}[.,]\d{2}\s*(?:\(?[A-Z]{1,3}\)?|\*|\$)?$")
 NON_ITEM_RE = re.compile(
     r"\b(?:SUB[\s-]*TOTAL|TOTAL|CASH|CHANGE|TENDER|VISA|MASTER(?:CARD)?|AMEX|DEBIT|CREDIT|PAYMENT|PAID"
     r"|BALANCE|DUE|TAX|ROUND(?:ING)?|DISCOUNT)\b|(?<![A-Z])(?:GST|VAT|SST)(?![A-Z])",
