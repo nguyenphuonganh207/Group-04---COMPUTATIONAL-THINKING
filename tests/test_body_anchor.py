@@ -29,12 +29,17 @@ class PriceEndRegexTest(unittest.TestCase):
 
     def test_tax_code_suffix(self):  # Bẫy 2
         for text in ("000000111 1 193.00 193.00 SR", "1 MAJESTA HSS 2 4.00 8.00 SR*",
-                     "2 * 30.00 60.00 S6", "FUELSAVE 95 RM 50.00 C", "5.00 ZRL", "9.00 *"):
+                     "2 * 30.00 60.00 S6", "FUELSAVE 95 RM 50.00 C", "5.00 ZRL", "9.00 *",
+                     "WOx PERF-BRS MS 5.00 $", "GARLIC BREAD I @30 ,000 60 , 000",
+                     "PL_HaLFSHALF PIZZA I 229000",
+                     "Mandois Brut BREUDER HOLIDAY (17 075.00) 1275 00"):
             with self.subTest(text=text):
                 self.assertTrue(ends_with_price(text))
 
     def test_not_price(self):
-        for text in ("DATE: 25/12/2018", "PPD 4MM DENLIME", "1.887 SR", "TEL: 03-7805 7889"):
+        for text in ("DATE: 25/12/2018", "PPD 4MM DENLIME", "1.887 SR", "TEL: 03-7805 7889",
+                     "PRODUCT 123456", "MEMBER I 123456", "Subtotal 2977 00",
+                     "VISA 50 40"):
             with self.subTest(text=text):
                 self.assertFalse(ends_with_price(text))
 
@@ -42,7 +47,8 @@ class PriceEndRegexTest(unittest.TestCase):
 class TableHeaderTest(unittest.TestCase):
     def test_headers(self):
         for text in ("CODE/DESC PRICE DISC AMOUNT", "QTY ITEM TOTAL", "ITEM QTY U.PRICE AMOUNT TAX",
-                     "CODE DESC QTY RM 0% AMT", "RM CODE"):
+                     "CODE DESC QTY RM 0% AMT", "RM CODE", "DESCRIPTION",
+                     "Descrlptlon Qiy; Price hount"):
             with self.subTest(text=text):
                 self.assertTrue(is_table_header(text))
 
@@ -93,6 +99,82 @@ class DetectBodyBoundaryTest(unittest.TestCase):
         boundary = detect_body_boundary(lines)
         self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (2, 4))
 
+    def test_description_only_header_starts_body(self):
+        lines = make_lines(
+            "MORRISONS",
+            "DATE: 09/05/2009",
+            "DESCRIPTION",
+            "INSOM FLOUR",
+            "KRAFT PHILADELPHIA",
+            "Cash 80.00",
+        )
+        boundary = detect_body_boundary(lines)
+        self.assertEqual(boundary.body_start_method, BodyStartMethod.TABLE_HEADER)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (3, 5))
+
+    def test_ocr_damaged_description_header_with_price_starts_body(self):
+        lines = make_lines(
+            "PETRON",
+            "DATE: 10/16/2015",
+            "Descrlptlon Qiy; Price hount",
+            "Petron XTRAADVANCEEO Php3g.45 Php300.00",
+            "Total (Incl VAT) Php300.00",
+            "Cash Tendered Php300.00",
+        )
+        boundary = detect_body_boundary(lines)
+        self.assertEqual(boundary.body_start_method, BodyStartMethod.TABLE_HEADER)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (3, 4))
+
+    def test_integer_item_prices_with_and_without_grouping(self):
+        lines = make_lines(
+            "PIZZA HUT",
+            "DATE: 29/04/2012",
+            "PL_HaLFSHALF PIZZA I 229000",
+            "1/2 PL_MEATLOUERS I",
+            "1/2 PL_CHICKEN BLACK PEP I",
+            "PR_HALFRHALF PIZZA I 149000",
+            "GARLIC BREAD I @30 ,000 60 , 000",
+            "DASANI I 19000",
+            "coca-COLA LIGHT (CAN) I @25 50000",
+            "SPITE I @21000 63 ,000",
+            "Sub Total 570 , 000",
+            "Amt Due : 570 000",
+        )
+        boundary = detect_body_boundary(lines)
+        self.assertEqual(boundary.first_price_idx, 2)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (2, 10))
+
+    def test_split_cents_item_and_total_boundaries(self):
+        lines = make_lines(
+            "RESTAURANT",
+            "DATE: 01/02/2018",
+            "Mandois Brut BREUDER HOLIDAY (17 075.00) 1275 00",
+            "Chateau Brana ce Ducru 0120 . 240 00",
+            "Subtotal 2977 00",
+            "Total 3572 40",
+            "Cash 4000 00",
+        )
+        boundary = detect_body_boundary(lines)
+        self.assertEqual(boundary.first_price_idx, 2)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (2, 4))
+
+    def test_comma_decimal_prices_and_ocr_damaged_subtotal(self):
+        lines = make_lines(
+            "ROSS",
+            "400108003222 US ARMY ONE KNOT R 2.99 R",
+            "400108116809 BTS COTTON FLOOR 2 8 ,99 R",
+            "Subtota] 811,98",
+            "Sales Tax 8.7508 81,05",
+            "Total 813.03",
+        )
+        boundary = detect_body_boundary(lines)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (1, 3))
+
+    def test_integer_total_with_lost_decimal_starts_footer(self):
+        lines = make_lines("SHOP", "ITEM A 5,00", "TOTAL 1295", "THANK YOU")
+        boundary = detect_body_boundary(lines)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (1, 2))
+
     def test_fallback_first_price_line_with_lookbehind(self):  # Bẫy 3, không có Table Header
         lines = make_lines(
             "MR D.I.Y. (M) SDN BHD",
@@ -107,10 +189,39 @@ class DetectBodyBoundaryTest(unittest.TestCase):
         self.assertEqual(boundary.first_price_idx, 4)
         self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (2, 5))
 
+    def test_price_with_trailing_currency_symbol_starts_body(self):
+        lines = make_lines(
+            "PIZZA HUT",
+            "CUSTOMER NAME",
+            "WOx PERF-BRS MS 5.00 $",
+            "Sub Total 5.00",
+            "Total 5.00",
+        )
+        boundary = detect_body_boundary(lines)
+        self.assertEqual(boundary.first_price_idx, 2)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (2, 3))
+
     def test_lookbehind_stops_at_metadata(self):
         lines = make_lines("SHOP SDN BHD", "DATE: 01/02/2018", "1 SEAFOOD 23.40 ZRL", "TOTAL 23.40")
         boundary = detect_body_boundary(lines)
         self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (2, 3))
+
+    def test_stray_price_at_l00_does_not_swallow_header(self):
+        lines = make_lines(
+            "4.00 0.00",
+            "THANK YOU AND DO VISIT US AGAIN",
+            "FIVE STAR CASH & CARRY",
+            "TEL/FAX : 603-7877 9712",
+            "TAX INVOICE",
+            "RECEIPT NO.[00550388] 19/06/17 11:43",
+            "9555339300051 X 1 45.00 S",
+            "[AKS]APPALAM 3KG",
+            "NET TOTAL : 45.00",
+        )
+        boundary = detect_body_boundary(lines)
+        self.assertEqual(boundary.body_start_method, BodyStartMethod.FIRST_PRICE_LINE)
+        self.assertEqual(boundary.first_price_idx, 6)
+        self.assertEqual((boundary.body_start_idx, boundary.footer_start_idx), (6, 8))
 
     def test_gst_summary_header_is_not_table_header(self):  # Bẫy 4
         lines = make_lines(

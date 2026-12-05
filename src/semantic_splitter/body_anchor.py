@@ -11,15 +11,27 @@ from .models import Line
 # Bẫy 2: dòng hàng kết thúc bằng giá tiền, có thể kèm mã thuế và/hoặc dấu sao
 # (VD: "8.00 SR*", "193.00 SR", "9.00 *", "60.00 S6", "RM 50.00 C" ở hóa đơn xăng dầu,
 # "5.00 RM" ở vé gửi xe).
-TAX_CODES = ("SR", "ZRL", "ZR", "ES", "OS", "RS", "GS", "DS", "TX", "A", "C", "E", "K", "S", "Z")
+TAX_CODES = ("SR", "ZRL", "ZR", "ES", "OS", "RS", "GS", "DS", "TX", "A", "C", "E", "K", "S", "Z", "R")
+GROUPED_INTEGER_AMOUNT_RE = r"\d{1,3}(?:\s*,\s*\d{3})+"
+SPLIT_CENTS_AMOUNT_RE = r"\d{1,5}\s+\d{2}"
+SPLIT_CENTS_END_RE = re.compile(r"(?<!\d)" + SPLIT_CENTS_AMOUNT_RE + r"\s*$")
 PRICE_END_RE = re.compile(
-    r"\d+\.\d{2}(?:\s*(?:RM|MYR|DH))?"  # hậu tố tiền tệ (VD: "5.00 RM")
+    r"(?:\d+\.\d{2}|\d{1,3}\s*,\s*\d{2}|" + GROUPED_INTEGER_AMOUNT_RE + r")"
+    r"(?:\s*(?:RM|MYR|DH|\$))?"  # hậu tố tiền tệ (VD: "5.00 RM", "5.00 $")
     r"(?:\s*(?:" + "|".join(TAX_CODES) + r")\d?)?(?:\s*\*+)?\s*$",
     re.IGNORECASE,
 )
 
-# Số tiền xuất hiện ở bất kỳ đâu trên dòng (đúng 2 chữ số thập phân, VD "1,234.50", "9.00").
-MONEY_RE = re.compile(r"(?<![\d.])\d[\d,]*\.\d{2}(?![\d.])")
+# Số tiền có phần thập phân hoặc nhóm hàng nghìn (VD "1,234.50", "570 , 000").
+MONEY_RE = re.compile(
+    r"(?<![\d.])(?:\d[\d,]*\.\d{2}|\d{1,3}\s*,\s*\d{2}|"
+    + GROUPED_INTEGER_AMOUNT_RE
+    + r"|"
+    + SPLIT_CENTS_AMOUNT_RE
+    + r")(?![\d.])"
+)
+
+BARE_INTEGER_ITEM_PRICE_RE = re.compile(r"\bI\b.*\b\d{4,9}\s*$", re.IGNORECASE)
 
 # Từ khóa cột của Table Header. "Mạnh" = gần như chỉ xuất hiện ở tiêu đề bảng;
 # "Yếu" = cũng hay xuất hiện ở dòng tổng tiền (TOTAL RM, TOTAL AMOUNT...).
@@ -73,7 +85,8 @@ POSTCODE_RE = re.compile(r"\b\d{5}\b")
 
 # Bước 2: từ khóa tổng kết tài chính (đánh dấu bắt đầu FOOTER).
 FOOTER_KEYWORD_RE = re.compile(
-    r"SUB\s*-?\s*T[O0A]TAL|\bT[O0A]TAL\b|NET\s+TOTAL|GRAND\s+TOTAL|"
+    r"SUB\s*-?\s*T[O0A]TA[L1I\]](?=\W|$)|\bT[O0A]TA[L1I\]](?=\W|$)|"
+    r"NET\s+TOTAL|GRAND\s+TOTAL|"
     r"AMOUNT\s+DUE|TOTAL\s+SALES|ROUNDING|ROUND(?:ED)?\s+ADJ|"
     r"\b(?:NET|GROSS)\s+(?:AMT|AMOUNT)\b",
     re.IGNORECASE,
@@ -159,7 +172,25 @@ def has_money(text: str) -> bool:
 
 
 def ends_with_price(text: str) -> bool:
-    return PRICE_END_RE.search(text) is not None
+    if PRICE_END_RE.search(text):
+        return True
+    if (
+        SPLIT_CENTS_END_RE.search(text)
+        and not is_metadata(text)
+        and not FOOTER_KEYWORD_RE.search(text)
+        and not _NON_ITEM_RE.search(text)
+        and re.search(r"[A-Z]{3,}", text, re.IGNORECASE)
+    ):
+        return True
+    if (
+        BARE_INTEGER_ITEM_PRICE_RE.search(text)
+        and not is_metadata(text)
+        and not FOOTER_KEYWORD_RE.search(text)
+        and not ITEM_COUNT_RE.search(text)
+    ):
+        item_text = BARE_INTEGER_ITEM_PRICE_RE.split(text, maxsplit=1)[0]
+        return re.search(r"[A-Z]{3,}", item_text, re.IGNORECASE) is not None
+    return False
 
 
 def count_column_keywords(text: str) -> tuple[int, int]:
@@ -171,15 +202,18 @@ def count_column_keywords(text: str) -> tuple[int, int]:
 
 
 def is_table_header(text: str) -> bool:
-    """Dòng tiêu đề bảng: >= 2 từ khóa cột (ít nhất 1 từ khóa mạnh), không chứa chữ số.
+    """Dòng tiêu đề bảng: >= 2 từ khóa cột, hoặc chỉ có DESCRIPTION; không có chữ số.
 
     Không cho phép chữ số (trừ phần trăm như "0%") để loại các dòng đếm như
-    "ITEM (S) : 5 QTY(S) : 5".
+    "ITEM (S) : 5 QTY(S) : 5". Chấp nhận riêng DESCRIPTION vì một số hóa đơn chỉ
+    in tiêu đề cột mô tả. OCR của DESCRIPTION có thể sai nhẹ nếu cùng dòng có PRICE.
     """
     if _NUMBER_RE.search(text) or TABLE_HEADER_BLACKLIST_RE.search(text):
         return False
     strong, weak = count_column_keywords(text)
-    return strong >= 1 and strong + weak >= 2
+    words = set(_words(text))
+    has_ocr_description = "PRICE" in words and any(word.startswith("DESC") for word in words)
+    return strong >= 1 and (strong + weak >= 2 or "DESCRIPTION" in words or has_ocr_description)
 
 
 def _is_header_continuation(text: str) -> bool:
@@ -211,6 +245,8 @@ def is_footer_start(lines: list[Line], idx: int) -> bool:
         # Dòng tiêu đề cột kiểu "QTY ITEM TOTAL" (Bẫy 1).
         return False
     if has_money(text):
+        return True
+    if _is_pure_total_label(text) and re.search(r"\d{3,9}\s*$", text):
         return True
     # Số tiền nằm ở dòng kế tiếp ngay sát dưới (VD: "TOTAL AMOUNT" / "CASH RM 6.00").
     # Chỉ chấp nhận khi dòng hiện tại *chỉ* gồm từ khóa tổng tiền, để không bắt nhầm
@@ -294,6 +330,20 @@ def find_body_start(
     price_idx = find_first_price_line(lines)
     if price_idx is None:
         return len(lines), BodyStartMethod.NOT_FOUND, None, None
+    if price_idx == 0:
+        # Phòng thủ ảnh scan dính số tiền thừa từ mép tờ hóa đơn trước ngay dòng L001:
+        # nếu phía dưới vẫn còn khối metadata/tiêu đề đầu phiếu và dòng giá thật trước
+        # first_total thì bỏ qua dòng giá rác ở L001.
+        stop = first_total if first_total is not None else len(lines)
+        last_header_meta: int | None = None
+        for idx in range(1, stop):
+            text = lines[idx].text
+            if is_metadata(text) or _is_title_line(text):
+                last_header_meta = idx
+        if last_header_meta is not None:
+            later_price = find_first_price_line(lines, start=last_header_meta + 1)
+            if later_price is not None and later_price < stop:
+                price_idx = later_price
     if is_footer_start(lines, price_idx):
         # Dòng giá đầu tiên đã là dòng tổng tiền -> BODY rỗng.
         return price_idx, BodyStartMethod.FIRST_PRICE_LINE, None, price_idx
