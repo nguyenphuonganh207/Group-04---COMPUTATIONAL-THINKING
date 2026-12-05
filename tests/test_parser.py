@@ -71,6 +71,27 @@ def test_split_cents_without_a_code_and_name_are_not_parsed():
 
     assert parse_items(lines) == []
 
+def test_spaced_cents_price_with_descriptive_name_is_rebuilt():
+    lines = [{"region": "BODY", "text": "B HOT COFFEE E 7 50", "boxes": []}]
+
+    items = parse_items(lines)
+
+    assert len(items) == 1
+    assert items[0]["line_total"] == 750
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("MISSION Mild SALSA 453G 3,.00^", 300),
+        ("Otv 81.00 ea 4.00^", 400),
+    ],
+)
+def test_caret_suffixed_ocr_prices(line, expected):
+    item = parse_item(line)
+
+    assert item is not None
+    assert item["line_total"] == expected
+
 def test_weak_numeric_item_without_long_code_is_kept():
     lines = [{"region": "BODY", "text": "4 3.50 14.00", "boxes": []}]
 
