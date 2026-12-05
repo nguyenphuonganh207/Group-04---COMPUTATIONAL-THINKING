@@ -12,6 +12,8 @@ from semantic_splitter import (
     assign_semantic_zones,
     build_lines,
 )
+from semantic_splitter.line_clustering import realign_right_column_prices
+from semantic_splitter.models import BoundingBox
 
 
 def make_lines(*texts: str) -> list[Line]:
@@ -70,6 +72,53 @@ class BuildLinesContractTest(unittest.TestCase):
 
         self.assertEqual(semantic_lines[5]["text"], "THANK YOU")
         self.assertEqual(semantic_lines[5]["region"], "FOOTER")
+
+    def test_right_column_prices_realign_when_a_price_is_standalone(self):
+        def make_line(*entries):
+            line = Line()
+            for text, bbox in entries:
+                line.add_box(BoundingBox.from_dict({"text": text, "bbox": bbox}))
+            return line
+
+        lines = [
+            make_line(("Ao SOUP", [269, 529, 418, 572]), ("E", [428, 540, 452, 572])),
+            make_line(
+                ("Ao APPLE", [264, 566, 435, 614]),
+                ("CRUMBLE", [443, 576, 592, 621]),
+                ("E", [602, 588, 626, 618]),
+                ("2.80", [831, 557, 913, 595]),
+            ),
+            make_line(
+                ("B", [14, 586, 76, 642]),
+                ("HOT", [258, 604, 330, 644]),
+                ("COFFEE", [339, 609, 472, 653]),
+                ("E", [484, 620, 510, 652]),
+                ("7", [834, 596, 860, 628]),
+                ("50", [873, 597, 921, 633]),
+            ),
+            make_line(
+                ("GLS", [253, 643, 327, 685]),
+                ("THISTR APPLE", [339, 648, 592, 698]),
+                ("E", [604, 662, 628, 694]),
+                ("3.20", [839, 635, 925, 671]),
+            ),
+            make_line(("4.20", [845, 673, 931, 709])),
+        ]
+
+        aligned = realign_right_column_prices(lines)
+        by_item = {
+            next(
+                token
+                for token in ("SOUP", "CRUMBLE", "HOT", "THISTR")
+                if token in line.text
+            ): line.text
+            for line in aligned
+        }
+
+        self.assertEqual(by_item["SOUP"], "Ao SOUP E 2.80")
+        self.assertEqual(by_item["CRUMBLE"], "Ao APPLE CRUMBLE E 7 50")
+        self.assertEqual(by_item["HOT"], "B HOT COFFEE E 3.20")
+        self.assertEqual(by_item["THISTR"], "GLS THISTR APPLE E 4.20")
 
 
 class SemanticReroutingTest(unittest.TestCase):

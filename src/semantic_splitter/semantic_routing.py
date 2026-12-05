@@ -20,7 +20,7 @@ from .body_anchor import (
     is_footer_start,
     is_table_header,
 )
-from .line_clustering import cluster_boxes_into_lines
+from .line_clustering import cluster_boxes_into_lines, realign_right_column_prices
 from .models import BoundingBox, Line
 
 
@@ -213,6 +213,20 @@ def build_lines(
     lines = cluster_boxes_into_lines(bbox_objects)
     boundary = detect_body_boundary(lines)
     zones = assign_semantic_zones(lines, boundary)
+
+    body_lines = [line for line, zone in zip(lines, zones) if zone == SemanticZone.BODY]
+    aligned_body_lines = realign_right_column_prices(body_lines)
+    if aligned_body_lines is not body_lines:
+        aligned = [
+            (line, zone)
+            for line, zone in zip(lines, zones)
+            if zone != SemanticZone.BODY
+        ]
+        aligned.extend(
+            (line, SemanticZone.BODY) for line in aligned_body_lines
+        )
+        aligned.sort(key=lambda item: item[0].y_center)
+        lines, zones = [line for line, _ in aligned], [zone for _, zone in aligned]
 
     return [
         {
