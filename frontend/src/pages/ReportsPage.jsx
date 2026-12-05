@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { request } from "../api/client.js";
 import { getWorkspace } from "../api/receipts.js";
 import {
   BarChart,
@@ -31,35 +30,50 @@ const COICOP_COVERAGE_200 = [
   { code: "Other", name: "Ngoài danh mục / Chưa phân loại", old80: 17, new200: 8 },
 ];
 
-const DEFAULT_MODELS_BENCHMARK = [
-  { id: "M1 (Baseline)", arch: "Static Keyword Rule v1", acc: "61.5%", f1: "0.48", tier3: "12.0%", other: "26.5%", api: "0%", latency: "< 0.1 ms" },
-  { id: "M2 (Rule v7)", arch: "Context Rule + Fuzzy OCR + Majority Vote", acc: "81.0%", f1: "0.74", tier3: "28.0%", other: "14.5%", api: "0%", latency: "0.4 ms" },
-  { id: "M3 (Classical ML)", arch: "TF-IDF (Word+Char N-gram) + LogisticRegression", acc: "76.5%", f1: "0.62", tier3: "34.0%", other: "16.0%", api: "0%", latency: "1.2 ms" },
-  { id: "M4 (Pure LLM)", arch: "Zero-shot Gemini 2.5 Flash (100% items)", acc: "91.0%", f1: "0.87", tier3: "86.0%", other: "4.5%", api: "100%", latency: "~510 ms" },
-  { id: "M5 (Proposed Hybrid)", arch: "Hybrid Rule (M2) + Cached Gemini + Auto-Learn", acc: "92.5%", f1: "0.89", tier3: "84.0%", other: "6.5%", api: "~14.5%", latency: "~74 ms", best: true },
+// Số liệu thực tế từ Bao_cao_So_sanh_5_Model_Final_Thu.md (701 món / 200 đơn Test)
+const MODELS_BENCHMARK = {
+  upgraded: [
+    { id: "M1 (Rule thô)", arch: "Khớp từ khóa nguyên từ (Dev 170)", acc: "34.2%", sroie: "73.6%", wild: "16.2%", f1: "0.411", other: "60.9%", api: "0%" },
+    { id: "M2 (Rule v8)", arch: "Ngữ cảnh + Fuzzy OCR + Từ điển mở rộng", acc: "53.8%", sroie: "97.7%", wild: "33.7%", f1: "0.583", other: "39.2%", api: "0%" },
+    { id: "M3 (Classical ML)", arch: "TF-IDF + LogisticRegression (Train 570 dev)", acc: "35.0%", sroie: "54.1%", wild: "26.2%", f1: "0.258", other: "63.1%", api: "0%" },
+    { id: "M4 (Agent thuần)", arch: "Gemini 3.5 Flash-Lite (100% mặt hàng)", acc: "88.4%", sroie: "87.7%", wild: "88.8%", f1: "0.891", other: "7.8%", api: "100% (701)" },
+    { id: "M5 (Hybrid v8)", arch: "Rule v8 (conf ≥ 0.80) + Gemini + Auto-Learn", acc: "85.9%", sroie: "95.0%", wild: "81.7%", f1: "0.880", other: "6.7%", api: "54.2% (-45.8%)", best: true },
+  ],
+  frozen: [
+    { id: "M1 (Rule thô)", arch: "Khớp từ khóa nguyên từ (Dev 120)", acc: "30.0%", sroie: "74.1%", wild: "9.8%", f1: "0.361", other: "70.6%", api: "0%" },
+    { id: "M2 (Rule v7)", arch: "Ngữ cảnh + Fuzzy OCR (Offline)", acc: "46.6%", sroie: "97.7%", wild: "23.3%", f1: "0.492", other: "45.2%", api: "0%" },
+    { id: "M3 (Classical ML)", arch: "TF-IDF + LogisticRegression (Train 323 dev)", acc: "20.8%", sroie: "49.1%", wild: "7.9%", f1: "0.227", other: "81.6%", api: "0%" },
+    { id: "M4 (Agent thuần)", arch: "Gemini 3.5 Flash-Lite (100% mặt hàng)", acc: "88.4%", sroie: "87.7%", wild: "88.8%", f1: "0.891", other: "7.8%", api: "100% (701)" },
+    { id: "M5 (Hybrid đóng băng)", arch: "Rule v7 (conf ≥ 0.60) + Gemini cho Other", acc: "79.0%", sroie: "95.0%", wild: "71.7%", f1: "0.802", other: "6.8%", api: "45.2% (-54.8%)", best: true },
+  ],
+};
+
+// Số liệu thực tế từ guardrail_milestone1_report.md (200 đơn Test + 35 Negative)
+const GUARDRAIL_TRADEOFF = [
+  { threshold: "3 / 8", recall: "85.5% (171/200)", split: "SROIE 80/80 · Wild 91/120", spec: "40.00% (14/35)", leaked: "21 mẫu lọt", note: "Quá lỏng — để lọt 60% mẫu giả (Menu, Báo giá)" },
+  { threshold: "4 / 8", recall: "73.0% (146/200)", split: "SROIE 80/80 · Wild 66/120", spec: "54.29% (19/35)", leaked: "16 mẫu lọt", note: "Tăng độ chặn nhưng vẫn lọt nhiều chứng từ B2B" },
+  { threshold: "5 / 8 (Chốt)", recall: "59.5% (119/200)", split: "SROIE 80/80 · Wild 39/120", spec: "62.86% (22/35)", leaked: "13 mẫu (6 Hard)", note: "SROIE đạt 100%, WildReceipt giảm do lệch miền (GST/SST)", optimal: true },
+  { threshold: "6 / 8", recall: "54.0% (108/200)", split: "SROIE 72/80 · Wild 36/120", spec: "68.57% (24/35)", leaked: "11 mẫu lọt", note: "Bắt đầu từ chối nhầm 8 hóa đơn SROIE hợp lệ" },
+  { threshold: "7 / 8", recall: "50.5% (101/200)", split: "SROIE 71/80 · Wild 30/120", spec: "74.29% (26/35)", leaked: "9 mẫu lọt", note: "Quá khắt khe — mất gần một nửa hóa đơn thật" },
 ];
 
-const GUARDRAIL_TRADEOFF = [
-  { threshold: "3 / 8", recall: "100.0% (200/200)", spec: "68.6% (24/35)", leaked: "11 mẫu lọt", note: "Quá lỏng — để lọt nhiều Menu & Báo giá" },
-  { threshold: "4 / 8", recall: "99.5% (199/200)", spec: "82.9% (29/35)", leaked: "6 mẫu lọt", note: "Vẫn lọt Pro-forma Invoice có dòng thuế" },
-  { threshold: "5 / 8 (Tối ưu)", recall: "99.0% (198/200)", spec: "91.4% (32/35)", leaked: "3 mẫu lọt", note: "Cân bằng tối ưu (chỉ lọt 3 Quotation B2B)", optimal: true },
-  { threshold: "6 / 8", recall: "92.5% (185/200)", spec: "97.1% (34/35)", leaked: "1 mẫu lọt", note: "Chặn nhầm 15 hóa đơn thật thiếu mã thuế/ngày" },
-  { threshold: "7 / 8", recall: "78.0% (156/200)", spec: "100.0% (35/35)", leaked: "0 mẫu lọt", note: "Quá khắt khe — từ chối 22% hóa đơn hợp lệ" },
+// Số liệu thực tế từ bang_f03_test_200.md (Item Parser Rule-only vs. Hybrid)
+const ITEM_PARSER_BENCHMARK = [
+  { metric: "Arithmetic OK (Tổng 200 đơn)", rule: "68/200 (34.0%)", hybrid: "72/200 (36.0%)", diff: "+4 đơn (+2.0 pp)", note: "Cứu 4 hóa đơn SROIE từ NEEDS_REVIEW → OK" },
+  { metric: "↳ Riêng tập SROIE (80 đơn sạch)", rule: "62/80 (77.5%)", hybrid: "66/80 (82.5%)", diff: "+4 đơn (+5.0 pp)", note: "Hóa đơn rõ nét, ít nhiễu ký tự tiền tệ" },
+  { metric: "↳ Riêng tập WildReceipt (120 đơn)", rule: "6/120 (5.0%)", hybrid: "6/120 (5.0%)", diff: "0", note: "OCR mờ đọc nhầm '$' thành số; checker chủ động gắn cờ" },
+  { metric: "Items Strict F1 (Tên + SL + Tiền)", rule: "14.7%", hybrid: "28.4%", diff: "+13.7 pp", note: "Tăng gần gấp đôi nhờ sửa tên món và số lượng", best: true },
+  { metric: "Items Amount-only F1 (Chỉ tính tiền)", rule: "60.8%", hybrid: "60.8%", diff: "0.0 pp", note: "Arbiter chặn an toàn 15 ca LLM bịa số + 1 ca lệch tổng" },
 ];
 
 export default function ReportsPage() {
   const [workspace, setWorkspace] = useState(null);
-  const [models, setModels] = useState(DEFAULT_MODELS_BENCHMARK);
+  const [catPhase, setCatPhase] = useState("upgraded");
   const [selectedCat, setSelectedCat] = useState(null);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     getWorkspace().then(setWorkspace).catch(() => {});
-    request("/benchmark/models", { auth: false })
-      .then((res) => {
-        if (Array.isArray(res?.models) && res.models.length > 0) setModels(res.models);
-      })
-      .catch(() => {});
   }, []);
 
   const sum = workspace?.summary || {};
@@ -91,6 +105,7 @@ export default function ReportsPage() {
   }, [afterMap, coicop]);
 
   const maxCov = Math.max(...COICOP_COVERAGE_200.map((r) => Math.max(r.old80, r.new200)));
+  const models = MODELS_BENCHMARK[catPhase];
 
   const handleExportCSV = async () => {
     setExporting(true);
@@ -167,7 +182,7 @@ export default function ReportsPage() {
           <span className="tag-pill tag-pill--green">Phủ đủ 9/9 nhóm (100%)</span>
         </div>
         <p className="panel-desc">
-          Thanh xám: Tập cũ (80 mẫu, khuyết 4 nhóm 03, 06, 07, 13 = 0 mẫu) • Thanh xanh lá: Tập Test mới (200 hóa đơn phân tầng).
+          Thanh xám: Tập cũ (80 mẫu, khuyết 4 nhóm 03, 06, 07, 13 = 0 mẫu) • Thanh xanh lá: Tập Test mới (200 hóa đơn phân tầng, 701 món).
         </p>
 
         <div className="cov-list">
@@ -220,12 +235,37 @@ export default function ReportsPage() {
       <section className="card panel panel--full">
         <div className="panel-head">
           <h2 className="panel-title">
-            2. So sánh 5 Mô hình phân loại COICOP (M1 → M5) trên 200 đơn Test
+            2. So sánh 5 Mô hình phân loại COICOP (M1 → M5) trên 200 đơn Test (701 món)
           </h2>
-          <span className="tag-pill tag-pill--green">Tối ưu: M5 Hybrid</span>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setCatPhase("upgraded")}
+              style={{
+                padding: "6px 12px",
+                fontSize: "13px",
+                background: catPhase === "upgraded" ? "var(--green)" : "#fff",
+              }}
+            >
+              Sau nâng cấp (Dev 170 + v8)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setCatPhase("frozen")}
+              style={{
+                padding: "6px 12px",
+                fontSize: "13px",
+                background: catPhase === "frozen" ? "var(--green)" : "#fff",
+              }}
+            >
+              Mốc đóng băng (Dev 120 + v7)
+            </button>
+          </div>
         </div>
         <p className="panel-desc">
-          M5 kết hợp Luật M2 + Bộ nhớ tự học + Gemini Fallback chỉ cho các món Other (~14.5%), đạt Macro-F1 cao nhất trên 9/9 nhóm.
+          Sau khi bổ sung 50 đơn WildReceipt vào tập dev và nâng ngưỡng tin luật Hybrid lên 0.80, M5 đạt 85.9% Accuracy (Macro-F1 0.880), thắng/hòa M4 ở 5/9 nhóm COICOP và tiết kiệm 45.8% lượt gọi API.
         </p>
 
         <div className="table-wrap">
@@ -235,11 +275,11 @@ export default function ReportsPage() {
                 <th>Mô hình</th>
                 <th>Kiến trúc kỹ thuật</th>
                 <th>Overall Acc</th>
+                <th>SROIE (220)</th>
+                <th>WildReceipt (481)</th>
                 <th>Macro-F1</th>
-                <th>Tier 3 (OOV)</th>
-                <th>Other (%)</th>
-                <th>Gọi API</th>
-                <th>Độ trễ</th>
+                <th>Other (&lt;15%)</th>
+                <th>Gửi API</th>
               </tr>
             </thead>
             <tbody>
@@ -247,12 +287,12 @@ export default function ReportsPage() {
                 <tr key={m.id} className={m.best ? "is-highlight" : undefined}>
                   <td><strong>{m.id}</strong></td>
                   <td>{m.arch}</td>
-                  <td>{m.acc}</td>
+                  <td><strong>{m.acc}</strong></td>
+                  <td>{m.sroie}</td>
+                  <td>{m.wild}</td>
                   <td><strong>{m.f1}</strong></td>
-                  <td>{m.tier3}</td>
                   <td>{m.other}</td>
                   <td>{m.api}</td>
-                  <td>{m.latency}</td>
                 </tr>
               ))}
             </tbody>
@@ -266,24 +306,29 @@ export default function ReportsPage() {
           <h2 className="panel-title">
             3. Bảng đánh đổi ngưỡng Guardrail (3/8 → 7/8) trên 200 đơn thật + 35 mẫu Negative
           </h2>
-          <span className="tag-pill">Ngưỡng chọn: 5/8 (Chặn 91.4%)</span>
+          <span className="tag-pill">Ngưỡng vận hành: 5/8 (Recall 59.5% · Spec 62.86%)</span>
         </div>
+        <p className="panel-desc">
+          SROIE đạt 100% (80/80) tại ngưỡng 5/8, trong khi WildReceipt đạt 32.5% (39/120) do khác biệt miền dữ liệu (luật tối ưu cho hóa đơn Malaysia có GST/SST); 6/7 Hard Negatives B2B lọt qua ngưỡng.
+        </p>
         <div className="table-wrap">
           <table className="cartoon-table">
             <thead>
               <tr>
                 <th>Ngưỡng điểm</th>
                 <th>Recall (Đơn thật / 200)</th>
-                <th>Specificity (Chặn mẫu giả / 35)</th>
+                <th>Phân rã theo miền</th>
+                <th>Specificity (Chặn giả / 35)</th>
                 <th>Mẫu giả lọt lưới</th>
-                <th>Phân tích đánh đổi</th>
+                <th>Phân tích thực nghiệm</th>
               </tr>
             </thead>
             <tbody>
               {GUARDRAIL_TRADEOFF.map((g) => (
                 <tr key={g.threshold} className={g.optimal ? "is-highlight" : undefined}>
                   <td><strong>{g.threshold}</strong></td>
-                  <td>{g.recall}</td>
+                  <td><strong>{g.recall}</strong></td>
+                  <td>{g.split}</td>
                   <td><strong>{g.spec}</strong></td>
                   <td>{g.leaked}</td>
                   <td>{g.note}</td>
@@ -294,12 +339,49 @@ export default function ReportsPage() {
         </div>
       </section>
 
-      {/* 4. Đối chiếu chi tiêu Workspace theo nhóm COICOP */}
+      {/* 4. Đánh giá Item Parser: Rule-only vs. Hybrid LLM */}
+      <section className="card panel panel--full">
+        <div className="panel-head">
+          <h2 className="panel-title">
+            4. Chặng Item Parser: Rule-only vs. Hybrid LLM (Trigger + Arbiter)
+          </h2>
+          <span className="tag-pill tag-pill--green">Không cần gọi LLM: 45.5% (91/200)</span>
+        </div>
+        <p className="panel-desc">
+          Hybrid LLM nâng tỷ lệ chuẩn số học trên SROIE từ 77.5% lên 82.5% (+4 đơn) và tăng gần gấp đôi Items Strict F1 trên toàn tập 200 đơn (14.7% → 28.4%).
+        </p>
+        <div className="table-wrap">
+          <table className="cartoon-table">
+            <thead>
+              <tr>
+                <th>Chỉ số đánh giá</th>
+                <th>Rule-only</th>
+                <th>Hybrid (Trigger + Arbiter)</th>
+                <th>Chênh lệch</th>
+                <th>Ghi chú kỹ thuật</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ITEM_PARSER_BENCHMARK.map((item) => (
+                <tr key={item.metric} className={item.best ? "is-highlight" : undefined}>
+                  <td><strong>{item.metric}</strong></td>
+                  <td>{item.rule}</td>
+                  <td><strong>{item.hybrid}</strong></td>
+                  <td>{item.diff}</td>
+                  <td>{item.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 5. Đối chiếu chi tiêu Workspace theo nhóm COICOP */}
       {allCodes.length > 0 && (
         <section className="card panel panel--full">
           <div className="panel-head">
             <h2 className="panel-title">
-              4. Đối chiếu chi tiêu Workspace theo nhóm COICOP (Trước vs. Sau sửa nhãn)
+              5. Đối chiếu chi tiêu Workspace theo nhóm COICOP (Trước vs. Sau sửa nhãn)
             </h2>
             <span className="tag-pill">
               Other hiện tại: {((sum.overall_other_ratio || 0) * 100).toFixed(1)}%
