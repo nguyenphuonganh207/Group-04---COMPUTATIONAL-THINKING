@@ -114,11 +114,14 @@ def google_auth(
     except GoogleAuthError as exc:
         raise HTTPException(exc.status_code, str(exc)) from exc
 
+    google_sub = identity.sub
     email = identity.email
     name = identity.name[:120]
     avatar_url = identity.picture
 
-    user = db.scalar(select(User).where(User.email == email))
+    user = db.scalar(select(User).where(User.google_sub == google_sub))
+    if user is None:
+        user = db.scalar(select(User).where(User.email == email))
 
     if user is None:
         user = User(
@@ -126,12 +129,15 @@ def google_auth(
             name=name,
             password_hash=None,
             auth_provider="google",
+            google_sub=google_sub,
             avatar_url=avatar_url,
             email_verified=identity.email_verified,
             is_demo=False,
         )
         db.add(user)
     else:
+        if not user.google_sub:
+            user.google_sub = google_sub
         if avatar_url:
             user.avatar_url = avatar_url
         if identity.email_verified:
