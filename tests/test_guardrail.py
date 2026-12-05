@@ -72,6 +72,16 @@ def test_valid_receipt_passes():
     assert res["reasons"] == []
 
 
+def test_item_price_with_trailing_currency_symbol():
+    lines = [
+        _line("DATE: 03/04/18", region="HEADER", idx=0),
+        _line("WOx PERF-BRS MS 5.00 $", idx=1),
+        _line("TAX 0.28", region="FOOTER", idx=2),
+        _line("TOTAL 5.28", region="FOOTER", idx=3),
+    ]
+    assert check_receipt(lines)["is_receipt"] is True
+
+
 def test_total_date_tax_without_items_is_rejected():
     """W1-11 criterion: total (+3) + date (+1) + tax (+1) = 5, but 0 items -> MUST reject."""
     lines = [
