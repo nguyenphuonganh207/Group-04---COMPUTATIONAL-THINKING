@@ -121,7 +121,7 @@ xb = np.arange(len(ba_keys))
 wb = 0.34
 b_vals = [pct(before[k]["metrics"]["accuracy"]) for k in ba_keys]
 a_vals = [pct(after[k]["metrics"]["accuracy"]) for k in ba_keys]
-bars_b = ax.bar(xb - wb / 2, b_vals, wb, label="Before: Old 120 SROIE Dev (Zero-Shot Cross-Domain)", color="#94a3b8")
+bars_b = ax.bar(xb - wb / 2, b_vals, wb, label="Before: Single-Domain SROIE Dev (Zero-Shot Cross-Domain)", color="#94a3b8")
 bars_a = ax.bar(xb + wb / 2, a_vals, wb, label="After: Multi-Domain dev_100 + Categorizer v8", color="#2563eb")
 for bar in bars_b:
     h = bar.get_height()
@@ -135,7 +135,7 @@ ax.set_xticks(xb)
 ax.set_xticklabels(ba_names, fontsize=9.5)
 ax.set_ylim(0, 108)
 ax.set_ylabel("Overall Accuracy on 200 Test Receipts (%)")
-ax.set_title("Impact of Multi-Domain Dev Expansion (dev_100: +50 WildReceipt, 0% Overlap with Test)", fontweight="bold", pad=32)
+ax.set_title("Impact of Multi-Domain Development Set Expansion (dev_100: +50 WildReceipt, 0% Test Overlap)", fontweight="bold", pad=32)
 ax.grid(axis="y", alpha=0.3)
 ax.legend(ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.01), fontsize=8.8, frameon=True)
 fig.tight_layout()
