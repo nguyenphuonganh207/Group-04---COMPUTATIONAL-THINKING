@@ -3,8 +3,8 @@ from collections import Counter
 from .checker import check_totals, line_amount
 
 def normalize_name(name) -> str:
-    """Upper-case the name and collapse repeated spaces."""
-    return " ".join((name or "").upper().split())
+    """Upper-case the name and ignore whitespace differences."""
+    return "".join((name or "").upper().split())
 
 def item_key(item: dict) -> tuple:
     """An item counts as correct only if name, quantity and amount all match."""
