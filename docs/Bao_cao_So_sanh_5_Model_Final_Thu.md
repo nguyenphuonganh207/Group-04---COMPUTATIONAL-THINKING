@@ -65,20 +65,20 @@
 
 Sau khi Phương Anh bổ sung **50 hóa đơn WildReceipt mới** vào tập `dev` (`dev_100_hand_labelled.csv` trên nhánh `origin/data`, đã kiểm tra **0/100 trùng exact ID và 0/100 trùng hash stem** với 200 đơn `test_200`), nhóm giữ nguyên `M4 Agent thuần` và **chỉ nâng cấp `categorizer.py` (v8)** + huấn luyện lại `M3` dựa trên đúng 50 đơn `dev` mới này (tách CamelCase, sửa `0` giữa chữ cái ngắn, bổ sung từ điển tiếng Anh & luật đối xứng `SUPERMARKET_STORE_RE` / `CARWASH_STORE_RE`).
 
-### Bảng Đối chiếu Trước (Dev cũ 120 SROIE) vs. Sau (Dev mới 170 đa miền) trên cùng `test_200` (`701` món)
+### Bảng Đối chiếu Trước (Dev cũ 120 SROIE) vs. Sau (Dev mới 100 đa miền = 50 SROIE + 50 WildReceipt) trên cùng `test_200` (`701` món)
 
-| Mô hình | Trước (`dev` 120 SROIE)<br>Acc / WildReceipt / Other / Macro-F1 (9 nhóm) | Sau (`dev` 170 đa miền + v8)<br>Acc / WildReceipt / Other / Macro-F1 (9 nhóm) | Mức cải thiện |
+| Mô hình | Trước (`dev` 120 SROIE)<br>Acc / WildReceipt / Other / Macro-F1 (9 nhóm) | Sau (`dev` 100 đa miền + v8)<br>Acc / WildReceipt / Other / Macro-F1 (9 nhóm) | Mức cải thiện |
 | :--- | :---: | :---: | :--- |
 | **M1 – Rule thô** | `30.0%` / `9.8%` / `70.6%` / `0.361` | `34.2%` / `16.2%` / `60.9%` / `0.411` | `+4.2%` Acc (`+6.4%` WildReceipt) |
 | **M2 – Rule (v7 → v8)** | `46.6%` / `23.3%` / `45.2%` / `0.492` | **`53.8%`** / **`33.7%`** / **`39.2%`** / **`0.583`** | **`+7.2%` Acc**, **`+10.4%` WildReceipt**, SROIE giữ nguyên **`97.7%`**; F1 nhóm `03` tăng **`0.40 → 0.76`**, nhóm `13` tăng **`0.21 → 0.44`** |
-| **M3 – Classical ML** *(train `323 → 570` dev)* | `20.8%` / `7.9%` / `81.6%` / `0.227` | **`35.0%`** / **`26.2%`** / **`63.1%`** / `0.258` | **`+14.2%` Acc**, **`+18.3%` WildReceipt** *(không ngưỡng: `42.7% → 53.8%`)* |
+| **M3 – Classical ML** *(train `323 → 420` dev)* | `20.8%` / `7.9%` / `81.6%` / `0.227` | **`27.8%`** / **`23.7%`** / **`69.9%`** / `0.175` | **`+7.0%` Acc**, **`+15.8%` WildReceipt** *(không ngưỡng: `42.7% → 48.5%`; vẫn `0.00` F1 ở 5 nhóm hiếm `02, 03, 06, 07, 13`)* |
 | **M4 – Agent thuần** *(giữ nguyên)* | **`88.4%`** / **`88.8%`** / `7.8%` / **`0.891`** | **`88.4%`** / **`88.8%`** / `7.8%` / **`0.891`** | Không sửa (giữ làm mốc chuẩn, tốn `100%` API) |
-| **M5 – Hybrid (Rule + Gemini)** | `79.0%` / `71.7%` / `6.8%` / `0.802` *(gửi `45.2%` API)* | **`85.9%`** / **`81.7%`** / **`6.7%`** / **`0.880`** *(gửi **`54.2%`** API, `HYBRID_RULE_MIN_CONF = 0.80` chọn trên `dev_170`)* | **`+6.9%` Acc**, **`+10.0%` WildReceipt**, **thắng/hòa M4 ở `5/9` nhóm COICOP** (`02: 0.87`, `03: 0.86`, `05: 0.93`, `07: 0.78`, `13: 0.88`), SROIE **`95.0%`** (+7.3% > M4), **tiết kiệm `45.8%` lượt gọi API**! |
+| **M5 – Hybrid (Rule + Gemini)** | `79.0%` / `71.7%` / `6.8%` / `0.802` *(gửi `45.2%` API)* | **`85.9%`** / **`81.7%`** / **`6.7%`** / **`0.880`** *(gửi **`54.2%`** API, `HYBRID_RULE_MIN_CONF = 0.80` chọn trên `dev_100`)* | **`+6.9%` Acc**, **`+10.0%` WildReceipt**, **thắng/hòa M4 ở `5/9` nhóm COICOP** (`02: 0.87`, `03: 0.86`, `05: 0.93`, `07: 0.78`, `13: 0.88`), SROIE **`95.0%`** (+7.3% > M4), **tiết kiệm `45.8%` lượt gọi API**! |
 
-> **Cơ sở toán học chọn `HYBRID_RULE_MIN_CONF = 0.80` (100% trên `dev_170`, không nhìn `test_200`):**
-> Trên 627 món `dev_170`, các ca Luật chấm `< 0.80` (khớp từ ghép `0.65`, fuzzy `0.70`, tiền tố `0.75`) chỉ đạt độ chính xác **`26/37 = 70.3%`** (riêng mức `0.70` chỉ **`47.1%`**), trong khi các ca `>= 0.80` đạt **`391/425 = 92.0%`**. Do đó hệ thống giữ `THRESHOLD = 0.60` cho chế độ Offline (M2), và đặt riêng `HYBRID_RULE_MIN_CONF = 0.80` cho chế độ Hybrid (M5): chỉ tin Luật ở các khớp mạnh `>= 0.80`, còn khớp yếu `< 0.80` và `Other` đều chuyển Gemini kiểm tra (nếu API lỗi vẫn rơi về kết quả luật).
+> **Cơ sở toán học chọn `HYBRID_RULE_MIN_CONF = 0.80` (100% trên `dev_100`, không nhìn `test_200`):**
+> Trên `444` món của `dev_100` (`50 SROIE + 50 WildReceipt`), các ca Luật chấm `< 0.80` (khớp từ ghép `0.65`, fuzzy `0.70`, tiền tố `0.75`) chỉ đạt độ chính xác **`19/30 = 63.3%`** (riêng mức `0.70` chỉ **`8/17 = 47.1%`**), trong khi các ca `>= 0.80` đạt **`249/282 = 88.3%`** (chênh lệch **`+25.0%`**). Do đó hệ thống giữ `THRESHOLD = 0.60` cho chế độ Offline (M2), và đặt riêng `HYBRID_RULE_MIN_CONF = 0.80` cho chế độ Hybrid (M5): chỉ tin Luật ở các khớp mạnh `>= 0.80`, còn khớp yếu `< 0.80` và `Other` đều chuyển Gemini kiểm tra (nếu API lỗi vẫn rơi về kết quả luật).
 
-*(Trên bản sạch 0% phơi nhiễm `617` món: M2 tăng `39.7% → 47.8%`, M3 tăng `18.6% → 33.5%`, M5 tăng `76.5% → 84.3%` với `Other = 7.6%` — chi tiết tại `results/categorizer/compare_test_200_after_dev100.md` và `compare_test_200_after_dev100_clean.md`).*
+*(Trên bản sạch 0% phơi nhiễm `617` món: M2 tăng `39.7% → 47.8%`, M3 tăng `18.6% → 26.6%`, M5 tăng `76.5% → 84.3%` với `Other = 7.6%` — chi tiết tại `results/categorizer/compare_test_200_after_dev100.md` và `compare_test_200_after_dev100_clean.md`).*
 
 ---
 

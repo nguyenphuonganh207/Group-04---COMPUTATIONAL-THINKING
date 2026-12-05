@@ -92,11 +92,11 @@
 > We benchmarked **five competing models** on all **701 multi-domain items** — and verified the exact same ranking on the **617-item zero-leakage subset**:
 > - **M1 (Raw Keyword Rule)** gets just **`34.2%`** — collapsing on ambiguity and OCR typos.
 > - **M2 (Our Rule v8 Offline)** achieves an astonishing **`97.7%` inside SROIE at zero API cost** — beating even Pure AI (`87.7%`). But on out-of-domain US WildReceipt items, it drops to `33.7%` (`53.8%` overall) due to unseen vocabulary.
-> - **M3 (Classical ML — TF-IDF + Logistic Regression)** scores only **`35.0%`**, `0.258` Macro-F1, and **`0.00` F1 on three rare classes (`03, 07, 13`)** — proving small, imbalanced multi-domain data breaks classical ML.
+> - **M3 (Classical ML — TF-IDF + Logistic Regression)** scores only **`27.8%`**, `0.175` Macro-F1, and **`0.00` F1 on five rare classes (`02, 03, 06, 07, 13`)** — proving small, imbalanced multi-domain data breaks classical ML.
 > - **M4 (Pure Agent — Gemini `3.5-flash-lite`)** sets the accuracy ceiling at **`88.4%`** (`0.891` Macro-F1) — **but** burns **100% API cost (`701/701`)**, loses to rules on SROIE (`87.7%`), and suffers a fatal single point of failure."
 
 #### [3:55 – 4:30] Slide 3 — Why We Chose Hybrid (`0.80` Gate & 4 Pillars) `[CUE: Nguyên advances to Slide 3]`
-> "On our separate **170-receipt Dev set**, we discovered a clear signal: weak rule matches below `0.80` were only `70.3%` accurate, while strong matches `>= 0.80` reached **`92.0%`**. So we built **M5 Hybrid with a `0.80` confidence gate**: high-confidence rules and `learned_rules.json` run locally in under a millisecond; only `Other` and weak matches escalate to Gemini.
+> "On our separate **100-receipt multi-domain Dev set (`dev_100`)**, we discovered a clear signal: weak rule matches below `0.80` were only `63.3%` accurate, while strong matches `>= 0.80` reached **`88.3%`** (`+25` points). So we built **M5 Hybrid with a `0.80` confidence gate**: high-confidence rules and `learned_rules.json` run locally in under a millisecond; only `Other` and weak matches escalate to Gemini.
 >
 > **Four reasons Hybrid wins as a real product:**
 > 1. **Near-ceiling accuracy:** **`85.9%` overall** and **`0.880` Macro-F1** — just `0.011` behind Pure Agent, **beating or tying Pure Agent in 5 out of 9 categories**, beating it by **`+7.3%` on SROIE (`95.0%`)**, with a **lower `Other` rate (`6.7%` vs `7.8%`)**.
@@ -129,7 +129,7 @@
     * Compact visual comparison bar / mini-table:
       * Old Test (`80` SROIE): missed `03, 06, 07, 13` (`0` items each)
       * **New Final Test (`200` receipts / `701` items):** `80` SROIE (Malaysia, 31%) + `120` WildReceipt (US noisy photos, 69%), **`163` unique merchants** (max chain `4.0% <= 5%`), every class `>= 11` items
-      * Separate Dev Expansion: **`+50` new WildReceipt receipts (`dev_170`, `0%` overlap with Test)**
+      * Separate Multi-Domain Dev Set: **`100` receipts (`50` SROIE + `50` WildReceipt, `dev_100`, `444` items, `0%` overlap with Test)**
   * **Right Column (45% width) — Two Honest Pipeline Cards (Stacked):**
     * **Top Card (Yellow border) — Stage 3 Guardrail (`5/8` on 200 Test + 35 Negatives):**
       * `SROIE Recall:` **`100% (80/80)`** · `WildReceipt:` `32.5% (39/120)` *(Domain Shift: US `TAX` & OCR spaces)*
@@ -153,7 +153,7 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **M1** Raw Rule | 34.2% | 73.6% / 16.2% | 0.411 | 60.9% | 0% | Breaks on ambiguity & OCR |
 | **M2** Rule v8 (Offline) | 53.8% | **97.7%** / 33.7% | 0.583 | 39.2% | 0% | Beats AI in-domain, fails OOV |
-| **M3** TF-IDF + LogReg | 35.0% | 54.1% / 26.2% | 0.258 | 63.1% | 0% | **`0.00` F1** on rare `03, 07, 13` |
+| **M3** TF-IDF + LogReg | 27.8% | 36.8% / 23.7% | 0.175 | 69.9% | 0% | **`0.00` F1** on rare `02, 03, 06, 07, 13` |
 | **M4** Pure Gemini Agent | **88.4%** | 87.7% / **88.8%** | **0.891** | 7.8% | 100% | High cost + single point of failure |
 | **M5 Hybrid v8 (`0.80`)** | **85.9%** *(84.3% clean)* | **95.0%** / 81.7% | **0.880** | **6.7%** | **54.2%** | **Wins/ties M4 in 5/9 classes, -45.8% API** |
 
@@ -161,11 +161,11 @@
 
 ### SLIDE 3 *(Shown at `3:55 – 4:30` · Speaker: Hân)*
 * **Slide Title:** `Why Smart Receipt Chooses Hybrid Architecture`
-* **Subtitle:** `Data-driven 0.80 confidence gate (tuned strictly on dev_170) delivers the optimal product frontier`
+* **Subtitle:** `Data-driven 0.80 confidence gate (tuned strictly on dev_100) delivers the optimal product frontier`
 * **Layout (Top Architecture Flow Strip 32% + Bottom 2x2 Pillar Grid 68%):**
   * **Top Flow Diagram (Horizontal, crisp boxes):**
-    `Receipt Item` -> **`learned_rules.json` (0.85 / 0.70)** -> **`Rule v8` (`conf >= 0.80`: 92.0% precision on dev_170)** -> *45.8% solved locally in `< 0.3 ms` (`$0`)*
-    ↳ *Only `Other` & weak matches (`< 0.80`: 70.3% on dev_170) ->* **`Gemini 3.5-Flash-Lite` (54.2%)** -> *If API fails -> **Graceful Fallback to Rule v8***
+    `Receipt Item` -> **`learned_rules.json` (0.85 / 0.70)** -> **`Rule v8` (`conf >= 0.80`: 88.3% precision on dev_100)** -> *45.8% solved locally in `< 0.3 ms` (`$0`)*
+    ↳ *Only `Other` & weak matches (`< 0.80`: 63.3% on dev_100) ->* **`Gemini 3.5-Flash-Lite` (54.2%)** -> *If API fails -> **Graceful Fallback to Rule v8***
   * **Bottom 2x2 Pastel Cards (4 Startup Pillars):**
     1. **Green Card — Near-Ceiling Quality:** `85.9%` Acc · `0.880` Macro-F1 (beats/ties M4 in `5/9` classes: `02, 03, 05, 07, 13`) · **`+7.3%` over Pure Agent on SROIE** · `Other 6.7% < M4 7.8%`.
     2. **Yellow Card — Compounding Unit Economics:** **-45.8% API calls on day 1** (up to **-95% in-domain**) — and every user correction saved to `learned_rules.json` pushes marginal AI cost toward **`$0`**.
@@ -201,7 +201,7 @@
 1. **Q:** *"Pure Agent M4 (`88.4%`) is still `2.5%` higher than Hybrid M5 (`85.9%`). Why not just use Pure Agent?"* -> **Hân / Thư:**
    > "For a `2.5%` accuracy trade-off (`0.011` Macro-F1), Hybrid cuts **45.8% of API costs immediately**, beats Pure Agent by **`+7.3%` on SROIE**, wins or ties in **5 of 9 COICOP classes**, lowers `Other` to **`6.7%` vs `7.8%`**, and survives API outages — Google literally deprecated `gemini-2.5-flash` this week, which would kill a Pure Agent app overnight."
 2. **Q:** *"Did you tune the `0.80` Hybrid threshold on the test set?"* -> **Hân / Thư:**
-   > "No — strictly zero test leakage. On our 170-receipt Dev set (`627` items), rule matches below `0.80` had only `70.3%` precision (`47.1%` at `0.70`), whereas `>= 0.80` reached `92.0%`. So we locked `0.60` for offline mode and `0.80` as the Hybrid escalation gate before measuring on `test_200`."
+   > "No — strictly zero test leakage. On our 100-receipt Dev set (`dev_100`, `444` items), rule matches below `0.80` had only `63.3%` precision (`47.1%` at `0.70`), whereas `>= 0.80` reached `88.3%`. So we locked `0.60` for offline mode and `0.80` as the Hybrid escalation gate before measuring on `test_200`."
 3. **Q:** *"Why only let users edit `Other` items? What if an auto-categorized item is wrong?"* -> **Hà / Phương Anh:**
    > "For the MVP, locking high-confidence items keeps the review screen friction-free and protects `learned_rules.json` from accidental overwrites. Human effort focuses strictly on the uncertain `6.7%` `Other` items; in production, we'd add a secondary 'Flag misclassified item' flow without corrupting global rules."
 4. **Q:** *"Could `learned_rules.json` learn a generic word like `DOUBLE` and misclassify future receipts?"* -> **Hà / Thư:**

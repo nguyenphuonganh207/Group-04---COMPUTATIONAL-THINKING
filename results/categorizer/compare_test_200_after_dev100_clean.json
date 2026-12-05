@@ -51,7 +51,7 @@
  "results": {
   "m1": {
    "status": "OK",
-   "ms_per_item": 0.015569854198654622,
+   "ms_per_item": 0.011818476490724705,
    "metrics": {
     "n": 617,
     "accuracy": [
@@ -194,7 +194,7 @@
   },
   "m2": {
    "status": "OK",
-   "ms_per_item": 0.28498444085068264,
+   "ms_per_item": 0.23623630464849826,
    "metrics": {
     "n": 617,
     "accuracy": [
@@ -348,32 +348,32 @@
   },
   "m3": {
    "status": "OK",
-   "ms_per_item": 0.02914846016658618,
+   "ms_per_item": 0.047805996625299295,
    "info": {
-    "train_s": 0.36868680000770837,
-    "ms_per_item": 0.02914846016658618,
-    "train_rows": 570,
+    "train_s": 0.6159281999571249,
+    "ms_per_item": 0.047805996625299295,
+    "train_rows": 420,
     "out_of_fold_rows": 0,
     "argmax_accuracy": [
-     321,
+     289,
      617
     ]
    },
    "metrics": {
     "n": 617,
     "accuracy": [
-     207,
+     164,
      617
     ],
     "other_rate": [
-     403,
+     448,
      617
     ],
     "known_accuracy": [
-     178,
+     131,
      581
     ],
-    "macro_f1": 0.23395005896150875,
+    "macro_f1": 0.15821985534997238,
     "classes_in_truth": [
      "01",
      "02",
@@ -388,15 +388,15 @@
     ],
     "per_class": {
      "01": {
-      "precision": 0.6764705882352942,
+      "precision": 0.6216216216216216,
       "recall": 0.3484848484848485,
-      "f1": 0.4600000000000001,
+      "f1": 0.44660194174757284,
       "support": 132
      },
      "02": {
-      "precision": 1.0,
-      "recall": 0.044444444444444446,
-      "f1": 0.0851063829787234,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
       "support": 45
      },
      "03": {
@@ -406,15 +406,15 @@
       "support": 32
      },
      "05": {
-      "precision": 0.9655172413793104,
-      "recall": 0.42424242424242425,
-      "f1": 0.5894736842105264,
+      "precision": 0.9642857142857143,
+      "recall": 0.4090909090909091,
+      "f1": 0.574468085106383,
       "support": 66
      },
      "06": {
-      "precision": 1.0,
-      "recall": 0.21428571428571427,
-      "f1": 0.35294117647058826,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
       "support": 14
      },
      "07": {
@@ -431,14 +431,14 @@
      },
      "09": {
       "precision": 1.0,
-      "recall": 0.16666666666666666,
-      "f1": 0.2857142857142857,
+      "recall": 0.1,
+      "f1": 0.18181818181818182,
       "support": 30
      },
      "11": {
-      "precision": 0.9038461538461539,
-      "recall": 0.41228070175438597,
-      "f1": 0.5662650602409638,
+      "precision": 0.8870967741935484,
+      "recall": 0.2412280701754386,
+      "f1": 0.3793103448275862,
       "support": 228
      },
      "13": {
@@ -453,36 +453,37 @@
    "by_source": {
     "SROIE": {
      "accuracy": [
-      81,
+      50,
       136
      ],
      "other_rate": [
-      54,
+      85,
       136
      ]
     },
     "WildReceipt": {
      "accuracy": [
-      126,
+      114,
       481
      ],
      "other_rate": [
-      349,
+      363,
       481
      ]
     }
    },
    "confusion": {
-    "05->Other": 37,
-    "01->Other": 84,
-    "11->Other": 132,
-    "09->Other": 22,
-    "06->Other": 10,
+    "05->01": 2,
+    "05->Other": 36,
+    "11->Other": 168,
+    "09->Other": 24,
+    "06->Other": 13,
     "07->Other": 9,
-    "Other->11": 4,
+    "11->01": 4,
     "01->05": 1,
     "08->Other": 1,
-    "02->Other": 40,
+    "02->Other": 42,
+    "01->Other": 83,
     "03->Other": 31,
     "13->Other": 8,
     "Other->08": 1,
@@ -492,15 +493,15 @@
     "13->01": 14,
     "Other->01": 2,
     "06->01": 1,
-    "11->13": 2,
     "07->01": 2,
-    "01->11": 1,
+    "11->13": 1,
+    "01->11": 2,
     "05->11": 1
    }
   },
   "m4": {
    "status": "OK",
-   "ms_per_item": 0.003299351730285819,
+   "ms_per_item": 0.0024677472750579323,
    "sent": 617,
    "api_calls": 0,
    "batch_calls": 0,
@@ -644,7 +645,7 @@
   },
   "m5": {
    "status": "OK",
-   "ms_per_item": 0.2673191248214346,
+   "ms_per_item": 0.20847293341493103,
    "sent": 377,
    "api_calls": 0,
    "batch_calls": 0,
@@ -794,188 +795,5 @@
    }
   }
  },
- "sweep": [
-  {
-   "model": "M2",
-   "threshold": 0.3,
-   "coverage": 0.5834683954619124,
-   "assigned_accuracy": 0.7333333333333333,
-   "accuracy": 0.4829821717990275
-  },
-  {
-   "model": "M3",
-   "threshold": 0.3,
-   "coverage": 0.9886547811993517,
-   "assigned_accuracy": 0.5229508196721312,
-   "accuracy": 0.5235008103727715
-  },
-  {
-   "model": "M2",
-   "threshold": 0.35,
-   "coverage": 0.5834683954619124,
-   "assigned_accuracy": 0.7333333333333333,
-   "accuracy": 0.4829821717990275
-  },
-  {
-   "model": "M3",
-   "threshold": 0.35,
-   "coverage": 0.9043760129659644,
-   "assigned_accuracy": 0.557347670250896,
-   "accuracy": 0.526742301458671
-  },
-  {
-   "model": "M2",
-   "threshold": 0.4,
-   "coverage": 0.5834683954619124,
-   "assigned_accuracy": 0.7333333333333333,
-   "accuracy": 0.4829821717990275
-  },
-  {
-   "model": "M3",
-   "threshold": 0.4,
-   "coverage": 0.747163695299838,
-   "assigned_accuracy": 0.6160520607375272,
-   "accuracy": 0.49108589951377635
-  },
-  {
-   "model": "M2",
-   "threshold": 0.45,
-   "coverage": 0.5834683954619124,
-   "assigned_accuracy": 0.7333333333333333,
-   "accuracy": 0.4829821717990275
-  },
-  {
-   "model": "M3",
-   "threshold": 0.45,
-   "coverage": 0.586709886547812,
-   "assigned_accuracy": 0.6988950276243094,
-   "accuracy": 0.4473257698541329
-  },
-  {
-   "model": "M2",
-   "threshold": 0.5,
-   "coverage": 0.5769854132901134,
-   "assigned_accuracy": 0.7415730337078652,
-   "accuracy": 0.4829821717990275
-  },
-  {
-   "model": "M3",
-   "threshold": 0.5,
-   "coverage": 0.4813614262560778,
-   "assigned_accuracy": 0.7542087542087542,
-   "accuracy": 0.4051863857374392
-  },
-  {
-   "model": "M2",
-   "threshold": 0.55,
-   "coverage": 0.5737439222042139,
-   "assigned_accuracy": 0.7429378531073446,
-   "accuracy": 0.4813614262560778
-  },
-  {
-   "model": "M3",
-   "threshold": 0.55,
-   "coverage": 0.4100486223662885,
-   "assigned_accuracy": 0.8063241106719368,
-   "accuracy": 0.37763371150729336
-  },
-  {
-   "model": "M2",
-   "threshold": 0.6,
-   "coverage": 0.5559157212317666,
-   "assigned_accuracy": 0.760932944606414,
-   "accuracy": 0.47811993517017826
-  },
-  {
-   "model": "M3",
-   "threshold": 0.6,
-   "coverage": 0.34683954619124796,
-   "assigned_accuracy": 0.8317757009345794,
-   "accuracy": 0.3354943273905997
-  },
-  {
-   "model": "M2",
-   "threshold": 0.65,
-   "coverage": 0.5559157212317666,
-   "assigned_accuracy": 0.760932944606414,
-   "accuracy": 0.47811993517017826
-  },
-  {
-   "model": "M3",
-   "threshold": 0.65,
-   "coverage": 0.2965964343598055,
-   "assigned_accuracy": 0.8360655737704918,
-   "accuracy": 0.2965964343598055
-  },
-  {
-   "model": "M2",
-   "threshold": 0.7,
-   "coverage": 0.4538087520259319,
-   "assigned_accuracy": 0.7964285714285714,
-   "accuracy": 0.4165316045380875
-  },
-  {
-   "model": "M3",
-   "threshold": 0.7,
-   "coverage": 0.24959481361426256,
-   "assigned_accuracy": 0.8246753246753247,
-   "accuracy": 0.2544570502431118
-  },
-  {
-   "model": "M2",
-   "threshold": 0.75,
-   "coverage": 0.4376012965964344,
-   "assigned_accuracy": 0.8,
-   "accuracy": 0.406807131280389
-  },
-  {
-   "model": "M3",
-   "threshold": 0.75,
-   "coverage": 0.21555915721231766,
-   "assigned_accuracy": 0.8120300751879699,
-   "accuracy": 0.22366288492706646
-  },
-  {
-   "model": "M2",
-   "threshold": 0.8,
-   "coverage": 0.3889789303079417,
-   "assigned_accuracy": 0.8083333333333333,
-   "accuracy": 0.3711507293354943
-  },
-  {
-   "model": "M3",
-   "threshold": 0.8,
-   "coverage": 0.18314424635332252,
-   "assigned_accuracy": 0.7964601769911505,
-   "accuracy": 0.19611021069692058
-  },
-  {
-   "model": "M2",
-   "threshold": 0.85,
-   "coverage": 0.3679092382495948,
-   "assigned_accuracy": 0.8061674008810573,
-   "accuracy": 0.353322528363047
-  },
-  {
-   "model": "M3",
-   "threshold": 0.85,
-   "coverage": 0.15559157212317667,
-   "assigned_accuracy": 0.8125,
-   "accuracy": 0.17828200972447325
-  },
-  {
-   "model": "M2",
-   "threshold": 0.9,
-   "coverage": 0.36628849270664504,
-   "assigned_accuracy": 0.8053097345132744,
-   "accuracy": 0.35170178282009723
-  },
-  {
-   "model": "M3",
-   "threshold": 0.9,
-   "coverage": 0.08265802269043761,
-   "assigned_accuracy": 0.9019607843137255,
-   "accuracy": 0.12641815235008103
-  }
- ]
+ "sweep": null
 }
