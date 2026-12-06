@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import copy
+import json
 import re
 import sys
 import tempfile
 import uuid
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +65,8 @@ _RECORDS: dict[str, dict[str, Any]] = {}
 _LINES: dict[str, list[dict[str, Any]]] = {}
 _LOGS: dict[str, list[dict[str, Any]]] = {}
 _INITIAL_TOTALS: dict[str, dict[str, int]] = {}
+_REPORTED_LABELS: dict[str, dict[int, dict[str, Any]]] = {}
+_LABEL_REPORTS: list[dict[str, Any]] = []
 _WORKSPACE_IDS: list[str] = []
 _LOADED_DATA_DIR: str | None = None
 
@@ -161,6 +164,14 @@ class ManualLabelRequest(BaseModel):
     item_index: int
     manual_label: str | None = None
     learn: bool = True
+
+
+class ReportWrongLabelRequest(BaseModel):
+    receipt_id: str
+    item_index: int
+    new_category: str
+    reason: str | None = None
+    learn: bool = False
 
 
 class BudgetUpdateRequest(BaseModel):
@@ -274,6 +285,21 @@ def _method_tag(item: dict[str, Any]) -> str:
     return "rule"
 
 
+def _label_reports_file() -> Path:
+    return storage.get_app_data_dir() / "label_reports.json"
+
+
+def _persist_label_reports() -> None:
+    path = _label_reports_file()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(_LABEL_REPORTS, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        pass
+
+
 def _persist_state() -> None:
     storage.save_workspace_state({
         "seeded": True,
@@ -281,6 +307,11 @@ def _persist_state() -> None:
         "lines": _LINES,
         "logs": _LOGS,
         "initial_totals": _INITIAL_TOTALS,
+        "reported_labels": {
+            rid: {str(k): v for k, v in items.items()}
+            for rid, items in _REPORTED_LABELS.items()
+        },
+        "label_reports": _LABEL_REPORTS,
         "workspace_ids": _WORKSPACE_IDS,
         "budgets": _BUDGETS,
         "manual_labels": _MANUAL.export_raw(),
@@ -295,6 +326,8 @@ def reload_store() -> None:
     _LINES.clear()
     _LOGS.clear()
     _INITIAL_TOTALS.clear()
+    _REPORTED_LABELS.clear()
+    _LABEL_REPORTS.clear()
     _WORKSPACE_IDS.clear()
     _MANUAL.clear_all()
     _BUDGETS.clear()
@@ -308,6 +341,11 @@ def reload_store() -> None:
         _LINES.update(saved.get("lines") or {})
         _LOGS.update(saved.get("logs") or {})
         _INITIAL_TOTALS.update(saved.get("initial_totals") or {})
+        for rid, rep_map in (saved.get("reported_labels") or {}).items():
+            if isinstance(rep_map, dict):
+                _REPORTED_LABELS[rid] = {int(k): v for k, v in rep_map.items()}
+        if isinstance(saved.get("label_reports"), list):
+            _LABEL_REPORTS.extend(saved["label_reports"])
         _WORKSPACE_IDS.extend(saved.get("workspace_ids") or [])
         saved_budgets = saved.get("budgets")
         if isinstance(saved_budgets, dict):
@@ -529,20 +567,32 @@ def _serialize_state(receipt_id: str) -> dict[str, Any]:
     rec = _RECORDS[receipt_id]
     log = _LOGS.get(receipt_id, [])
     labels = _MANUAL.get(receipt_id)
+    reported_map = _REPORTED_LABELS.get(receipt_id, {})
     items_out = []
     for idx, it in enumerate(rec.get("items") or []):
         predicted = it.get("category")
         manual = labels.get(idx)
-        shown = display_label(predicted, manual)
+        rep = reported_map.get(idx)
+        if rep is not None:
+            shown = rep["new_category"]
+            method_tag = "reported"
+        elif manual is not None:
+            shown = display_label(predicted, manual)
+            method_tag = "manual"
+        else:
+            shown = display_label(predicted, None)
+            method_tag = _method_tag(it)
         is_other_predicted = predicted == CATEGORY_OTHER
         items_out.append({
             **it,
             "index": idx,
             "can_edit_category": is_other_predicted,
-            "needs_review": False if manual else needs_review(it),
-            "method": "manual" if manual else _method_tag(it),
+            "needs_review": False if (manual or rep) else needs_review(it),
+            "method": method_tag,
             "predicted_label": predicted,
             "manual_label": manual,
+            "reported_label": rep["new_category"] if rep else None,
+            "report_reason": rep.get("reason") if rep else None,
             "display_label": shown,
             "category_name": COICOP_NAMES.get(shown, "Chưa xác định (Cần người dùng gán nhãn)"),
         })
@@ -559,6 +609,7 @@ def _serialize_state(receipt_id: str) -> dict[str, Any]:
         "sum_after": sum(curr_totals.values()),
         "other_ratio": round(other_ratio(view.get("items") or []), 4),
         "manual_label_count": len(labels),
+        "reported_label_count": len(reported_map),
         "correction_count": correction_count(log),
         "corrections_log": log,
         "learned_rules": dict(LEARNED_RULES),
@@ -571,11 +622,15 @@ def _serialize_state(receipt_id: str) -> dict[str, Any]:
 
 def _view_rec(receipt_id: str, rec: dict[str, Any]) -> dict[str, Any]:
     labels = _MANUAL.get(receipt_id)
-    if not labels:
+    reported_map = _REPORTED_LABELS.get(receipt_id, {})
+    if not labels and not reported_map:
         return rec
+    merged: dict[int, str] = dict(labels or {})
+    for idx, rep in reported_map.items():
+        merged[int(idx)] = rep["new_category"]
     return {
         **rec,
-        "items": with_display_categories(rec.get("items") or [], labels),
+        "items": with_display_categories(rec.get("items") or [], merged),
     }
 
 
@@ -804,6 +859,7 @@ def analyze_receipt(
     _LINES[rid] = preview_lines
     _LOGS[rid] = []
     _MANUAL.clear(rid)
+    _REPORTED_LABELS.pop(rid, None)
     _INITIAL_TOTALS[rid] = category_totals(rec)
     if body.auto_save and rid not in _WORKSPACE_IDS:
         _WORKSPACE_IDS.insert(0, rid)
@@ -1132,6 +1188,95 @@ def set_manual_label(
     _apply_manual_label(body.receipt_id, body.item_index, body.manual_label, learn=body.learn)
     _persist_state()
     return _serialize_state(body.receipt_id)
+
+
+@router.post("/report-label")
+def report_wrong_label(
+    body: ReportWrongLabelRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Report a misclassified item (AI, Rule, or Learned) and immediately fix its label."""
+    if body.new_category not in COICOP_NAMES or body.new_category == CATEGORY_OTHER:
+        raise HTTPException(status_code=400, detail=f"Mã COICOP không hợp lệ: {body.new_category}")
+    cleaned_reason = (body.reason or "").strip()[:300] or None
+
+    if use_db_store(user):
+        return db_svc.report_wrong_label_db(
+            db,
+            user.id,
+            body.receipt_id,
+            body.item_index,
+            body.new_category,
+            reason=cleaned_reason,
+            learn=body.learn,
+        )
+
+    _ensure_seeded()
+    rid = body.receipt_id
+    if rid not in _RECORDS:
+        raise HTTPException(status_code=404, detail=f"Chưa nạp hóa đơn {rid}.")
+    rec = _RECORDS[rid]
+    items = rec.get("items") or []
+    if not 0 <= body.item_index < len(items):
+        raise HTTPException(status_code=400, detail=f"Mặt hàng #{body.item_index} không tồn tại")
+
+    it = items[body.item_index]
+    predicted = it.get("category") or CATEGORY_OTHER
+    prev_rep = _REPORTED_LABELS.get(rid, {}).get(body.item_index)
+    prev_shown = (
+        prev_rep["new_category"]
+        if prev_rep is not None
+        else (_MANUAL.get(rid).get(body.item_index) or predicted)
+    )
+    source_method = _method_tag(it)
+    conf = float(it.get("confidence") or 0.0)
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    report_entry = {
+        "reported_at": now_iso,
+        "receipt_id": rid,
+        "item_index": body.item_index,
+        "item_name": item_name(it),
+        "predicted_category": predicted,
+        "previous_category": prev_shown,
+        "source_method": source_method,
+        "confidence": conf,
+        "new_category": body.new_category,
+        "reason": cleaned_reason,
+        "learned": bool(body.learn),
+    }
+    _REPORTED_LABELS.setdefault(rid, {})[body.item_index] = report_entry
+    _LABEL_REPORTS.append(report_entry)
+    _LOGS.setdefault(rid, []).append({
+        "type": "report_wrong_label",
+        "item_index": body.item_index,
+        "item_name": item_name(it),
+        "from_category": predicted,
+        "to_category": body.new_category,
+        "from_method": source_method,
+        "from_confidence": conf,
+        "reason": cleaned_reason,
+        "learned": bool(body.learn),
+        "timestamp": now_iso,
+    })
+    if body.learn:
+        learn_correction(item_name(it), body.new_category)
+    _persist_label_reports()
+    _persist_state()
+    return _serialize_state(rid)
+
+
+@router.get("/label-reports")
+def list_label_reports(
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if use_db_store(user):
+        reports = db_svc.list_label_reports_db(db, user.id)
+        return {"count": len(reports), "reports": reports}
+    _ensure_seeded()
+    return {"count": len(_LABEL_REPORTS), "reports": list(reversed(_LABEL_REPORTS))}
 
 
 @router.get("/manual-labels/export")

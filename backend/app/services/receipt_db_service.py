@@ -529,13 +529,17 @@ def serialize_db_receipt(
     init_totals: dict[str, int] = {}
     curr_totals: dict[str, int] = {}
     manual_count = 0
+    reported_count = 0
 
     for it in sorted_items:
         predicted = it.predicted_category or CATEGORY_OTHER
         manual = it.manual_category
         shown = it.final_category or manual or predicted
         is_other_predicted = predicted == CATEGORY_OTHER
-        if manual:
+        is_reported = it.method == "reported"
+        if is_reported:
+            reported_count += 1
+        elif manual:
             manual_count += 1
 
         lt = int(it.line_total_cents or 0)
@@ -553,10 +557,11 @@ def serialize_db_receipt(
             "category": predicted,
             "confidence": it.confidence,
             "can_edit_category": is_other_predicted,
-            "needs_review": False if manual else needs_review({"category": shown, "confidence": it.confidence}),
+            "needs_review": False if (manual or is_reported) else needs_review({"category": shown, "confidence": it.confidence}),
             "method": it.method or ("manual" if manual else _infer_method_tag(predicted, it.confidence, it.name, learned_rules, learned_tokens)),
             "predicted_label": predicted,
-            "manual_label": manual,
+            "manual_label": None if is_reported else manual,
+            "reported_label": manual if is_reported else None,
             "display_label": shown,
             "category_name": COICOP_NAMES.get(shown, "Chưa xác định (Cần người dùng gán nhãn)"),
             "was_edited": it.was_edited,
@@ -627,6 +632,7 @@ def serialize_db_receipt(
         "sum_after": sum(curr_totals.values()),
         "other_ratio": round(other_ratio(view_items), 4),
         "manual_label_count": manual_count,
+        "reported_label_count": reported_count,
         "correction_count": len(logs_out),
         "corrections_log": logs_out,
         "learned_rules": dict(learned_rules),
@@ -1418,3 +1424,120 @@ def build_workspace_csv(workspace: dict[str, Any]) -> str:
                 it.get("category_name") or "",
             ])
     return "\ufeff" + buf.getvalue()
+
+
+def report_wrong_label_db(
+    db: Session,
+    user_id: uuid.UUID,
+    receipt_id: str,
+    item_index: int,
+    new_category: str,
+    *,
+    reason: str | None = None,
+    learn: bool = False,
+) -> dict[str, Any]:
+    """Report a misclassified item (AI, Rule, or Learned) and immediately fix it in DB."""
+    if new_category not in COICOP_NAMES or new_category == CATEGORY_OTHER:
+        raise HTTPException(status_code=400, detail=f"Mã COICOP không hợp lệ: {new_category}")
+
+    receipt = get_receipt_for_user(db, user_id, receipt_id, load_payload=True)
+    items_by_index = {it.item_index: it for it in receipt.items}
+    it = items_by_index.get(item_index)
+    if it is None:
+        raise HTTPException(status_code=400, detail=f"Mặt hàng #{item_index} không tồn tại")
+
+    learned_rules, learned_tokens = load_user_learned_maps(db, user_id)
+    before_snap = _snapshot_receipt(receipt)
+    predicted = it.predicted_category or CATEGORY_OTHER
+    old_final = it.final_category or predicted
+    old_conf = float(it.confidence or 0.0)
+    source_method = it.method or _infer_method_tag(
+        predicted, old_conf, it.name, learned_rules, learned_tokens
+    )
+
+    it.manual_category = new_category
+    it.final_category = new_category
+    it.method = "reported"
+    it.was_edited = True
+    receipt.primary_category = _compute_primary_category(list(receipt.items))
+
+    rule_updated = upsert_user_learned_rule(db, user_id, it.name, new_category) if learn else False
+
+    after_snap = _snapshot_receipt(receipt)
+    after_snap["report_meta"] = {
+        "item_index": item_index,
+        "item_name": it.name,
+        "predicted_category": predicted,
+        "previous_category": old_final,
+        "source_method": source_method,
+        "confidence": old_conf,
+        "new_category": new_category,
+        "reason": reason,
+        "learned": bool(rule_updated),
+    }
+
+    snapshot = GroundTruthSnapshot(
+        receipt_id=receipt.id,
+        user_id=user_id,
+        trigger_event="report_wrong_label",
+        extracted_snapshot=before_snap,
+        corrected_snapshot=after_snap,
+        edited_fields=[f"items[{item_index}].reported_category"],
+    )
+    db.add(snapshot)
+    db.flush()
+    db.add(
+        CorrectionLog(
+            receipt_id=receipt.id,
+            gt_snapshot_id=snapshot.id,
+            target_type="item",
+            item_index=item_index,
+            field_name="reported_category",
+            old_value=old_final,
+            new_value=new_category,
+            from_confidence=old_conf,
+            triggered_rule_update=rule_updated,
+        )
+    )
+    receipt.is_user_edited = True
+    receipt.edit_count = int(receipt.edit_count or 0) + 1
+
+    db.commit()
+    receipt = get_receipt_for_user(db, user_id, str(receipt.id), load_payload=True)
+    learned_rules, learned_tokens = load_user_learned_maps(db, user_id)
+    return serialize_db_receipt(receipt, learned_rules, learned_tokens)
+
+
+def list_label_reports_db(db: Session, user_id: uuid.UUID) -> list[dict[str, Any]]:
+    rows = db.scalars(
+        select(CorrectionLog)
+        .join(Receipt, Receipt.id == CorrectionLog.receipt_id)
+        .options(selectinload(CorrectionLog.gt_snapshot))
+        .where(
+            Receipt.user_id == user_id,
+            CorrectionLog.field_name == "reported_category",
+        )
+        .order_by(CorrectionLog.created_at.desc())
+    ).all()
+
+    reports: list[dict[str, Any]] = []
+    for cl in rows:
+        meta = (
+            (cl.gt_snapshot.corrected_snapshot or {}).get("report_meta")
+            if cl.gt_snapshot and isinstance(cl.gt_snapshot.corrected_snapshot, dict)
+            else None
+        ) or {}
+        reports.append({
+            "reported_at": cl.created_at.isoformat() if cl.created_at else None,
+            "receipt_id": str(cl.receipt_id),
+            "item_index": cl.item_index,
+            "item_name": meta.get("item_name") or "",
+            "predicted_category": meta.get("predicted_category") or cl.old_value,
+            "previous_category": cl.old_value,
+            "source_method": meta.get("source_method") or "rule",
+            "confidence": cl.from_confidence,
+            "new_category": cl.new_value,
+            "reason": meta.get("reason"),
+            "learned": bool(cl.triggered_rule_update),
+        })
+    return reports

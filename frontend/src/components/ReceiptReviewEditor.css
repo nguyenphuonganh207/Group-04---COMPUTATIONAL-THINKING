@@ -47,6 +47,16 @@
   background: var(--cream);
 }
 
+.sr-cartoon .rv-pill--ai {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
+.sr-cartoon .rv-pill--reported {
+  background: #dcfce7;
+  color: #14532d;
+}
+
 .sr-cartoon .rv-close-btn {
   padding: 4px 12px;
   font-size: 16px;
@@ -198,6 +208,14 @@
   background: #f5f3ff;
 }
 
+.sr-cartoon .rv-row--ai {
+  background: #eff6ff;
+}
+
+.sr-cartoon .rv-row--reported {
+  background: #f0fdf4;
+}
+
 .sr-cartoon .rv-cell-input {
   width: 100%;
   height: 36px;
@@ -258,7 +276,8 @@
   font-weight: 600;
 }
 
-.sr-cartoon .rv-src--auto {
+.sr-cartoon .rv-src--auto,
+.sr-cartoon .rv-src--rule {
   color: var(--muted);
 }
 
@@ -268,6 +287,121 @@
 
 .sr-cartoon .rv-src--learned {
   color: #6d28d9;
+}
+
+.sr-cartoon .rv-src--ai {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.sr-cartoon .rv-src--weak {
+  color: #c2410c;
+  font-weight: 700;
+}
+
+.sr-cartoon .rv-src--reported {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.sr-cartoon .rv-src-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+}
+
+.sr-cartoon .rv-report-btn {
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9a3412;
+  background: #fff7ed;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.1s ease;
+}
+
+.sr-cartoon .rv-report-btn:hover {
+  background: #ffedd5;
+  transform: translateY(-1px);
+}
+
+.sr-cartoon .rv-report-btn--active {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.sr-cartoon .rv-report-box {
+  margin-top: 6px;
+  padding: 10px 11px;
+  background: #fff7ed;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sr-cartoon .rv-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+
+.sr-cartoon .rv-report-cur {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sr-cartoon .rv-report-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sr-cartoon .rv-report-select {
+  background: #ffffff;
+}
+
+.sr-cartoon .rv-report-input {
+  height: 32px;
+  font-size: 13px;
+}
+
+.sr-cartoon .rv-report-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sr-cartoon .rv-report-check input {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.sr-cartoon .rv-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.sr-cartoon .rv-report-confirm,
+.sr-cartoon .rv-report-cancel {
+  padding: 4px 12px;
+  font-size: 13px;
 }
 
 .sr-cartoon .rv-ocr-toggle {

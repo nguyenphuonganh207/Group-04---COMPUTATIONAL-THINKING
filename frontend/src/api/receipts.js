@@ -43,6 +43,12 @@ export const setManualLabel = (payload) =>
     method: "POST",
     body: { learn: true, ...payload },
   });
+export const reportWrongLabel = (payload) =>
+  request("/receipts/report-label", {
+    method: "POST",
+    body: payload,
+  });
+export const getLabelReports = () => request("/receipts/label-reports");
 export const exportManualLabels = () =>
   request("/receipts/manual-labels/export");
 export const updateBudget = (payload) =>

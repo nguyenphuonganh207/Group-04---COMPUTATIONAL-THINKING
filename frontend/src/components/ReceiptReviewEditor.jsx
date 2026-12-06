@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  reportWrongLabel,
   saveReceiptToWorkspace,
   setManualLabel,
   updateReceipt,
@@ -29,6 +30,10 @@ const fmtMoney = (cents) =>
 
 function methodBadge(item) {
   const m = item.method;
+  const conf = Number(item.confidence || 0);
+  if (m === "reported") {
+    return { text: "Reported & Fixed", cls: "rv-src--reported" };
+  }
   if (m === "manual") {
     return { text: "Saved to learned_rules.json", cls: "rv-src--learned" };
   }
@@ -39,13 +44,32 @@ function methodBadge(item) {
     return { text: "Learned OOV token (0.70)", cls: "rv-src--learned" };
   }
   if (m === "other") {
-    return { text: "Needs category", cls: "rv-src--other" };
+    return { text: "Other · Needs category", cls: "rv-src--other" };
   }
-  const conf = Number(item.confidence || 0);
+  if (m === "llm" || m === "llm_or_context") {
+    return {
+      text: `AI · Gemini (${conf.toFixed(2)}) · Check`,
+      cls: "rv-src--ai",
+    };
+  }
+  if (m === "fuzzy_or_context") {
+    return {
+      text: `Rule · Weak (${conf.toFixed(2)}) · Check`,
+      cls: "rv-src--weak",
+    };
+  }
   return {
-    text: `Auto (${conf.toFixed(2)}) · Locked`,
-    cls: "rv-src--auto",
+    text: `Rule (${conf.toFixed(2)})`,
+    cls: "rv-src--rule",
   };
+}
+
+function rowHighlightClass(it, isOtherEditable) {
+  if (isOtherEditable && !it.manual_label) return "rv-row--other";
+  if (it.method === "reported") return "rv-row--reported";
+  if (it.method === "llm" || it.method === "llm_or_context") return "rv-row--ai";
+  if (it.method === "learned" || it.method === "learned_token") return "rv-row--learned";
+  return "";
 }
 
 export default function ReceiptReviewEditor({
@@ -76,6 +100,11 @@ export default function ReceiptReviewEditor({
   const [itemDrafts, setItemDrafts] = useState([]);
   const [saving, setSaving] = useState(false);
   const [labelingIdx, setLabelingIdx] = useState(null);
+  const [reportingIdx, setReportingIdx] = useState(null);
+  const [reportCategory, setReportCategory] = useState("");
+  const [reportReason, setReportReason] = useState("");
+  const [reportLearn, setReportLearn] = useState(false);
+  const [reportSubmitting, setReportSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showLines, setShowLines] = useState(false);
@@ -94,6 +123,9 @@ export default function ReceiptReviewEditor({
         lineTotalText: centsToInput(it.line_total),
       }))
     );
+    setReportingIdx(null);
+    setReportCategory("");
+    setReportReason("");
     setError("");
   }, [rec?.receipt_id, rec?.store, rec?.date, rec?.totals?.extracted_total, rec?.items?.length]);
 
@@ -130,6 +162,10 @@ export default function ReceiptReviewEditor({
   const remainingOther = items.filter(
     (it) => (it.display_label ?? it.category) === otherCode
   ).length;
+  const aiItemsCount = items.filter(
+    (it) => it.method === "llm" || it.method === "llm_or_context"
+  ).length;
+  const reportedCount = items.filter((it) => it.method === "reported").length;
   const learnedCount =
     receiptState?.learned_rules_count ??
     Object.keys(receiptState?.learned_rules || {}).length;
@@ -173,6 +209,125 @@ export default function ReceiptReviewEditor({
     } finally {
       setLabelingIdx(null);
     }
+  }
+
+  function openReportForm(it) {
+    if (reportingIdx === it.index) {
+      setReportingIdx(null);
+      setReportCategory("");
+      setReportReason("");
+      return;
+    }
+    const isAiOrWeak =
+      it.method === "llm" ||
+      it.method === "llm_or_context" ||
+      it.method === "fuzzy_or_context";
+    setReportingIdx(it.index);
+    setReportCategory("");
+    setReportReason(it.report_reason || "");
+    setReportLearn(isAiOrWeak);
+    setError("");
+    setNotice("");
+  }
+
+  async function handleSubmitReport(itemIndex) {
+    if (!reportCategory) {
+      setError("Please select the correct COICOP category before confirming.");
+      return;
+    }
+    setReportSubmitting(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await reportWrongLabel({
+        receipt_id: rec.receipt_id,
+        item_index: itemIndex,
+        new_category: reportCategory,
+        reason: reportReason.trim() || null,
+        learn: reportLearn,
+      });
+      onStateChange?.(updated);
+      const catTitle = coicop[reportCategory] || reportCategory;
+      setNotice(
+        reportLearn
+          ? `Reported wrong label → Fixed to [${reportCategory}] ${catTitle} & saved to learned_rules.json!`
+          : `Reported wrong label → Fixed to [${reportCategory}] ${catTitle}!`
+      );
+      setReportingIdx(null);
+      setReportCategory("");
+      setReportReason("");
+    } catch (err) {
+      setError(err.message || "Could not submit wrong-label report.");
+    } finally {
+      setReportSubmitting(false);
+    }
+  }
+
+  function renderReportBox(it, shownCode, shownName) {
+    if (reportingIdx !== it.index) return null;
+    return (
+      <div className="rv-report-box" role="region" aria-label={`Report wrong label for ${it.name}`}>
+        <div className="rv-report-head">
+          <strong>⚑ Report wrong label &amp; fix</strong>
+          <span className="rv-report-cur">
+            Current: [{shownCode}] {shownName}
+          </span>
+        </div>
+        <div className="rv-report-controls">
+          <select
+            className="rv-cat-select rv-report-select"
+            aria-label={`Correct category for ${it.name}`}
+            value={reportCategory}
+            disabled={reportSubmitting}
+            onChange={(e) => setReportCategory(e.target.value)}
+          >
+            <option value="">Select correct COICOP category...</option>
+            {categoriesList.map(([code, name]) => (
+              <option key={code} value={code} disabled={code === shownCode}>
+                {`[${code}] ${name}${code === shownCode ? " (current)" : ""}`}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            className="rv-cell-input rv-report-input"
+            aria-label={`Reason for reporting ${it.name}`}
+            placeholder="Reason (optional, e.g. hardware item)"
+            maxLength={300}
+            value={reportReason}
+            disabled={reportSubmitting}
+            onChange={(e) => setReportReason(e.target.value)}
+          />
+        </div>
+        <label className="rv-report-check">
+          <input
+            type="checkbox"
+            checked={reportLearn}
+            disabled={reportSubmitting}
+            onChange={(e) => setReportLearn(e.target.checked)}
+          />
+          <span>Also save to learned_rules.json for future receipts</span>
+        </label>
+        <div className="rv-report-actions">
+          <button
+            type="button"
+            className="btn rv-report-confirm"
+            disabled={reportSubmitting || !reportCategory}
+            onClick={() => handleSubmitReport(it.index)}
+          >
+            {reportSubmitting ? "Saving fix..." : "Confirm & Fix"}
+          </button>
+          <button
+            type="button"
+            className="btn btn--cream rv-report-cancel"
+            disabled={reportSubmitting}
+            onClick={() => setReportingIdx(null)}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
   }
 
   function buildEditPayload() {
@@ -438,8 +593,9 @@ export default function ReceiptReviewEditor({
               </h3>
               {!isModal && (
                 <p className="rv-hint">
-                  Only items predicted as <b>Other</b> can be edited — selecting a
-                  category automatically saves to <code>learned_rules.json</code>.
+                  Items predicted as <b>Other</b> open directly to label &amp; save to{" "}
+                  <code>learned_rules.json</code>. For Rule/AI labels, click{" "}
+                  <b>⚑ Report wrong</b> to flag and fix.
                 </p>
               )}
             </div>
@@ -453,6 +609,16 @@ export default function ReceiptReviewEditor({
                   ? "0 Other left"
                   : `${remainingOther} Other to label`}
               </span>
+              {aiItemsCount > 0 && (
+                <span className="tag-pill rv-pill--ai">
+                  {aiItemsCount} AI-assigned · Review
+                </span>
+              )}
+              {reportedCount > 0 && (
+                <span className="tag-pill rv-pill--reported">
+                  {reportedCount} Reported &amp; fixed
+                </span>
+              )}
               {!isModal && (
                 <span className="tag-pill rv-pill--purple">
                   learned_rules.json: {learnedCount}{" "}
@@ -484,13 +650,7 @@ export default function ReceiptReviewEditor({
                 return (
                   <div
                     key={it.index}
-                    className={`rv-modal-item ${
-                      isOtherEditable && !it.manual_label
-                        ? "rv-row--other"
-                        : it.method === "learned" || it.method === "learned_token"
-                          ? "rv-row--learned"
-                          : ""
-                    }`}
+                    className={`rv-modal-item ${rowHighlightClass(it, isOtherEditable)}`}
                   >
                     <div className="rv-modal-item-top">
                       <input
@@ -561,8 +721,26 @@ export default function ReceiptReviewEditor({
                           [{shownCode}] {shownName}
                         </span>
                       )}
-                      <span className={`rv-src ${src.cls}`}>{src.text}</span>
+                      <div className="rv-src-row">
+                        <span className={`rv-src ${src.cls}`}>{src.text}</span>
+                        {!isOtherEditable && (
+                          <button
+                            type="button"
+                            className={`rv-report-btn ${
+                              reportingIdx === it.index ? "rv-report-btn--active" : ""
+                            }`}
+                            onClick={() => openReportForm(it)}
+                          >
+                            {reportingIdx === it.index
+                              ? "Close"
+                              : it.method === "reported"
+                                ? "✎ Edit fix"
+                                : "⚑ Report wrong"}
+                          </button>
+                        )}
+                      </div>
                     </div>
+                    {!isOtherEditable && renderReportBox(it, shownCode, shownName)}
                   </div>
                 );
               })}
@@ -575,7 +753,7 @@ export default function ReceiptReviewEditor({
                     <th>Item name</th>
                     <th className="rv-col-qty">Qty</th>
                     <th className="rv-col-amt">Amount</th>
-                    <th className="rv-col-cat">Category (Other only)</th>
+                    <th className="rv-col-cat">Category &amp; Source</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -594,13 +772,7 @@ export default function ReceiptReviewEditor({
                     return (
                       <tr
                         key={it.index}
-                        className={
-                          isOtherEditable && !it.manual_label
-                            ? "rv-row--other"
-                            : it.method === "learned" || it.method === "learned_token"
-                              ? "rv-row--learned"
-                              : ""
-                        }
+                        className={rowHighlightClass(it, isOtherEditable)}
                       >
                         <td>
                           <input
@@ -672,14 +844,27 @@ export default function ReceiptReviewEditor({
                               <span className={`rv-src ${src.cls}`}>{src.text}</span>
                             </div>
                           ) : (
-                            <div
-                              className="rv-cat-locked"
-                              title="Auto-categorized — only Other items can be edited & learned"
-                            >
+                            <div className="rv-cat-locked">
                               <span className="rv-cat-pill">
                                 [{shownCode}] {shownName}
                               </span>
-                              <span className={`rv-src ${src.cls}`}>{src.text}</span>
+                              <div className="rv-src-row">
+                                <span className={`rv-src ${src.cls}`}>{src.text}</span>
+                                <button
+                                  type="button"
+                                  className={`rv-report-btn ${
+                                    reportingIdx === it.index ? "rv-report-btn--active" : ""
+                                  }`}
+                                  onClick={() => openReportForm(it)}
+                                >
+                                  {reportingIdx === it.index
+                                    ? "Close"
+                                    : it.method === "reported"
+                                      ? "✎ Edit fix"
+                                      : "⚑ Report wrong"}
+                                </button>
+                              </div>
+                              {renderReportBox(it, shownCode, shownName)}
                             </div>
                           )}
                         </td>
