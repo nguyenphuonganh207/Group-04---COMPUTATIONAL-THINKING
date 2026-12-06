@@ -7,7 +7,7 @@
 * **Speaker 1 – Phương Anh (`0:00 – 1:35` · 95s · ~215 words):** Startup Hook + Live Demo Act 1 (Guardrail) & Act 2 (Extraction, Review/Edit & Arbiter).
 * **Speaker 2 – Hà (`1:35 – 3:15` · 100s · ~225 words):** Live Demo Act 3 (`Other`-only categorization -> persistent `learned_rules.json` across 2 real receipts -> Save) + Slide 1 (200-Receipt Coverage, Guardrail & Parser Stress-Test).
 * **Speaker 3 – Hân (`3:15 – 4:50` · 95s · ~220 words):** Slide 2 (5-Model COICOP Showdown `M1–M5`) + Slide 3 (Why Hybrid — `0.80` Gate & 4 Startup Pillars) + Slide 4 (Closing Pitch & Q&A Hold).
-* **Operator – Nguyên:** Drives the live Web App (`feature/han-frontend-web`, commit `2f95677`) and the 4-slide deck side-by-side (`Ctrl+Tab` / `Alt+Tab`).
+* **Operator – Nguyên:** Drives the live Web App (`main` production build / Render Cloud) and the 4-slide deck side-by-side (`Ctrl+Tab` / `Alt+Tab`).
 
 ---
 
@@ -16,9 +16,9 @@
 | Time | Duration | Speaker | On Screen | Nguyên's Exact Operator Cues |
 | :---: | :---: | :--- | :--- | :--- |
 | **0:00 – 0:25** | 25s | **Phương Anh** | **Web App** (`Add new receipt` open and ready — no title slide!) | Keep cursor still on the clean Cartoon UI upload screen. |
-| **0:25 – 0:50** | 25s | **Phương Anh** | Web: `Add new receipt` | On *"Suppose a user accidentally uploads..."* -> click **`neg_01_restaurant_menu`** -> hover over pink **`REJECTED (3/8)`** badge & disabled Save area. |
-| **0:50 – 1:35** | 45s | **Phương Anh** | Web: `Add new receipt` | On *"Now let's upload a real receipt..."* -> click **`Demo Tự học #1 (X51005757346)`** -> glide cursor across **Store / Date / Total (`$26.10 · Matches!`)** -> toggle **`View raw OCR lines`** for 3 seconds, then close it. |
-| **1:35 – 2:45** | 70s | **Hà** | Web: `Add new receipt` -> `All receipts` | 1) On *"Auto-classified items stay locked..."* -> point to locked items, then open yellow dropdown on **`DOUBLE EXT BOX...`** (`Other`) -> select **`[05] Furnishings...`**.<br>2) Point to **`learned_rules.json: 1 rule`** -> click **`Save receipt`**.<br>3) On *"One month later..."* -> click purple button **`→ Test Receipt #2 (X51007103641)`** -> point to purple **`Learned (learned_rules.json · 0.85)`** badge!<br>4) Click **`Open All receipts →`** (5s) to show saved list. |
+| **0:25 – 0:50** | 25s | **Phương Anh** | Web: `Add new receipt` (Review Modal) | On *"Suppose a user accidentally uploads..."* -> click **`neg_01_restaurant_menu`** -> hover over pink **`REJECTED (3/8)`** badge & absent Save button -> press `Esc` / `✕` to close modal. |
+| **0:50 – 1:35** | 45s | **Phương Anh** | Web: `Add new receipt` (Review Modal) | On *"Now let's upload a real receipt..."* -> click **`Demo Tự học #1 (X51005757346)`** -> glide cursor across **Store / Date (`2018-03-23`) / Total (`$26.10 · Matches!`)** -> click the **right-edge `>` arrow** on the modal to slide out **`Raw OCR Data`** for 3s, then click `<` to close it. |
+| **1:35 – 2:45** | 70s | **Hà** | Web: Review Modal -> `All receipts` | 1) On *"Auto-classified items stay locked..."* -> point to locked items, then open yellow dropdown on **`DOUBLE EXT BOX...`** (`Other`) -> select **`[05] Furnishings...`**.<br>2) Point to **`learned_rules.json: 1 rule`** -> click **`Save receipt`** (bottom-right of modal).<br>3) On *"One month later..."* -> click purple **`→ Test Receipt #2 (X51007103641)`** right in the modal footer -> point to purple **`Learned (learned_rules.json · 0.85)`** badge!<br>4) Close modal (`Esc`) -> click **`Open All receipts →`** (5s) to show saved list. |
 | **2:45 – 3:15** | 30s | **Hà** | **Slide 1** (`Ctrl+Tab`) | Switch to **Slide 1** (*Stress-Testing on 200 Real Multi-Domain Receipts*). |
 | **3:15 – 3:55** | 40s | **Hân** | **Slide 2** | Advance to **Slide 2** (*5-Model COICOP Showdown* with 2 PNG charts). |
 | **3:55 – 4:30** | 35s | **Hân** | **Slide 3** | Advance to **Slide 3** (*Why Hybrid Wins: The 0.80 Gate & 4 Pillars*). |
@@ -49,12 +49,12 @@
 >
 > *How it works for the user:* just drag and drop a file. Suppose a user accidentally uploads a **restaurant menu** `[CUE: Nguyên clicks neg_01_restaurant_menu]`. Instantly — in under one millisecond — Smart Receipt flags **`REJECTED, 3 out of 8`**, explains exactly what is missing, and **blocks the Save button** so junk never pollutes your budget.
 >
-> *Under the hood:* instead of paying an LLM to ask 'is this a receipt?', Stage 3 scores four structural signals out of 8 — a `TOTAL` line (+3), right-aligned prices (+3), a date (+1), and a tax keyword (+1) — with a threshold of `5 out of 8`."
+> *Under the hood:* instead of paying an LLM to ask 'is this a receipt?', **Stage 4** scores four structural signals out of 8 — a `TOTAL` line (+3), right-aligned prices (+3), a date (+1), and a tax keyword (+1) — with a threshold of `5 out of 8`."
 
 #### [0:50 – 1:35] Demo Act 2 — Feature 2: Smart Extraction, Review & Edit *(Feature -> How to Use -> Mechanism)*
 > "**Second feature: automated extraction with a clean Review-and-Edit workflow before saving.**
 >
-> *How to use it:* let's upload a real receipt — **MR. D.I.Y. from March 23rd, 2018** `[CUE: Nguyên clicks Demo #1: X51005757346]`. It opens as an **Unsaved draft** so the user stays in control. You immediately see the store, date, and **`$26.10` total** matching the sum of line items. If a blurry receipt misses a date or total, that field turns yellow with a **`Missing`** tag so users can fill it in or click one button to sync totals `[CUE: Nguyên toggles View raw OCR lines for 3s, then closes]`.
+> *How to use it:* let's upload a real receipt — **MR. D.I.Y. from March 23rd, 2018** `[CUE: Nguyên closes rejected modal, clicks Demo #1: X51005757346]`. It opens in our review modal as an **Unsaved draft** so the user stays in control. You immediately see the store, date (`2018-03-23`), and **`$26.10` total** matching the sum of line items. If a blurry receipt misses a date or total, that field turns yellow with a **`Missing`** tag so users can fill it in or click one button to sync totals `[CUE: Nguyên clicks the right-edge > arrow on the modal to slide out Raw OCR Data for 3s, then clicks < to close]`.
 >
 > *Under the hood:* our **7-stage pipeline** normalizes OCR text, splits `Header / Body / Footer`, and runs a **Hybrid Item Parser**. Fast rules run first; only arithmetic mismatches trigger an LLM — guarded by a **strict Arbiter that only accepts prices actually printed on the receipt**, stopping AI hallucination. And every dollar is stored as **integer cents**, eliminating rounding drift.
 >
@@ -69,7 +69,7 @@
 >
 > *How to use it:* look at the items table. Everything the engine already knows is **locked automatically** so users aren't overwhelmed. **Only unknown items predicted as `Other`** open a yellow dropdown — like this hardware extension box, `DOUBLE EXT BOX` `[CUE: Nguyên clicks dropdown -> selects [05] Furnishings]`. The user fixes it **once** to **Category 05: Household**. Notice two things immediately: the receipt total stays strictly conserved at **`$26.10`**, and **`learned_rules.json`** jumps to `+1 rule`. Now we click **Save receipt** `[CUE: Nguyên clicks Save receipt]`.
 >
-> *Now watch the magic.* One month later — **April 19th, 2018** — the user buys a **brand-new MR. D.I.Y. receipt** with 5 different items totaling **`$34.80`** `[CUE: Nguyên clicks purple button → Test Receipt #2 (X51007103641)]`. Boom — the same item automatically gets a purple **`Learned (learned_rules.json · 0.85)`** badge for Category 05! Users never teach the app twice, even after restarting the server — and everything syncs straight to **All receipts** and **Dashboard** `[CUE: Nguyên clicks Open All receipts → (5s)]`.
+> *Now watch the magic.* One month later — **April 19th, 2018** — the user buys a **brand-new MR. D.I.Y. receipt** with 5 different items totaling **`$34.80`** `[CUE: Nguyên clicks purple button → Test Receipt #2 (X51007103641) in modal footer]`. Boom — the same item automatically gets a purple **`Learned (learned_rules.json · 0.85)`** badge for Category 05! Users never teach the app twice, even after restarting the server — and everything syncs straight to **All receipts** and **Dashboard** `[CUE: Nguyên closes modal -> clicks Open All receipts → (5s)]`.
 >
 > *Under the hood:* we persist a **two-tier atomic JSON memory** (`learned_rules.json`): Tier 1 matches the exact normalized name at `0.85`, while Tier 2 extracts unique out-of-vocabulary tokens at `0.70` — protected by a generic-word blocklist, conflict cancellation, and automatic unlearning if undone."
 
@@ -78,7 +78,7 @@
 >
 > We report honest numbers across the whole pipeline:
 > - On **35 negative samples** (including 7 adversarial B2B documents), Guardrail hits **100% recall on SROIE (`80/80`)**, while transparently revealing domain shift on WildReceipt (`32.5%`) and `62.86%` specificity due to 6 B2B quotations mimicking receipt geometry.
-> - Our **Hybrid Item Parser** lifts SROIE arithmetic accuracy from **`77.5%` to `82.5%`**, nearly doubles **Strict F1 (`14.7%` to `28.4%`)**, keeps **`45.5%` of receipts LLM-free**, and our Arbiter safely blocks **15 hallucinated LLM prices**.
+> - Our **Hybrid Item Parser** lifts SROIE arithmetic accuracy from **`77.5%` to `81.3%`** (`65/80`, zero regressions), boosts **Strict F1 by `+11.0` points (`26.5%` to `37.5%`)**, keeps **`65.5%` of receipts (`131/200`) LLM-free**, and our Arbiter safely blocks **14 price-mismatched LLM responses**.
 >
 > Now Hân will reveal our 5-model showdown — and why Hybrid is the clear winner."
 
@@ -105,7 +105,7 @@
 > 4. **Privacy first:** routine purchases never leave the user's machine."
 
 #### [4:30 – 4:50] Slide 4 — Closing Pitch `[CUE: Nguyên advances to Slide 4 and leaves it up for Q&A]`
-> "In short, Smart Receipt doesn't blindly throw an LLM at every line. We combine **deterministic financial precision**, **cost-disciplined Hybrid AI**, and **persistent one-click memory** — backed by **461 passing automated tests**.
+> "In short, Smart Receipt doesn't blindly throw an LLM at every line. We combine **deterministic financial precision**, **cost-disciplined Hybrid AI**, and **persistent one-click memory** — backed by **522 passing automated tests**.
 >
 > We're ready to scale to multi-user Supabase sync and semantic Guardrail rules. Thank you — we'd love to answer your questions!"
 
@@ -131,13 +131,13 @@
       * **New Final Test (`200` receipts / `701` items):** `80` SROIE (Malaysia, 31%) + `120` WildReceipt (US noisy photos, 69%), **`163` unique merchants** (max chain `4.0% <= 5%`), every class `>= 11` items
       * Separate Multi-Domain Dev Set: **`100` receipts (`50` SROIE + `50` WildReceipt, `dev_100`, `444` items, `0%` overlap with Test)**
   * **Right Column (45% width) — Two Honest Pipeline Cards (Stacked):**
-    * **Top Card (Yellow border) — Stage 3 Guardrail (`5/8` on 200 Test + 35 Negatives):**
+    * **Top Card (Yellow border) — Stage 4 Guardrail (`5/8` on 200 Test + 35 Negatives):**
       * `SROIE Recall:` **`100% (80/80)`** · `WildReceipt:` `32.5% (39/120)` *(Domain Shift: US `TAX` & OCR spaces)*
       * `Specificity:` **`62.86% (22/35)`** *(exposes 6 B2B Hard Negatives: Quotation, PO, Pro-forma)*
-    * **Bottom Card (Green border) — Stage 5 Hybrid Item Parser (Rule vs. Trigger+Arbiter):**
-      * `SROIE Arithmetic OK:` **`77.5% → 82.5% (+5.0 pp)`**
-      * `Items Strict F1:` **`14.7% → 28.4% (~2x)`** · `45.5%` LLM-free
-      * **Arbiter Safety:** Blocked **`15` hallucinated LLM prices** (`0` invented numbers)
+    * **Bottom Card (Green border) — Stage 5 Hybrid Item Parser (Rule vs. Cache Replay):**
+      * `SROIE Arithmetic OK:` **`77.5% → 81.3% (+3.8 pp)`** (`65/80`, zero regressions)
+      * `Items Strict F1:` **`26.5% → 37.5% (+11.0 pp)`** · `65.5%` (`131/200`) zero LLM prompt
+      * **Arbiter Safety:** Blocked **`14/69` mismatched LLM prompts** (`0` invented numbers)
 
 ---
 
@@ -182,7 +182,7 @@
     * Card 1 (Blue): **`9 / 9 COICOP`** — `200 multi-domain receipts · 701 items · 163 merchants`
     * Card 2 (Green): **`85.9% / -45.8% API`** — `M5 Hybrid · 0.880 Macro-F1 · 6.7% Other`
     * Card 3 (Purple): **`1-Click Learn`** — `Persistent 2-tier memory (learned_rules.json)`
-    * Card 4 (Yellow): **`461 Tests PASS`** — `417 core pipeline + 44 web & persistence tests`
+    * Card 4 (Yellow): **`522 Tests PASS`** — `479 core pipeline + 43 web, DB & persistence tests`
   * **Bottom Left — How We Solved the Problem:**
     * Exact `int cents` + Arbiter preventing AI price hallucination
     * Review-before-Save UX with `Other`-only persistent learning
@@ -214,6 +214,6 @@
 ---
 
 ## 5. 3-Minute Pre-Stage Checklist (Before Presenting)
-- [ ] **Clear `learned_rules.json`** (`POST /api/receipts/clear-learned` or delete `results/categorizer/learned_rules.json`) so Receipt #1 (`X51005757346`) starts fresh with `DOUBLE EXT BOX` in **`Other`**.
-- [ ] **Open 2 adjacent tabs:** Tab 1 = Web App (`http://localhost:5173/receipts/new`), Tab 2 = 4-Slide Pitch Deck.
+- [ ] **Clear `learned_rules.json`** (`POST /api/receipts/clear-learned` or delete `results/categorizer/learned_rules.json` / use a fresh account) AND keep **`GEMINI_API_KEY` unset** (or `SMART_RECEIPT_LLM=0`) during Demo Act 3 so `DOUBLE EXT BOX` on Receipt #1 (`X51005757346`) starts fresh in **`Other`** (yellow dropdown) instead of being pre-labeled by Gemini.
+- [ ] **Open 2 adjacent tabs:** Tab 1 = Live Web App (`/receipts/new` on Render Cloud or `http://localhost:5173/receipts/new`), Tab 2 = 4-Slide Pitch Deck.
 - [ ] **Do 1 timed dry run (target `4:45 – 4:50`)** with Phương Anh -> Hà -> Hân + Nguyên on clicks.

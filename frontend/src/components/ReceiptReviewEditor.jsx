@@ -105,10 +105,17 @@ export default function ReceiptReviewEditor({
     const tax = Number(rec?.totals?.tax || 0);
     const discount = Number(rec?.totals?.discount || 0);
     const rounding = Number(rec?.totals?.rounding || 0);
-    return itemDrafts.length > 0
-      ? sum + tax - discount + rounding
-      : rec?.totals?.calculated_total ?? 0;
-  }, [itemDrafts, rec?.totals]);
+    if (itemDrafts.length === 0) {
+      return rec?.totals?.calculated_total ?? 0;
+    }
+    const taxExcl = sum + tax - discount + rounding;
+    const taxIncl = sum - discount + rounding;
+    const target = inputToCents(totalText) ?? rec?.totals?.extracted_total ?? null;
+    if (target !== null && Number.isFinite(target) && Math.abs(target - taxIncl) <= Math.abs(target - taxExcl)) {
+      return taxIncl;
+    }
+    return taxExcl;
+  }, [itemDrafts, rec?.totals, totalText]);
 
   if (!rec) return null;
 
@@ -247,7 +254,8 @@ export default function ReceiptReviewEditor({
     }
   }
 
-  const isDemoFirst = rec.receipt_id === "X51005757346";
+  const isDemoFirst =
+    rec.receipt_id === "X51005757346" || rec.external_ref === "X51005757346";
 
   return (
     <form

@@ -94,6 +94,9 @@ export default function BatchReceiptModal({
     rec?.guardrail?.is_receipt === false;
   const isSaved = Boolean(currentState?.saved);
   const savedCount = (items || []).filter((it) => it?.state?.saved).length;
+  const isDemoFirst =
+    rec?.receipt_id === "X51005757346" || rec?.external_ref === "X51005757346";
+  const hasManualLabel = (rec?.items || []).some((it) => Boolean(it.manual_label));
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -245,6 +248,15 @@ export default function BatchReceiptModal({
           </div>
 
           <div className="brm-footer-actions">
+            {!isRejected && isDemoFirst && onLoadSample && hasManualLabel && (
+              <button
+                type="button"
+                className="btn btn--cream rv-next-demo"
+                onClick={() => onLoadSample("X51007103641")}
+              >
+                → Test Receipt #2 (X51007103641)
+              </button>
+            )}
             {!isRejected && (
               <button
                 type="submit"

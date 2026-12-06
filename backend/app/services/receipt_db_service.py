@@ -69,12 +69,35 @@ _CATEGORIZER_LOCK = threading.Lock()
 # Helpers
 # ---------------------------------------------------------------------------
 
+_OCR_DATE_FORMATS = (
+    "%Y-%m-%d",
+    "%Y/%m/%d",
+    "%d-%m-%Y",
+    "%d/%m/%Y",
+    "%d.%m.%Y",
+    "%d-%m-%y",
+    "%d/%m/%y",
+    "%d.%m.%y",
+    "%d %b %Y",
+    "%d %b %y",
+    "%b %d, %Y",
+    "%b %d %Y",
+)
+
+
 def parse_iso_date_safe(value: str | None) -> date | None:
     if not value:
         return None
-    cleaned = str(value).strip()
+    cleaned = " ".join(str(value).strip().split())
     if not cleaned:
         return None
+    for fmt in _OCR_DATE_FORMATS:
+        try:
+            parsed = datetime.strptime(cleaned, fmt).date()
+            if 1990 <= parsed.year <= 2039:
+                return parsed
+        except ValueError:
+            continue
     try:
         return datetime.strptime(cleaned[:10], "%Y-%m-%d").date()
     except ValueError:
@@ -164,15 +187,21 @@ def _recompute_receipt_validation(receipt: Receipt) -> None:
         return
 
     items = list(receipt.items or [])
+    ext_total = receipt.extracted_total_cents
+    tax = int(receipt.tax_cents or 0)
+    discount = int(receipt.discount_cents or 0)
+    rounding = int(receipt.rounding_cents or 0)
+    tol = max(min(abs(rounding), 10), 1)
     if items:
-        receipt.calculated_total_cents = (
-            sum(int(it.line_total_cents or 0) for it in items)
-            + int(receipt.tax_cents or 0)
-            - int(receipt.discount_cents or 0)
-            + int(receipt.rounding_cents or 0)
-        )
-    elif receipt.extracted_total_cents is not None:
-        receipt.calculated_total_cents = int(receipt.extracted_total_cents)
+        subtotal = sum(int(it.line_total_cents or 0) for it in items)
+        tax_excl = subtotal + tax - discount + rounding
+        tax_incl = subtotal - discount + rounding
+        if ext_total is not None and abs(int(ext_total) - tax_incl) <= abs(int(ext_total) - tax_excl):
+            receipt.calculated_total_cents = tax_incl
+        else:
+            receipt.calculated_total_cents = tax_excl
+    elif ext_total is not None:
+        receipt.calculated_total_cents = int(ext_total)
     else:
         receipt.calculated_total_cents = 0
 
@@ -181,11 +210,10 @@ def _recompute_receipt_validation(receipt: Receipt) -> None:
         warnings.append("Thiếu tên cửa hàng — vui lòng nhập trước khi lưu.")
     if not receipt.receipt_date:
         warnings.append("Thiếu ngày hóa đơn — vui lòng nhập theo dạng YYYY-MM-DD.")
-    ext_total = receipt.extracted_total_cents
     calc_total = receipt.calculated_total_cents
     if ext_total is None:
         warnings.append("Thiếu tổng tiền hóa đơn — vui lòng kiểm tra hoặc nhập tay.")
-    elif items and abs(int(ext_total) - int(calc_total)) > 1:
+    elif items and abs(int(ext_total) - int(calc_total)) > tol:
         warnings.append(
             f"Tổng tiền ({ext_total / 100:.2f}) chưa khớp tổng các món ({calc_total / 100:.2f})."
         )

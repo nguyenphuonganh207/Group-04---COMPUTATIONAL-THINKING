@@ -237,6 +237,7 @@ def _process_raw_text(
                 tmp_path.write_text(synthetic, encoding="utf-8")
         rec = _PIPELINE.process_file(tmp_path)
         rec["receipt_id"] = rid
+        rec["date"] = _coerce_iso_date(rec.get("date"))
         preview_lines, ocr_boxes = _extract_preview_lines_and_boxes(tmp_path)
         return rec, preview_lines, ocr_boxes
     finally:
@@ -326,6 +327,7 @@ def reload_store() -> None:
         if not path.exists():
             continue
         rec = _PIPELINE.process_file(path)
+        rec["date"] = _coerce_iso_date(rec.get("date"))
         categorize_receipt(rec)
         rid = rec["receipt_id"]
         _MANUAL.clear(rid)
@@ -345,6 +347,39 @@ def _ensure_seeded() -> None:
     if _LOADED_DATA_DIR == current_dir:
         return
     reload_store()
+
+
+_OCR_DATE_FORMATS = (
+    "%Y-%m-%d",
+    "%Y/%m/%d",
+    "%d-%m-%Y",
+    "%d/%m/%Y",
+    "%d.%m.%Y",
+    "%d-%m-%y",
+    "%d/%m/%y",
+    "%d.%m.%y",
+    "%d %b %Y",
+    "%d %b %y",
+    "%b %d, %Y",
+    "%b %d %Y",
+)
+
+
+def _coerce_iso_date(value: str | None) -> str | None:
+    """Convert raw OCR date strings (e.g. '23-03-18', '28 MAR 18') to ISO YYYY-MM-DD."""
+    if value is None:
+        return None
+    cleaned = " ".join(str(value).strip().split())
+    if not cleaned:
+        return None
+    for fmt in _OCR_DATE_FORMATS:
+        try:
+            parsed = datetime.strptime(cleaned, fmt).date()
+            if 1990 <= parsed.year <= 2039:
+                return parsed.isoformat()
+        except ValueError:
+            continue
+    return cleaned
 
 
 def _validate_iso_date(value: str | None) -> str | None:
@@ -374,12 +409,18 @@ def _recompute_validation(rec: dict[str, Any]) -> None:
     tax = int(totals.get("tax") or 0)
     discount = int(totals.get("discount") or 0)
     rounding = int(totals.get("rounding") or 0)
+    ext_total = totals.get("extracted_total")
+    tol = max(min(abs(rounding), 10), 1)
     if items:
-        totals["calculated_total"] = (
-            sum(int(it.get("line_total") or 0) for it in items) + tax - discount + rounding
-        )
-    elif totals.get("extracted_total") is not None:
-        totals["calculated_total"] = int(totals["extracted_total"])
+        subtotal = sum(int(it.get("line_total") or 0) for it in items)
+        tax_excl = subtotal + tax - discount + rounding
+        tax_incl = subtotal - discount + rounding
+        if ext_total is not None and abs(int(ext_total) - tax_incl) <= abs(int(ext_total) - tax_excl):
+            totals["calculated_total"] = tax_incl
+        else:
+            totals["calculated_total"] = tax_excl
+    elif ext_total is not None:
+        totals["calculated_total"] = int(ext_total)
     else:
         totals["calculated_total"] = 0
 
@@ -388,11 +429,10 @@ def _recompute_validation(rec: dict[str, Any]) -> None:
         warnings.append("Thiếu tên cửa hàng — vui lòng nhập trước khi lưu.")
     if not rec.get("date"):
         warnings.append("Thiếu ngày hóa đơn — vui lòng nhập theo dạng YYYY-MM-DD.")
-    ext_total = totals.get("extracted_total")
     calc_total = totals.get("calculated_total")
     if ext_total is None:
         warnings.append("Thiếu tổng tiền hóa đơn — vui lòng kiểm tra hoặc nhập tay.")
-    elif items and abs(int(ext_total) - int(calc_total)) > 1:
+    elif items and abs(int(ext_total) - int(calc_total)) > tol:
         warnings.append(
             f"Tổng tiền ({ext_total / 100:.2f}) chưa khớp tổng các món ({calc_total / 100:.2f})."
         )
@@ -730,6 +770,7 @@ def analyze_receipt(
             raise HTTPException(status_code=404, detail=f"Không tìm thấy mẫu {body.sample_id}")
         target_path = ROOT / sample["path"]
         rec = _PIPELINE.process_file(target_path)
+        rec["date"] = _coerce_iso_date(rec.get("date"))
         preview_lines, ocr_boxes = _extract_preview_lines_and_boxes(target_path)
         try:
             raw_text_for_db = target_path.read_text(encoding="utf-8", errors="replace")
