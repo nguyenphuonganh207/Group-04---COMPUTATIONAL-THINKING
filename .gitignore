@@ -1,7 +1,14 @@
+raw/
+*.zip
+node_modules/
+frontend/dist/
 .venv/
 venv/
+backend/.venv/
+.env
+backend/.env
 __pycache__/
-*.py[oc]
+*.py[cod]
 build/
 dist/
 wheels/
@@ -9,7 +16,6 @@ wheels/
 .pytest_cache/
 .vs/
 scratch/
-raw/
-*.zip
+*.db
 
 results/categorizer/llm_cache.json

@@ -1,12 +1,9 @@
-"""Module 5: Field Extractor — Trích xuất Store, Date, Totals (W1-04).
-
-Thực thi hợp đồng ``smart_receipt.header_footer.extract_header_footer(lines)``
-theo thiết kế tại ``idea/IDEA.md`` (mục 3.3) và schema tại ``src/stubs.py`` / ``src/schema.py``.
-"""
+"""Module 5: Field Extractor — Trích xuất Store, Date, Totals"""
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Any, Sequence
 
 try:
@@ -31,22 +28,6 @@ STORE_NOISE_LINE_RE = re.compile(
 # Tên người thu thập/scan hóa đơn trong bộ SROIE nằm ở dòng L00 (nếu dòng dưới là tên công ty).
 SROIE_SCANNER_NAME_RE = re.compile(
     r"^(?:TAN\s+WOON\s+YANN|TAN\s+CHAY\s+YEE|WONG\s+[A-Z\s]+|\d[\d\s\-]*)$",
-    re.IGNORECASE,
-)
-
-# Hậu tố pháp nhân / từ khóa nhận diện tên doanh nghiệp (Ưu tiên 1 — ~85% hóa đơn).
-COMPANY_SUFFIX_RE = re.compile(
-    r"\b(?:SDN\.?\s*B[HN]D\.?|BERHAD|ENTERPRISES?|TRADING|RESTAURANTS?|RESTORAN|"
-    r"PHARMACY|PLT|PERNIAGAAN|KEDAI|PASARAYA|SUPERMARKET|HYPERMARKET|MINIMARKET|"
-    r"MINI\s+MARKET|MART|MARKET|BAKERY|CAFE|BISTRO|COFFEE|HARDWARE|STATIONERY|"
-    r"BOOKSTORE|BOOKS|GIFT|DECO|MACHINERY|MOTOR|GALLERY|DELIGHTS|HOLDINGS|"
-    r"INTERNATIONAL|INDUSTRIES|CORPORATION|CO\.?\s*(?:LTD|SDN)|PETRO)\b",
-    re.IGNORECASE,
-)
-
-# Dòng chỉ chứa hậu tố pháp nhân (cần ghép với dòng ngay phía trên).
-PURE_COMPANY_SUFFIX_RE = re.compile(
-    r"^\W*(?:SDN\.?\s*B[HN]D\.?|BERHAD|PLT|ENTERPRISE|TRADING)(?:\s*\([^)]*\))?\W*$",
     re.IGNORECASE,
 )
 
@@ -216,9 +197,107 @@ def _last_money_cents(text: str, signed: bool = False) -> int | None:
 # ---------------------------------------------------------------------------
 
 
-def _clean_store_text(text: str) -> str:
-    cleaned = re.sub(r"^\s*WELCOME\s+TO\s+", "", text, flags=re.IGNORECASE).strip()
-    return cleaned.strip(" *-_:")
+@dataclass(frozen=True)
+class LocaleProfile:
+    """Lớp 2 — cấu hình theo quốc gia (idea_2.md mục 2.2). Core Engine không đổi khi đổi locale."""
+
+    name: str
+    legal_entity_re: re.Pattern[str]
+    continuation_start_re: re.Pattern[str]
+    industry_word_re: re.Pattern[str]
+    trade_prefix_re: re.Pattern[str]
+    ownership_prefix_re: re.Pattern[str]
+    bracket_reg_no_re: re.Pattern[str]
+    trailing_reg_no_re: re.Pattern[str]
+    trailing_alias_re: re.Pattern[str]
+    noise_line_re: re.Pattern[str]
+    address_contact_re: re.Pattern[str]
+    seller_block_stop_re: re.Pattern[str]
+
+
+MY_LOCALE = LocaleProfile(
+    name="MY",
+    # Tầng 1 — hậu tố pháp nhân cứng.
+    legal_entity_re=re.compile(
+        r"\b(?:SDN\.?\s*B[HN]D\.?|BERHAD|BHD\.?|PLT|ENTERPRISES?|TRADING|"
+        r"HOLDINGS?|RESOURCES|VENTURES?|INDUSTRIES|CORPORATION|CORP\.|"
+        r"PTE\.?\s*LTD\.?|CO\.?\s*LTD\.?|LTD\.?|LLC|INC\.|TNHH)(?!\w)"
+        r"|(?<!\w)S/B\.?(?!\w)"
+        r"|\bSB\.?\s*$",
+        re.IGNORECASE,
+    ),
+    # Dòng "phần đuôi" bắt đầu bằng phần nối / ngoặc / hậu tố (Luật 4.2).
+    continuation_start_re=re.compile(
+        r"^\s*(?:&|\(|CO\.?(?!\w)|SDN\.?(?!\w)|BHD\.?(?!\w)|S/B(?!\w)|BERHAD\b|PLT\b|"
+        r"ENTERPRISES?\b|TRADING\b|HOLDINGS?\b|LTD\.?(?!\w)|PTE\.?(?!\w))",
+        re.IGNORECASE,
+    ),
+    # Từ mô tả ngành chung (bị bỏ khi kiểm tra Residual Name).
+    industry_word_re=re.compile(
+        r"\b(?:RESTAURANTS?|RESTORAN|STATIONERY|STATIONER|COFFEE|BAKERY|BAKERIES|HARDWARE|"
+        r"BOOKS?|BOOKSTORE|MART|MARKET|SUPERMARKET|HYPERMARKET|MINIMARKET|PHARMACY|CAFE|"
+        r"BISTRO|COMPANY|CO)\b\.?",
+        re.IGNORECASE,
+    ),
+    # Từ mở đầu tên cơ sở kinh doanh (dùng cho ca tên riêng 1 từ bị rớt xuống dòng dưới).
+    trade_prefix_re=re.compile(
+        r"^\s*(?:KEDAI|PERNIAGAAN|RESTORAN|RESTAURANT|SYARIKAT|PASARAYA|PUSAT|FARMASI)\b",
+        re.IGNORECASE,
+    ),
+    ownership_prefix_re=re.compile(
+        r"^\s*(?:WELCOME\s+TO|OWN(?:ED)?\s+BY\s*:|DIMILIKI(?:\s+OLEH)?\s*:?|#\d{3,8})\s*",
+        re.IGNORECASE,
+    ),
+    bracket_reg_no_re=re.compile(
+        r"\s*\(\s*(?:(?:CO\.?\s*NO\.?|COMPANY\s+NO\.?|REG\.?\s*NO\.?|ROC|ROB|UEN|MST|TAX\s*ID)\s*:?\s*)?"
+        r"(?:[A-Z]{2})?\d{4,12}(?:\s*[-·/\s]\s*[A-Z0-9]{1,2}|[A-Z])\s*\)\s*,?",
+        re.IGNORECASE,
+    ),
+    trailing_reg_no_re=re.compile(
+        r"\s+(?:(?:CO\.?\s*NO\.?|REG\.?\s*NO\.?|ROC|ROB|UEN|MST)\s*:?\s*)?"
+        r"(?:[A-Z]{2})?\d{5,12}\s*[-·]\s*[A-Z](?:\s*\([A-Z0-9]{2,5}\))?\s*,?\s*$",
+        re.IGNORECASE,
+    ),
+    # Tên cũ "formerly known as" in kèm sau tên công ty.
+    trailing_alias_re=re.compile(r"\s+(?:FKA|F/K/A|FORMERLY\s+KNOWN\s+AS)\b.*$", re.IGNORECASE),
+    # Dòng nhiễu đầu phiếu / đuôi phiếu cũ dính ở mép ảnh.
+    noise_line_re=re.compile(
+        r"^\W*(?:(?:\*+\s*)?COPY(?:\s*\*+)?|SIMPLIFIED\s+TAX\s+INVOICE|TAX\s+INVOICE|"
+        r"INVOICE|CASH\s*BILL|OFFICIAL\s+RECEIPT|RECEIPT|WELCOME(?:\s+TO)?|"
+        r"DUPLICATE|ORIGINAL|POS\s+RECEIPT|BILL|POSTED|GUEST\s+CHECK)\W*$"
+        r"|\b(?:SHOPPING\s+HOURS|YOUR\s+ORDER\s+NUMBER|TQ\s+FOR\s+SHOPPING|THANK\s+YOU|"
+        r"PLEASE\s+(?:VISIT|COME)|COME\s+AGAIN|GOODS\s+SOLD|RETURNABLE|EXCHANGEABLE|"
+        r"REFUNDABLE)\b",
+        re.IGNORECASE,
+    ),
+    address_contact_re=re.compile(r"@|\bWWW\.|\.COM\b", re.IGNORECASE),
+    # Ranh giới kết thúc khối tên người bán (Seller Name Block): địa chỉ, SĐT/email, GST ID,
+    # hoặc vùng người mua (BILL TO / SOLD TO / OWNED BY:).
+    # Lưu ý: không dừng ở TAX INVOICE đơn lẻ vì nhiều phiếu in Logo -> TAX INVOICE -> Tên pháp nhân.
+    seller_block_stop_re=re.compile(
+        r"\b(?:JALAN|JLN|TAMAN|TMN|LORONG|PERSIARAN|LEBUH|BATU\s+\d|NO\.?\s*\d|"
+        r"LOT\s+[A-Z0-9]|GROUND\s+FLOOR|FLR|BANDAR|SEKSYEN|"
+        r"TEL|FAX|PHONE|MOBILE|HOTLINE|WHATSAPP|EMAIL|E-MAIL|WEBSITE|WWW\.|"
+        r"GST\s*(?:REG|NO|ID|REF)|TAX\s+REG|"
+        r"BILL\s+TO|SOLD\s+TO)\b"
+        r"|^\s*OWN(?:ED)?\s+BY\s*:\s*$"
+        r"|@|\b\d{5}\b",
+        re.IGNORECASE,
+    ),
+)
+
+DEFAULT_LOCALE = MY_LOCALE
+
+STORE_TOP_WINDOW = 6
+STORE_MAX_MERGED_LINES = 3
+
+
+@dataclass
+class _StoreCandidate:
+    pos: int  # vị trí trong danh sách dòng đầu vào (để kiểm tra 2 dòng liền kề vật lý)
+    raw: str
+    cleaned: str
+    reg_no: str | None
 
 
 def _alpha_ratio(text: str) -> float:
@@ -229,70 +308,223 @@ def _alpha_ratio(text: str) -> float:
     return alpha / len(non_space)
 
 
-def extract_store(header_texts: Sequence[str], fallback_texts: Sequence[str] = ()) -> str | None:
-    """Trích xuất tên cửa hàng từ các dòng ``HEADER``."""
-    candidates: list[str] = []
-    for raw in header_texts:
-        t = _clean_store_text(raw)
-        if not t or STORE_NOISE_LINE_RE.match(t) or is_table_header(t):
-            continue
-        candidates.append(t)
+def _alpha_count(text: str) -> int:
+    return sum(1 for ch in text if ch.isalpha())
 
+
+def clean_company_line(text: str, locale: LocaleProfile = DEFAULT_LOCALE) -> tuple[str, str | None]:
+    """Bước 2: cắt tiền tố sở hữu đầu dòng, mã ĐKDN/MST (trong ngoặc & trần cuối dòng), tên cũ FKA.
+
+    Trả về ``(cleaned_text, reg_no)``; ``reg_no`` là mã ĐKDN vừa tách (nếu có).
+    """
+    reg_no: str | None = None
+    cleaned = locale.ownership_prefix_re.sub("", text, count=1)
+
+    match = locale.bracket_reg_no_re.search(cleaned)
+    if match:
+        reg_no = match.group(0).strip(" ,()")
+        cleaned = locale.bracket_reg_no_re.sub(" ", cleaned)
+
+    cleaned = locale.trailing_alias_re.sub("", cleaned)
+
+    match = locale.trailing_reg_no_re.search(cleaned)
+    if match:
+        reg_no = reg_no or match.group(0).strip(" ,")
+        cleaned = cleaned[: match.start()]
+
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,:;-*_")
+    return cleaned, reg_no
+
+
+def _is_store_noise(text: str, cleaned: str, locale: LocaleProfile) -> bool:
+    """Bước 1: dòng rác / metadata / địa chỉ / đuôi phiếu cũ — không được làm ứng viên ``store``."""
+    if not cleaned or _alpha_count(cleaned) < 3:
+        return True  # số trần "0.00", "3180404", "Z = 0%", mã ĐKDN đứng riêng "(1365663-P)"
+    if locale.noise_line_re.search(cleaned) or is_table_header(cleaned):
+        return True
+    if locale.address_contact_re.search(cleaned):
+        return True
+    if (
+        DATE_DMY_RE.search(text)
+        or DATE_YMD_RE.search(text)
+        or re.search(r"\b\d{1,2}:\d{2}\b", text)
+        or SIGNED_MONEY_RE.search(text)
+    ):
+        return True
+    if NON_STORE_LINE_RE.search(cleaned) and not locale.legal_entity_re.search(cleaned):
+        return True
+    return False
+
+
+def _residual_name(text: str, locale: LocaleProfile) -> list[str]:
+    """Phần tên riêng còn lại sau khi bỏ ngoặc, hậu tố pháp nhân, từ ngành và dấu câu."""
+    residual = re.sub(r"\([^)]*\)?", " ", text)
+    residual = residual.replace(")", " ")
+    residual = locale.legal_entity_re.sub(" ", residual)
+    residual = locale.industry_word_re.sub(" ", residual)
+    return re.findall(r"[A-Z0-9']+", residual.upper())
+
+
+def _is_tail_fragment(head: str, prev: str, locale: LocaleProfile) -> bool:
+    """Luật 4.2: dòng ``head`` chỉ là phần đuôi của tên công ty nằm ở dòng ``prev`` phía trên."""
+    if locale.continuation_start_re.match(head):
+        return True
+    residual = _residual_name(head, locale)
+    if not residual:
+        return True
+    # Tên riêng 1 từ ngắn rớt xuống dòng dưới (VD: "KEDAI UBAT & RUNCIT HONG" + "NING SDN. BHD.").
+    return (
+        len(residual) == 1
+        and len(residual[0]) <= 4
+        and locale.legal_entity_re.search(head) is not None
+        and locale.trade_prefix_re.match(prev) is not None
+        and locale.legal_entity_re.search(prev) is None
+    )
+
+
+def _expand_multiline(
+    candidates: list[_StoreCandidate], anchor: int, locale: LocaleProfile
+) -> tuple[int, int]:
+    """Bước 4: mở rộng ``[start, end]`` quanh dòng neo theo 3 luật cú pháp, tối đa 3 dòng."""
+    start = end = anchor
+
+    def adjacent(a: int, b: int) -> bool:
+        return 0 <= a < len(candidates) and 0 <= b < len(candidates) and abs(
+            candidates[a].pos - candidates[b].pos
+        ) == 1
+
+    def joined() -> str:
+        return " ".join(c.cleaned for c in candidates[start : end + 1])
+
+    changed = True
+    while changed and end - start + 1 < STORE_MAX_MERGED_LINES:
+        changed = False
+        text = joined()
+        # Luật 4.1 — cân bằng ngoặc.
+        if text.count("(") > text.count(")") and adjacent(end, end + 1):
+            end += 1
+            changed = True
+            continue
+        if text.count(")") > text.count("(") and adjacent(start - 1, start):
+            start -= 1
+            changed = True
+            continue
+        # Luật 4.2 — ghép ngược khi dòng đầu chỉ là phần đuôi.
+        if adjacent(start - 1, start) and _is_tail_fragment(
+            candidates[start].cleaned, candidates[start - 1].cleaned, locale
+        ):
+            start -= 1
+            changed = True
+            continue
+        # Luật 4.3 — ghép xuôi.
+        if adjacent(end, end + 1):
+            tail = candidates[end].cleaned
+            nxt = candidates[end + 1].cleaned
+            if (
+                tail.endswith(("&", "-"))
+                or nxt.startswith("&")
+                or (locale.legal_entity_re.search(nxt) and not _residual_name(nxt, locale))
+            ):
+                end += 1
+                changed = True
+    return start, end
+
+
+def _collect_store_candidates(
+    texts: Sequence[str], locale: LocaleProfile
+) -> list[_StoreCandidate]:
+    candidates: list[_StoreCandidate] = []
+    has_real_candidate = False
+    for pos, raw in enumerate(texts):
+        raw = raw.strip()
+        if not raw:
+            continue
+        cleaned, reg_no = clean_company_line(raw, locale)
+        # Khi đã có ít nhất 1 dòng tên người bán sạch, gặp khối địa chỉ / liên hệ / GST /
+        # TAX INVOICE / BILL TO thì dừng ngay (không lấy tên công ty khách mua phía dưới).
+        if (
+            has_real_candidate
+            and not locale.legal_entity_re.search(cleaned)
+            and locale.seller_block_stop_re.search(raw)
+        ):
+            break
+        if _is_store_noise(raw, cleaned, locale):
+            continue
+        candidates.append(_StoreCandidate(pos=pos, raw=raw, cleaned=cleaned, reg_no=reg_no))
+        if not SROIE_SCANNER_NAME_RE.match(cleaned):
+            has_real_candidate = True
+    # Bỏ tên người scan hóa đơn SROIE ở dòng đầu khi còn ứng viên khác phía sau.
+    if len(candidates) > 1 and SROIE_SCANNER_NAME_RE.match(candidates[0].cleaned):
+        candidates = candidates[1:]
+    return candidates
+
+
+def extract_store_details(
+    header_texts: Sequence[str],
+    fallback_texts: Sequence[str] = (),
+    locale: LocaleProfile = DEFAULT_LOCALE,
+) -> dict[str, Any]:
+    """Pipeline 5 bước (idea_2.md) — trả về ``store`` kèm ``confidence``, ``warnings``, ``company_reg_no``."""
+    warnings: list[str] = []
+    candidates = _collect_store_candidates(header_texts, locale)
     if not candidates and fallback_texts:
-        for raw in fallback_texts:
-            t = _clean_store_text(raw)
-            if t and COMPANY_SUFFIX_RE.search(t) and not NON_STORE_LINE_RE.search(t):
-                return t
-        return None
-
+        candidates = _collect_store_candidates(fallback_texts, locale)
+        warnings.append("store: TOP HEADER không có ứng viên sạch, dùng fallback")
     if not candidates:
-        return None
+        return {"store": None, "confidence": "LOW", "warnings": warnings + ["store: không tìm thấy"],
+                "company_reg_no": None}
 
-    top_candidates = candidates[:6]
+    window = candidates[:STORE_TOP_WINDOW]
 
-    # Ưu tiên 1: Nhận diện hậu tố pháp nhân / từ khóa doanh nghiệp (COMPANY_SUFFIX_RE)
-    for idx, line in enumerate(top_candidates):
-        if NON_STORE_LINE_RE.search(line) and not COMPANY_SUFFIX_RE.search(line):
-            continue
-        if COMPANY_SUFFIX_RE.search(line):
-            if idx > 0 and PURE_COMPANY_SUFFIX_RE.match(line):
-                prev = top_candidates[idx - 1]
-                if not SROIE_SCANNER_NAME_RE.match(prev) and not NON_STORE_LINE_RE.search(prev):
-                    return f"{prev} {line}"
-            if idx > 0 and not SROIE_SCANNER_NAME_RE.match(top_candidates[idx - 1]):
-                prev = top_candidates[idx - 1]
-                if prev.endswith("&") or (
-                    COMPANY_SUFFIX_RE.search(prev)
-                    and not NON_STORE_LINE_RE.search(prev)
-                ):
-                    return f"{prev} {line}"
-            if idx + 1 < len(top_candidates) and PURE_COMPANY_SUFFIX_RE.match(top_candidates[idx + 1]):
-                return f"{line} {top_candidates[idx + 1]}"
-            if line.endswith("&") and idx + 1 < len(top_candidates):
-                nxt = top_candidates[idx + 1]
-                if not NON_STORE_LINE_RE.search(nxt):
-                    return f"{line} {nxt}"
-            return line
+    # Bước 3 — Tầng 1: hậu tố pháp nhân cứng; Tầng 2: dòng chữ sạch đầu tiên.
+    anchor: int | None = None
+    tier = 2
+    for idx, cand in enumerate(window):
+        if locale.legal_entity_re.search(cand.cleaned):
+            anchor, tier = idx, 1
+            break
+    if anchor is None:
+        for idx, cand in enumerate(window):
+            if _alpha_ratio(cand.cleaned) >= 0.60:
+                anchor = idx
+                break
+    if anchor is None:
+        anchor = 0
+        tier = 3
 
-    # Ưu tiên 2: Chọn dòng đầu tiên có tỷ lệ chữ cái >= 60%, không phải metadata/địa chỉ/SROIE scanner name
-    for idx, line in enumerate(top_candidates):
-        if idx == 0 and len(top_candidates) > 1 and SROIE_SCANNER_NAME_RE.match(line):
-            continue
-        if NON_STORE_LINE_RE.search(line):
-            continue
-        if DATE_DMY_RE.search(line) or DATE_YMD_RE.search(line) or SIGNED_MONEY_RE.search(line):
-            continue
-        alpha_count = sum(1 for ch in line if ch.isalpha())
-        if alpha_count >= 3 and _alpha_ratio(line) >= 0.60:
-            if idx + 1 < len(top_candidates) and PURE_COMPANY_SUFFIX_RE.match(top_candidates[idx + 1]):
-                return f"{line} {top_candidates[idx + 1]}"
-            if line.endswith("&") and idx + 1 < len(top_candidates):
-                nxt = top_candidates[idx + 1]
-                if not NON_STORE_LINE_RE.search(nxt):
-                    return f"{line} {nxt}"
-            return line
+    # Bước 4 — ghép đa dòng.
+    start, end = _expand_multiline(candidates, anchor, locale)
 
-    return top_candidates[0]
+    # Bước 5 — chuẩn hóa biên.
+    store = re.sub(r"\s+", " ", " ".join(c.cleaned for c in candidates[start : end + 1]))
+    store = store.strip(" ,:;-*_") or None
+    reg_no = next((c.reg_no for c in candidates[start : end + 1] if c.reg_no), None)
+
+    # Tự kiểm chứng (Sanity Invariants + phân bậc tin cậy).
+    sane = (
+        store is not None
+        and store.count("(") == store.count(")")
+        and _alpha_count(store) >= 3
+        and _alpha_ratio(store) >= 0.50
+    )
+    if not sane:
+        warnings.append(f"store: vi phạm sanity check ({store!r})")
+    if warnings or tier == 3 or not sane:
+        confidence = "LOW"
+    elif tier == 1:
+        confidence = "HIGH"
+    else:
+        confidence = "MEDIUM"
+    return {"store": store, "confidence": confidence, "warnings": warnings, "company_reg_no": reg_no}
+
+
+def extract_store(
+    header_texts: Sequence[str],
+    fallback_texts: Sequence[str] = (),
+    locale: LocaleProfile = DEFAULT_LOCALE,
+) -> str | None:
+    """Trích xuất tên cửa hàng từ các dòng ``TOP HEADER`` (xem ``extract_store_details``)."""
+    return extract_store_details(header_texts, fallback_texts, locale)["store"]
 
 
 # ---------------------------------------------------------------------------
@@ -507,8 +739,10 @@ def extract_header_footer(lines: Sequence[dict[str, Any] | Line]) -> dict[str, A
         Bản ghi thông tin Header & Footer theo đúng hợp đồng ``stubs.py`` / ``pipeline.py``.
     """
     header_texts: list[str] = []
+    top_header_texts: list[str] = []
     footer_texts: list[str] = []
     all_texts: list[str] = []
+    seen_body = False
 
     for item in lines:
         if isinstance(item, Line):
@@ -517,15 +751,20 @@ def extract_header_footer(lines: Sequence[dict[str, Any] | Line]) -> dict[str, A
         else:
             text = str(item.get("text", "")).strip()
             region = str(item.get("region", "")).upper()
+        if region == "BODY":
+            seen_body = True
         if not text:
             continue
         all_texts.append(text)
         if region == "HEADER":
             header_texts.append(text)
+            if not seen_body:
+                # TOP HEADER: dòng HEADER nằm trước BODY (đầu phiếu vật lý).
+                top_header_texts.append(text)
         elif region == "FOOTER":
             footer_texts.append(text)
 
-    store = extract_store(header_texts, fallback_texts=all_texts)
+    store = extract_store(top_header_texts, fallback_texts=header_texts)
 
     date, date_ambiguous = extract_date(header_texts)
     if date is None:

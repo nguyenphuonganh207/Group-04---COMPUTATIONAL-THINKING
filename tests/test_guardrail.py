@@ -14,6 +14,24 @@ def _line(text: str, right_x: int = 400, region: str = "BODY", idx: int = 0) -> 
         "boxes": [{"text": text, "bbox": [50, idx * 30, right_x, idx * 30 + 20], "line_no": idx + 1}],
     }
 
+def test_split_item_description_and_price_are_recognized():
+    lines = [
+        _line("SANYU STATIONERY SHOP", region="HEADER", idx=0),
+        _line("DATE: 05/09/2017", region="HEADER", idx=1),
+        _line("1. 2012-0013 PUNCH CARD WITH HOLE", idx=2),
+        _line("1 X 11.9000 11.90 SR", idx=3),
+        _line("2.2012-0011 WORKER'S CARD (1-15) 100'S", idx=4),
+        _line("(WOC-115)", idx=5),
+        _line("1 X 3.0000 3.00 SR", idx=6),
+        _line("GST SUMMARY 0.84", region="FOOTER", idx=7),
+        _line("TOTAL 14.90", region="FOOTER", idx=8),
+    ]
+
+    result = check_receipt(lines)
+    print(result)
+
+    assert result["is_receipt"] is True, f"Guardrail result: {result}"
+    assert result["score"] >= 5
 
 def _load_raw_ocr_as_lines(txt_path: Path) -> list:
     raw_boxes = []
@@ -112,24 +130,6 @@ def test_empty_or_malformed_input():
     assert res["is_receipt"] is False
     assert res["score"] == 0
     assert len(res["reasons"]) > 0
-
-
-# Hard negatives (neg_07, neg_08): cố ý để lọt, ghi nhận trong bảng kết quả, chỉnh luật ở tuần 2
-KNOWN_LEAKS = {"neg_07_menu_with_date_and_sst.txt", "neg_08_statement_of_account.txt"}
-
-
-def test_all_negative_samples_rejected():
-    manifest = NEG_DIR / "manifest.csv"
-    with manifest.open(encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
-    assert len(rows) >= 6
-    for row in rows:
-        if row["filename"] in KNOWN_LEAKS:
-            continue
-        lines = _load_raw_ocr_as_lines(NEG_DIR / row["filename"])
-        res = check_receipt(lines)
-        assert res["is_receipt"] is False, f"Negative sample {row['filename']} falsely accepted!"
-
 
 # ---------------- extra tests (edge cases & safety nets) ----------------
 

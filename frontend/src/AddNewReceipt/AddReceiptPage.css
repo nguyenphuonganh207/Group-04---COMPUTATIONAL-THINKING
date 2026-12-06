@@ -1,0 +1,66 @@
+.sr-cartoon .add-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.sr-cartoon .add-left { min-height: 340px; }
+
+.sr-cartoon .add-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 260px;
+  padding: 24px;
+  text-align: center;
+  background: var(--yellow);
+  border: 3px dashed var(--ink);
+  border-radius: 20px;
+  transition: background-color 0.15s ease;
+}
+.sr-cartoon .add-dropzone.is-dragging { background: var(--green); }
+.sr-cartoon .add-dropzone h2 { margin: 0; font-size: 27px; font-weight: 700; }
+.sr-cartoon .add-dropzone p { margin: 0; font-size: 20px; color: var(--muted); }
+.sr-cartoon .add-dropzone .btn { margin-top: 6px; }
+
+.sr-cartoon .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.sr-cartoon .add-message {
+  margin: 14px 0 0;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.sr-cartoon .add-details-title { margin: 0 0 6px; font-size: 21px; font-weight: 700; }
+
+.sr-cartoon .add-label {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: 19px;
+  color: var(--muted);
+}
+
+.sr-cartoon .add-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 19px;
+  color: var(--ink);
+  background: #fff;
+  border: var(--border);
+  border-radius: 12px;
+}
+.sr-cartoon .add-input:focus {
+  outline: 3px solid var(--green);
+  outline-offset: 1px;
+}
+
+.sr-cartoon .add-save { margin-top: 18px; }
+
+@media (max-width: 900px) {
+  .sr-cartoon .add-grid { grid-template-columns: 1fr; }
+}

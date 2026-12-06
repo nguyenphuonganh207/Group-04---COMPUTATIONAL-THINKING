@@ -13,6 +13,11 @@ from item_parser.parser import parse_item
         ("0.9 3/4\" ALUMINIUM ROD 6.00 5.40 SR", "3/4\" ALUMINIUM ROD", 0.9, 600, 540),
         ("COLA 5.20 5.20", "COLA", 1, 520, 520),
         ("2 x COLA 2.60 5.20", "COLA", 2, 260, 520),
+        ("4BOTOL * 15.95 63.80 SR", "BOTOL", 4, 1595, 6380),
+        ("2PETI * 26.00 52.00 SR", "PETI", 2, 2600, 5200),
+        ("12.00 NOS X 0.70 8.40 SR", "NOS", 12, 70, 840),
+        ("6.00 BOXS X 17.00 102.00 SR", "BOXS", 6, 1700, 10200),
+        ("10 IB-RDM 28.90 -28.90 260.10 SR", "IB-RDM", 10, 2890, 26010),
     ],
 )
 def test_quantity_and_unit_price_confirmed_by_arithmetic(
@@ -44,3 +49,11 @@ def test_line_with_only_codes_and_numbers_is_still_an_item():
     it = parse_item("8970669 1 X 19.00 19.00")
     assert it is not None
     assert it["line_total"] == 1900
+
+def test_decimal_quantity_is_confirmed_by_arithmetic():
+    it = parse_item("SALAD BULAT 0.38 X 6.00 POSTED 2.28 Z")
+    assert it["quantity"] == 0.38 and it["unit_price"] == 600
+    assert it["line_total"] == 228 and it["name"].startswith("SALAD BULAT")
+
+def test_four_decimal_number_is_not_used_as_a_quantity():
+    assert parse_item("2.00 ROLL * 1.5000 3.00")["unit_price"] is None

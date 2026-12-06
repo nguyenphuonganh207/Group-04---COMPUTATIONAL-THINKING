@@ -1,190 +1,227 @@
-import { useEffect, useState } from "react";
-import { correctItem, getWorkspace } from "../api/receipts.js";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  CartoonLayout,
+  DEFAULT_DATE_FILTER,
+  StatCard,
+  matchesDateFilter,
+} from "../components/CartoonLayout.jsx";
+import ReceiptReviewEditor from "../components/ReceiptReviewEditor.jsx";
+import { getWorkspace } from "../api/receipts.js";
+import "./AllReceiptsPage.css";
 
 const fmtRM = (cents) =>
-  cents === null || cents === undefined ? "—" : `RM ${(cents / 100).toFixed(2)}`;
+  cents === null || cents === undefined
+    ? "—"
+    : `$${(cents / 100).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
 
-export default function AllReceiptsPage({ onAddReceipt }) {
+const shortDate = (s) => {
+  const d = new Date(`${s}T00:00:00`);
+  return Number.isNaN(d.getTime())
+    ? s
+    : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
+
+// Lấy mã COICOP của một mặt hàng. Nếu backend đặt tên trường khác, sửa ở đây.
+const itemCode = (item) => item.display_label ?? item.category ?? null;
+
+const shortName = (name) => (name ? name.split(" ")[0].replace(/,$/, "") : "Other");
+
+export default function AllReceiptsPage() {
+  const navigate = useNavigate();
   const [workspace, setWorkspace] = useState(null);
-  const [active, setActive] = useState(null);
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [chipCode, setChipCode] = useState(null);
+  const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
+  const [selectedId, setSelectedId] = useState(null);
 
-  async function load(selectId = null) {
-    try {
-      const ws = await getWorkspace();
-      setWorkspace(ws);
-      const list = ws.receipts || [];
-      if (selectId) {
-        setActive(list.find((r) => r.record.receipt_id === selectId) || list[0] || null);
-      } else if (!active && list.length > 0) {
-        setActive(list[0]);
-      }
-    } catch (e) {
-      setError(e.message);
-    }
-  }
+  const reloadWorkspace = () =>
+    getWorkspace()
+      .then(setWorkspace)
+      .catch((e) => setError(e.message || "Could not load receipts."));
 
   useEffect(() => {
-    load();
+    reloadWorkspace();
   }, []);
 
-  async function handleCategoryChange(itemIndex, newCategory) {
-    if (!active?.record) return;
-    try {
-      await correctItem({
-        receipt_id: active.record.receipt_id,
-        item_index: itemIndex,
-        new_category: newCategory,
-        learn: true,
-      });
-      await load(active.record.receipt_id);
-    } catch (e) {
-      setError(e.message);
-    }
-  }
+  const rows = useMemo(() => {
+    const coicop = workspace?.coicop_names || {};
+    const shortByCode = Object.fromEntries(
+      (workspace?.categories || []).map((c) => [c.code, c.short_name])
+    );
+    return (workspace?.receipts || []).map((st) => {
+      const r = st.record;
+      const items = r.items || [];
 
-  const list = workspace?.receipts || [];
-  const coicopNames = workspace?.coicop_names || {};
-  const q = query.trim().toLowerCase();
-  const filtered = list.filter((st) => {
-    const r = st.record;
-    const matchQ =
-      !q ||
-      (r.receipt_id || "").toLowerCase().includes(q) ||
-      (r.store || "").toLowerCase().includes(q) ||
-      (r.items || []).some((it) => (it.name || "").toLowerCase().includes(q));
-    if (!matchQ) return false;
-    if (statusFilter === "OK") return r.validation?.status === "OK";
-    if (statusFilter === "NEEDS_REVIEW") return r.validation?.status === "NEEDS_REVIEW";
-    if (statusFilter === "HAS_OTHER") return st.other_ratio > 0;
-    return true;
-  });
+      // Nhóm COICOP có tổng tiền lớn nhất = danh mục của hóa đơn
+      const byCode = {};
+      let otherCount = 0;
+      items.forEach((it) => {
+        const code = itemCode(it);
+        if (code === "Other") otherCount += 1;
+        if (code) byCode[code] = (byCode[code] || 0) + (it.line_total || 0);
+      });
+      const known = Object.entries(byCode).filter(([c]) => c !== "Other");
+      const main = known.sort((a, b) => b[1] - a[1])[0]?.[0];
+
+      return {
+        id: r.receipt_id,
+        state: st,
+        merchant: r.store || r.receipt_id,
+        date: r.date || "—",
+        codes: Object.keys(byCode),
+        category: main ? shortByCode[main] ?? shortName(coicop[main]) : "Other",
+        cents: r.totals?.extracted_total ?? r.totals?.calculated_total,
+        needsReview: (r.validation?.status || "OK") !== "OK",
+        otherCount,
+      };
+    });
+  }, [workspace]);
+
+  const selectedCodes = useMemo(
+    () => (Array.isArray(chipCode) ? chipCode : chipCode ? [chipCode] : []),
+    [chipCode]
+  );
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter(
+      (r) =>
+        (selectedCodes.length === 0 || selectedCodes.some((code) => r.codes.includes(code))) &&
+        matchesDateFilter(r.date, dateFilter) &&
+        (!q || `${r.merchant} ${r.category} ${r.id}`.toLowerCase().includes(q))
+    );
+  }, [rows, search, selectedCodes, dateFilter]);
+
+  const selectedState = useMemo(
+    () => (workspace?.receipts || []).find((st) => st.record.receipt_id === selectedId) || null,
+    [workspace, selectedId]
+  );
+
+  const handleStateUpdate = (updatedReceipt) => {
+    setWorkspace((cur) => {
+      if (!cur) return cur;
+      return {
+        ...cur,
+        learned_rules: updatedReceipt.learned_rules ?? cur.learned_rules,
+        learned_rules_count: updatedReceipt.learned_rules_count ?? cur.learned_rules_count,
+        receipts: (cur.receipts || []).map((st) =>
+          st.record.receipt_id === updatedReceipt.record.receipt_id ? updatedReceipt : st
+        ),
+      };
+    });
+    reloadWorkspace();
+  };
+
+  const totalSpent = workspace?.summary?.total_spent_cents || 0;
+  const needsReview = rows.filter((r) => r.needsReview || r.otherCount > 0).length;
 
   return (
-    <div className="shell__main">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+    <CartoonLayout
+      selectedCategory={chipCode}
+      onSelectCategory={setChipCode}
+      dateFilter={dateFilter}
+      onDateFilterChange={setDateFilter}
+    >
+      <div className="page-header">
         <div>
-          <h1>All receipts ({list.length})</h1>
-          <p className="muted">Danh sách toàn bộ hóa đơn trong Workspace. Bấm vào 1 hóa đơn để xem chi tiết &amp; sửa nhãn Other.</p>
+          <h1 className="page-title">All receipts</h1>
+          <p className="page-subtitle">
+            Click any receipt to view, edit details, label Other items, and save.
+          </p>
         </div>
-        {onAddReceipt && (
-          <button className="btn btn--primary btn--small" onClick={onAddReceipt}>
-            + Add new receipt
-          </button>
-        )}
+        <button
+          type="button"
+          className="btn"
+          onClick={() => navigate("/receipts/new")}
+        >
+          + Add receipt
+        </button>
       </div>
 
-      {error && <p className="error">{error}</p>}
-
-      <section className="card-panel">
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-          <input
-            className="select-input"
-            style={{ flex: 1, minWidth: 220 }}
-            placeholder="Tìm theo mã đơn, cửa hàng, tên món..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <select
-            className="select-input"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="ALL">Tất cả trạng thái ({list.length})</option>
-            <option value="OK">Status: OK</option>
-            <option value="NEEDS_REVIEW">Status: NEEDS_REVIEW</option>
-            <option value="HAS_OTHER">Có món Other cần gán nhãn</option>
-          </select>
-        </div>
-
-        <table className="items-table">
-          <thead>
-            <tr>
-              <th>Mã hóa đơn</th>
-              <th>Cửa hàng</th>
-              <th>Ngày</th>
-              <th>Số món</th>
-              <th>Tỷ lệ Other</th>
-              <th>Đã sửa</th>
-              <th>Tổng tiền</th>
-              <th>Validation</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((st) => {
-              const r = st.record;
-              return (
-                <tr key={r.receipt_id}>
-                  <td><strong>{r.receipt_id}</strong></td>
-                  <td>{r.store || "—"}</td>
-                  <td>{r.date || "—"} {r.date_ambiguous ? "⚠️" : ""}</td>
-                  <td>{(r.items || []).length}</td>
-                  <td>{(st.other_ratio * 100).toFixed(0)}%</td>
-                  <td>{st.correction_count} lần</td>
-                  <td><strong>{fmtRM(r.totals?.extracted_total ?? r.totals?.calculated_total)}</strong></td>
-                  <td>{r.validation?.status}</td>
-                  <td>
-                    <button className="btn btn--ghost btn--small" onClick={() => setActive(st)}>
-                      Xem &amp; Sửa nhãn
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
-
-      {active?.record && (
-        <section className="card-panel">
-          <h2 style={{ fontSize: 18, marginBottom: 12 }}>
-            Chi tiết hóa đơn: {active.record.receipt_id} — {active.record.store}
-          </h2>
-          <table className="items-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Tên mặt hàng</th>
-                <th>SL</th>
-                <th>Thành tiền</th>
-                <th>Confidence</th>
-                <th>Nhóm COICOP (Sửa nhãn)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(active.record.items || []).map((it) => (
-                <tr key={it.index} className={it.needs_review ? "row-review" : ""}>
-                  <td>{it.index}</td>
-                  <td>
-                    <strong>{it.name}</strong>
-                    {it.needs_review && <span className="badge-other">Cần gán nhãn (Other)</span>}
-                  </td>
-                  <td>{it.quantity}</td>
-                  <td>{fmtRM(it.line_total)}</td>
-                  <td>{Number(it.confidence).toFixed(2)}</td>
-                  <td>
-                    <select
-                      className="select-input"
-                      value={it.category}
-                      onChange={(e) => handleCategoryChange(it.index, e.target.value)}
-                    >
-                      {Object.entries(coicopNames).map(([code, name]) => (
-                        <option key={code} value={code}>
-                          {code} – {name}
-                        </option>
-                      ))}
-                      <option value="Other">Other – Chưa xác định</option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+      {error && (
+        <p className="rc-error" role="alert">
+          {error}
+        </p>
       )}
-    </div>
+
+      <div className="stats">
+        <StatCard color="pink" label="This month" value={fmtRM(totalSpent)} />
+        <StatCard color="blue" label="Receipts" value={rows.length} />
+        <StatCard color="yellow" label="Needs review" value={needsReview} />
+      </div>
+
+      <section className="card panel">
+        <input
+          className="rc-search"
+          type="search"
+          placeholder="Search merchant, receipt ID, or category..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+
+        <div className="receipts">
+          {shown.map((r) => {
+            const isOpen = selectedId === r.id;
+            return (
+              <div className="rc-item-block" key={r.id}>
+                <div
+                  className={`receipt rc-row rc-row--clickable ${
+                    isOpen ? "rc-row--active" : ""
+                  }`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedId(isOpen ? null : r.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedId(isOpen ? null : r.id);
+                    }
+                  }}
+                >
+                  <span className="rc-merchant">
+                    {r.merchant}
+                    {r.needsReview && <span className="tag-pill rc-flag">Review</span>}
+                    {r.otherCount > 0 && (
+                      <span className="tag-pill rc-flag rc-flag--other">
+                        {r.otherCount} Other
+                      </span>
+                    )}
+                  </span>
+                  <span className="rc-mid">
+                    {shortDate(r.date)} · {r.category}
+                  </span>
+                  <span className="rc-right">
+                    <b>{fmtRM(r.cents)}</b>
+                    <span className="rc-edit-chip">
+                      {isOpen ? "Hide" : "Review / Edit"}
+                    </span>
+                  </span>
+                </div>
+
+                {isOpen && selectedState && (
+                  <div className="rc-drawer">
+                    <ReceiptReviewEditor
+                      receiptState={selectedState}
+                      onStateChange={handleStateUpdate}
+                      onSaved={() => reloadWorkspace()}
+                      onClose={() => setSelectedId(null)}
+                      saveButtonLabel="Save changes"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {!error && shown.length === 0 && (
+            <p className="rc-empty">{workspace ? "No receipts found." : "Loading..."}</p>
+          )}
+        </div>
+      </section>
+    </CartoonLayout>
   );
 }

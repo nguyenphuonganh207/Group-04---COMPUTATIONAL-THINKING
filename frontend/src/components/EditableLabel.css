@@ -1,0 +1,66 @@
+.el-wrap {
+  position: relative;
+  display: inline-block;
+  width: 168px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.el-badge {
+  display: inline-block;
+  width: 100%;
+  min-height: 26px;
+  padding: 3px 9px;
+  overflow: hidden;
+  border: 1px solid #dcd8ec;
+  border-radius: 999px;
+  background: #f5f4fa;
+  color: #4b4960;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.el-badge--editable {
+  cursor: pointer;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 120ms ease;
+}
+
+button.el-badge--editable:hover:not(:disabled),
+button.el-badge--editable:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+button.el-badge--editable:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.el-badge--manual {
+  border-color: #c8d8a8;
+  background: #eaf1dc;
+  color: #3f5b27;
+}
+
+.el-select {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 7px;
+  border: 1px solid var(--primary, #6f47e6);
+  border-radius: 999px;
+  background: #fff;
+  color: #24223a;
+  font: inherit;
+  font-size: 12px;
+  box-shadow: 0 4px 14px rgb(36 34 58 / 14%);
+}

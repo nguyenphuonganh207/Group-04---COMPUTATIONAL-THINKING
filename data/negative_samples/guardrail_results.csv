@@ -5,5 +5,5 @@ neg_03_random_prose_notice.txt,REJECT,False,1,OK (rejected correctly),Insufficie
 neg_04_shipping_waybill.txt,REJECT,False,1,OK (rejected correctly),Insufficient evidence score: 1/8 (minimum 5 required)
 neg_05_bank_atm_slip.txt,REJECT,False,2,OK (rejected correctly),Insufficient evidence score: 2/8 (minimum 5 required)
 neg_06_product_catalog_flyer.txt,REJECT,False,3,OK (rejected correctly),Insufficient evidence score: 3/8 (minimum 5 required)
-neg_07_menu_with_date_and_sst.txt,REJECT,True,5,FAIL (leaked through),
-neg_08_statement_of_account.txt,REJECT,True,8,FAIL (leaked through),
+neg_07_menu_with_date_and_sst.txt,REJECT,False,5,OK (rejected correctly),"Score 5/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement"
+neg_08_statement_of_account.txt,REJECT,False,8,OK (rejected correctly),"Score 8/8 meets threshold (5), but rejected: no TOTAL amount found or document looks like a statement"

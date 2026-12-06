@@ -472,10 +472,34 @@ def _oov_tokens(norm):
     return out
 
 
+def learned_rules_file():
+    """Trả về đường dẫn file learned_rules.json hiện hành (hoặc None nếu tắt lưu file)."""
+    path = _learned_path()
+    return str(path) if path is not None else None
+
+
+def _remove_token_votes(norm, category):
+    for tok in _oov_tokens(norm):
+        votes = _TOKEN_VOTES.get(tok)
+        if not votes or category not in votes:
+            continue
+        votes[category] -= 1
+        if votes[category] <= 0:
+            del votes[category]
+        if not votes:
+            del _TOKEN_VOTES[tok]
+
+
 def learn_correction(item_name, category):
     """Ghi nhớ nhãn do người dùng sửa để tự động phân loại cho các hóa đơn sau (và lưu xuống file)."""
     norm = normalize_name(item_name)
     if norm and category in COICOP_NAMES:
+        prev_cat = LEARNED_RULES.get(norm)
+        if prev_cat == category:
+            _save_learned()
+            return True
+        if prev_cat is not None:
+            _remove_token_votes(norm, prev_cat)
         LEARNED_RULES[norm] = category
         for tok in _oov_tokens(norm):
             votes = _TOKEN_VOTES.setdefault(tok, {})
@@ -484,6 +508,18 @@ def learn_correction(item_name, category):
         _save_learned()
         return True
     return False
+
+
+def unlearn_correction(item_name):
+    """Gỡ một quy tắc đã học (khi người dùng khôi phục món về Other) và cập nhật learned_rules.json."""
+    norm = normalize_name(item_name)
+    if not norm or norm not in LEARNED_RULES:
+        return False
+    prev_cat = LEARNED_RULES.pop(norm)
+    _remove_token_votes(norm, prev_cat)
+    _rebuild_learned_tokens()
+    _save_learned()
+    return True
 
 
 def clear_learned_rules(persist=True):
