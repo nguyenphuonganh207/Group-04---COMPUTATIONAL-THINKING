@@ -11,6 +11,9 @@ services:
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-60}
       DEMO_MODE: ${DEMO_MODE:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SMART_RECEIPT_LLM: ${SMART_RECEIPT_LLM:-1}
+      SMART_RECEIPT_LEARNED_RULES: /app/app_data/learned_rules.json
       APP_DATA_DIR: /app/app_data
     volumes:
       - smart_receipt_data:/app/app_data

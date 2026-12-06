@@ -20,6 +20,10 @@ services:
         value: "true"
       - key: APP_DATA_DIR
         value: /app/app_data
+      - key: SMART_RECEIPT_LEARNED_RULES
+        value: /app/app_data/learned_rules.json
+      - key: SMART_RECEIPT_LLM
+        value: "1"
       - key: DATABASE_URL
         sync: false
       - key: GOOGLE_CLIENT_ID

@@ -20,6 +20,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app:/app/src \
     APP_DATA_DIR=/app/app_data \
+    SMART_RECEIPT_LEARNED_RULES=/app/app_data/learned_rules.json \
+    SMART_RECEIPT_LLM=1 \
     FRONTEND_DIST_DIR=/app/frontend/dist \
     PORT=8000
 
