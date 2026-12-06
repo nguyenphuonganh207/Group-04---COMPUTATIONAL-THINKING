@@ -16,6 +16,8 @@ Nguyên tắc:
     để luôn thấp hơn kết quả từ luật (0.9).
 Chỉ dùng thư viện chuẩn (urllib), không cần cài thêm gói.
 """
+import contextlib
+import contextvars
 import json
 import os
 import re
@@ -71,11 +73,36 @@ SYSTEM_PROMPT = (
 )
 
 
+_LLM_OVERRIDE: contextvars.ContextVar[bool | None] = contextvars.ContextVar(
+    "_SMART_RECEIPT_LLM_OVERRIDE", default=None
+)
+
+
+@contextlib.contextmanager
+def llm_override(enabled: bool | None):
+    """Temporarily override SMART_RECEIPT_LLM for the current request/context (thread-safe)."""
+    token = _LLM_OVERRIDE.set(enabled)
+    try:
+        yield
+    finally:
+        _LLM_OVERRIDE.reset(token)
+
+
 def _api_key():
     return (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
 
 
+def is_configured():
+    key = _api_key()
+    return bool(key) and _validate_api_key(key) is None
+
+
 def is_enabled():
+    override = _LLM_OVERRIDE.get()
+    if override is False:
+        return False
+    if override is True:
+        return is_configured()
     return os.environ.get("SMART_RECEIPT_LLM", "").strip() in ("1", "true", "True", "yes") and bool(_api_key())
 
 

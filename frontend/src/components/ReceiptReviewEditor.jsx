@@ -448,6 +448,15 @@ export default function ReceiptReviewEditor({
             <span className={`tag-pill ${isSaved ? "rv-pill--blue" : "rv-pill--cream"}`}>
               {isSaved ? "Saved" : "Draft"}
             </span>
+            {receiptState?.ai_mode && (
+              <span
+                className={`tag-pill ${
+                  receiptState.ai_mode === "hybrid" ? "rv-pill--ai" : "rv-pill--cream"
+                }`}
+              >
+                {receiptState.ai_mode === "hybrid" ? "✨ AI Hybrid" : "⚡ Offline Rule"}
+              </span>
+            )}
           </div>
         </div>
         {onClose && (
@@ -916,15 +925,17 @@ export default function ReceiptReviewEditor({
                   : saveButtonLabel || (isSaved ? "Save changes" : "Save receipt")}
               </button>
 
-              {isDemoFirst && onLoadSample && otherItems.some((it) => it.manual_label) && (
-                <button
-                  type="button"
-                  className="btn btn--cream rv-next-demo"
-                  onClick={() => onLoadSample("X51007103641")}
-                >
-                  → Test Receipt #2 (X51007103641) to verify learned_rules.json
-                </button>
-              )}
+              {isDemoFirst &&
+                onLoadSample &&
+                items.some((it) => Boolean(it.manual_label || it.reported_label)) && (
+                  <button
+                    type="button"
+                    className="btn btn--cream rv-next-demo"
+                    onClick={() => onLoadSample("X51007103641")}
+                  >
+                    → Test Receipt #2 (X51007103641) to verify learned_rules.json
+                  </button>
+                )}
             </div>
           )}
         </>

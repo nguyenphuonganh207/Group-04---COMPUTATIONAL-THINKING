@@ -1,6 +1,7 @@
 import { request } from "./client.js";
 
 export const getSamples = () => request("/receipts/samples", { auth: false });
+export const getLlmStatus = () => request("/receipts/llm-status", { auth: false });
 export const getCategories = () => request("/receipts/categories");
 export const getLearnedRules = () => request("/receipts/learned-rules");
 export const getWorkspace = (params = {}) => {

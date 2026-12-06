@@ -4,6 +4,7 @@ import { CartoonLayout } from "../components/CartoonLayout.jsx";
 import BatchReceiptModal from "../components/BatchReceiptModal.jsx";
 import {
   analyzeReceipt,
+  getLlmStatus,
   getSamples,
   saveReceiptToWorkspace,
 } from "../api/receipts.js";
@@ -18,6 +19,12 @@ export default function AddReceiptPage() {
   const inputRef = useRef(null);
 
   const [samples, setSamples] = useState([]);
+  const [llmStatus, setLlmStatus] = useState({
+    configured: false,
+    default_enabled: false,
+    model: "gemini-3.5-flash-lite",
+  });
+  const [useLlm, setUseLlm] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingLabel, setLoadingLabel] = useState("Reading...");
@@ -41,6 +48,12 @@ export default function AddReceiptPage() {
 
   useEffect(() => {
     getSamples().then(setSamples).catch(() => {});
+    getLlmStatus()
+      .then((st) => {
+        setLlmStatus(st);
+        setUseLlm(Boolean(st?.default_enabled));
+      })
+      .catch(() => {});
   }, []);
 
   const setField = (key) => (e) => setForm((cur) => ({ ...cur, [key]: e.target.value }));
@@ -53,7 +66,11 @@ export default function AddReceiptPage() {
     setJustSaved(false);
     setManualMode(false);
     try {
-      const state = await analyzeReceipt({ sample_id: sampleId, auto_save: false });
+      const state = await analyzeReceipt({
+        sample_id: sampleId,
+        auto_save: false,
+        use_llm: useLlm && llmStatus.configured,
+      });
       setBatchItems([{ filename: `${sampleId}.txt`, state }]);
       setBatchIndex(0);
       setModalOpen(true);
@@ -118,6 +135,7 @@ export default function AddReceiptPage() {
               filename: file.name,
               raw_text: rawText,
               auto_save: false,
+              use_llm: useLlm && llmStatus.configured,
             });
             loaded.push({ filename: file.name, state });
           } catch (err) {
@@ -277,6 +295,52 @@ export default function AddReceiptPage() {
       <div className="add-layout">
         {/* Upload & Quick Samples Card */}
         <section className="card panel add-left">
+          {/* AI Hybrid <-> Offline Rule Mode Switch */}
+          <div className="add-engine-bar" role="group" aria-label="Categorization and parsing engine mode">
+            <div className="add-engine-info">
+              <strong className="add-engine-title">
+                {useLlm && llmStatus.configured
+                  ? "✨ AI Hybrid Mode (ON)"
+                  : "⚡ Offline Rule Mode"}
+              </strong>
+              <span className="add-engine-desc">
+                {useLlm && llmStatus.configured
+                  ? `Rule v8 + Gemini (${llmStatus.model}) for item parser & categorizer.`
+                  : llmStatus.configured
+                    ? "100% local Rule v8 + learned_rules.json (Graceful Degradation · opens Other dropdowns)."
+                    : "No GEMINI_API_KEY configured — running 100% local Rule v8 + learned_rules.json."}
+              </span>
+            </div>
+            <div className="add-engine-switch">
+              <button
+                type="button"
+                className={`add-engine-btn ${
+                  useLlm && llmStatus.configured ? "is-active-ai" : ""
+                }`}
+                disabled={!llmStatus.configured || loading}
+                title={
+                  llmStatus.configured
+                    ? "Use Hybrid Mode (Rule v8 + Gemini AI for Item Parser & Categorizer)"
+                    : "Set GEMINI_API_KEY on server to enable Gemini AI Hybrid"
+                }
+                onClick={() => setUseLlm(true)}
+              >
+                ✨ AI Hybrid
+              </button>
+              <button
+                type="button"
+                className={`add-engine-btn ${
+                  !useLlm || !llmStatus.configured ? "is-active-offline" : ""
+                }`}
+                disabled={loading}
+                title="Use 100% offline Rule v8 + learned_rules.json (test Other labeling & Graceful Degradation)"
+                onClick={() => setUseLlm(false)}
+              >
+                ⚡ Offline Rule
+              </button>
+            </div>
+          </div>
+
           <div
             className={`add-dropzone ${dragging ? "is-dragging" : ""}`}
             onDragOver={(e) => {

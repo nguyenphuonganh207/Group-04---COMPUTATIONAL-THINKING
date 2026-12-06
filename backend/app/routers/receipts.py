@@ -41,6 +41,7 @@ from src.categorizer import (  # noqa: E402
     other_ratio,
     unlearn_correction,
 )
+from src.categorizer import llm_fallback  # noqa: E402
 from src.loader.loader import load_ocr_file  # noqa: E402
 from src.pipeline.pipeline import Pipeline  # noqa: E402
 from src.semantic_splitter.semantic_routing import build_lines  # noqa: E402
@@ -130,6 +131,7 @@ class AnalyzeRequest(BaseModel):
     filename: str | None = None
     raw_text: str | None = None
     auto_save: bool = True
+    use_llm: bool | None = None
 
 
 class ItemEdit(BaseModel):
@@ -360,21 +362,22 @@ def reload_store() -> None:
         _LOADED_DATA_DIR = str(storage.get_app_data_dir())
         return
 
-    for s in SAMPLES[:4]:
-        path = ROOT / s["path"]
-        if not path.exists():
-            continue
-        rec = _PIPELINE.process_file(path)
-        rec["date"] = _coerce_iso_date(rec.get("date"))
-        categorize_receipt(rec)
-        rid = rec["receipt_id"]
-        _MANUAL.clear(rid)
-        _RECORDS[rid] = copy.deepcopy(rec)
-        _LINES[rid] = _extract_preview_lines(path)
-        _LOGS[rid] = []
-        _INITIAL_TOTALS[rid] = category_totals(rec)
-        if rid not in _WORKSPACE_IDS:
-            _WORKSPACE_IDS.append(rid)
+    with llm_fallback.llm_override(False):
+        for s in SAMPLES[:4]:
+            path = ROOT / s["path"]
+            if not path.exists():
+                continue
+            rec = _PIPELINE.process_file(path)
+            rec["date"] = _coerce_iso_date(rec.get("date"))
+            categorize_receipt(rec)
+            rid = rec["receipt_id"]
+            _MANUAL.clear(rid)
+            _RECORDS[rid] = copy.deepcopy(rec)
+            _LINES[rid] = _extract_preview_lines(path)
+            _LOGS[rid] = []
+            _INITIAL_TOTALS[rid] = category_totals(rec)
+            if rid not in _WORKSPACE_IDS:
+                _WORKSPACE_IDS.append(rid)
 
     _LOADED_DATA_DIR = str(storage.get_app_data_dir())
     _persist_state()
@@ -690,6 +693,17 @@ def list_samples() -> list[dict[str, str]]:
     return [s for s in SAMPLES if (ROOT / s["path"]).exists()]
 
 
+@router.get("/llm-status")
+def get_llm_status() -> dict[str, Any]:
+    configured = llm_fallback.is_configured()
+    return {
+        "configured": configured,
+        "default_enabled": llm_fallback.is_enabled(),
+        "model": llm_fallback._model(),
+        "stages": ["item_parser", "categorizer"],
+    }
+
+
 @router.get("/export-csv")
 def export_workspace_csv(
     user: User | None = Depends(get_optional_user),
@@ -819,52 +833,60 @@ def analyze_receipt(
     ocr_boxes: list[dict[str, Any]] = []
     raw_text_for_db: str | None = None
 
-    if body.sample_id:
-        sample = next((s for s in SAMPLES if s["id"] == body.sample_id), None)
-        if not sample or not (ROOT / sample["path"]).exists():
-            raise HTTPException(status_code=404, detail=f"Không tìm thấy mẫu {body.sample_id}")
-        target_path = ROOT / sample["path"]
-        rec = _PIPELINE.process_file(target_path)
-        rec["date"] = _coerce_iso_date(rec.get("date"))
-        preview_lines, ocr_boxes = _extract_preview_lines_and_boxes(target_path)
-        try:
-            raw_text_for_db = target_path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            raw_text_for_db = None
-    elif body.raw_text and body.raw_text.strip():
-        rid = Path(body.filename or "UPLOADED_RECEIPT").stem
-        rec, preview_lines, ocr_boxes = _process_raw_text(body.raw_text, rid)
-        raw_text_for_db = body.raw_text
-    else:
-        raise HTTPException(status_code=400, detail="Cần chọn hóa đơn mẫu hoặc tải lên file .txt OCR.")
+    with llm_fallback.llm_override(body.use_llm):
+        effective_llm = llm_fallback.is_enabled()
+        if body.sample_id:
+            sample = next((s for s in SAMPLES if s["id"] == body.sample_id), None)
+            if not sample or not (ROOT / sample["path"]).exists():
+                raise HTTPException(status_code=404, detail=f"Không tìm thấy mẫu {body.sample_id}")
+            target_path = ROOT / sample["path"]
+            rec = _PIPELINE.process_file(target_path)
+            rec["date"] = _coerce_iso_date(rec.get("date"))
+            preview_lines, ocr_boxes = _extract_preview_lines_and_boxes(target_path)
+            try:
+                raw_text_for_db = target_path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                raw_text_for_db = None
+        elif body.raw_text and body.raw_text.strip():
+            rid = Path(body.filename or "UPLOADED_RECEIPT").stem
+            rec, preview_lines, ocr_boxes = _process_raw_text(body.raw_text, rid)
+            raw_text_for_db = body.raw_text
+        else:
+            raise HTTPException(status_code=400, detail="Cần chọn hóa đơn mẫu hoặc tải lên file .txt OCR.")
 
-    if use_db_store(user):
-        learned_rules, learned_tokens = db_svc.categorize_receipt_for_user(db, user.id, rec)
-        return db_svc.create_receipt_from_pipeline(
-            db,
-            user.id,
-            rec,
-            raw_text=raw_text_for_db,
-            preview_lines=preview_lines,
-            ocr_boxes=ocr_boxes,
-            save_mode="auto" if body.auto_save else "draft",
-            learned_rules=learned_rules,
-            learned_tokens=learned_tokens,
-        )
+        if use_db_store(user):
+            learned_rules, learned_tokens = db_svc.categorize_receipt_for_user(db, user.id, rec)
+            state = db_svc.create_receipt_from_pipeline(
+                db,
+                user.id,
+                rec,
+                raw_text=raw_text_for_db,
+                preview_lines=preview_lines,
+                ocr_boxes=ocr_boxes,
+                save_mode="auto" if body.auto_save else "draft",
+                learned_rules=learned_rules,
+                learned_tokens=learned_tokens,
+            )
+            state["ai_mode"] = "hybrid" if effective_llm else "offline"
+            state["llm_configured"] = llm_fallback.is_configured()
+            return state
 
-    _ensure_seeded()
-    categorize_receipt(rec)
-    rid = rec["receipt_id"]
-    _RECORDS[rid] = copy.deepcopy(rec)
-    _LINES[rid] = preview_lines
-    _LOGS[rid] = []
-    _MANUAL.clear(rid)
-    _REPORTED_LABELS.pop(rid, None)
-    _INITIAL_TOTALS[rid] = category_totals(rec)
-    if body.auto_save and rid not in _WORKSPACE_IDS:
-        _WORKSPACE_IDS.insert(0, rid)
-    _persist_state()
-    return _serialize_state(rid)
+        _ensure_seeded()
+        categorize_receipt(rec)
+        rid = rec["receipt_id"]
+        _RECORDS[rid] = copy.deepcopy(rec)
+        _LINES[rid] = preview_lines
+        _LOGS[rid] = []
+        _MANUAL.clear(rid)
+        _REPORTED_LABELS.pop(rid, None)
+        _INITIAL_TOTALS[rid] = category_totals(rec)
+        if body.auto_save and rid not in _WORKSPACE_IDS:
+            _WORKSPACE_IDS.insert(0, rid)
+        _persist_state()
+        state = _serialize_state(rid)
+        state["ai_mode"] = "hybrid" if effective_llm else "offline"
+        state["llm_configured"] = llm_fallback.is_configured()
+        return state
 
 
 _TRAILING_AMOUNT_RE = re.compile(r"^(.*?)(?:\s+(?:RM|SGD|USD|\$)?\s*(\d+(?:\.\d{1,2})?))\s*$")

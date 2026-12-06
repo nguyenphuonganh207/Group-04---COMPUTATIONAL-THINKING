@@ -96,7 +96,9 @@ export default function BatchReceiptModal({
   const savedCount = (items || []).filter((it) => it?.state?.saved).length;
   const isDemoFirst =
     rec?.receipt_id === "X51005757346" || rec?.external_ref === "X51005757346";
-  const hasManualLabel = (rec?.items || []).some((it) => Boolean(it.manual_label));
+  const hasManualLabel = (rec?.items || []).some((it) =>
+    Boolean(it.manual_label || it.reported_label)
+  );
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;

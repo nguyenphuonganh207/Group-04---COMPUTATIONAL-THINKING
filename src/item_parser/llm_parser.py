@@ -24,6 +24,8 @@ import math
 import os
 import re
 import time
+import urllib.error
+import urllib.request
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -48,21 +50,48 @@ CHANGES: List[str] = []
 _state: Dict[str, Any] = {"client": None, "last_call": 0.0, "failures": 0, "disabled": False}
 
 # ---- settings ---------------------------------------------------------------
+API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+
+
+def _api_key() -> str:
+    return (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+
+
 def _model() -> str:
-    return os.environ.get("SMART_RECEIPT_LLM_MODEL", DEFAULT_MODEL)
+    return os.environ.get("SMART_RECEIPT_LLM_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
 
 
 def _cache_dir() -> Path:
-    return Path(os.environ.get("SMART_RECEIPT_LLM_CACHE", "llm_cache"))
+    env_dir = os.environ.get("SMART_RECEIPT_LLM_CACHE")
+    if env_dir:
+        return Path(env_dir)
+    app_data = os.environ.get("APP_DATA_DIR")
+    if app_data:
+        return Path(app_data) / "llm_item_cache"
+    return Path("llm_cache")
 
 
 def _min_interval() -> float:
     return float(os.environ.get("SMART_RECEIPT_LLM_MIN_INTERVAL", "5"))
 
 
+def _max_attempts() -> int:
+    try:
+        return max(1, int(os.environ.get("SMART_RECEIPT_LLM_MAX_ATTEMPTS", "4")))
+    except ValueError:
+        return 4
+
+
+def _initial_retry_delay() -> float:
+    try:
+        return max(0.5, float(os.environ.get("SMART_RECEIPT_LLM_RETRY_DELAY", "20")))
+    except ValueError:
+        return 20.0
+
+
 def require_api_key() -> None:
     """Stop with a clear message when the key is missing (used by scripts)."""
-    if not os.environ.get("GEMINI_API_KEY"):
+    if not _api_key():
         raise SystemExit("GEMINI_API_KEY is not set in this PowerShell window.")
 
 
@@ -128,31 +157,73 @@ def build_prompt(lines: List[str]) -> str:
 
 
 # ---- calling the model, with cache -------------------------------------------
+def _call_model_rest(prompt: str, key: str, timeout: int = 25) -> str:
+    """Zero-dependency Gemini REST call via urllib (used when google-genai is not installed)."""
+    gen_cfg: Dict[str, Any] = {"temperature": 0, "responseMimeType": "application/json"}
+    if "2.5-flash" in _model():
+        gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": gen_cfg,
+    }
+    url = f"{API_BASE}/{_model()}:generateContent"
+    payload = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return data["candidates"][0]["content"]["parts"][0]["text"]
+
+
 def _call_model(prompt: str) -> Optional[str]:
     """Send the prompt to Gemini. Return the raw text, or None when it failed."""
-    from google import genai  # imported late: the rule-based path needs no package
-    from google.genai import types
+    key = _api_key()
+    if not key:
+        return None
 
-    if _state["client"] is None:
-        _state["client"] = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    delay = 20.0
-    for attempt in range(4):
+    use_sdk = False
+    types = None
+    try:
+        from google import genai  # imported late: the rule-based path needs no package
+        from google.genai import types as _genai_types
+        types = _genai_types
+        if _state["client"] is None:
+            _state["client"] = genai.Client(api_key=key)
+        use_sdk = True
+    except ImportError:
+        use_sdk = False
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("google-genai client init failed (%s); using REST fallback", exc)
+        use_sdk = False
+
+    attempts = _max_attempts()
+    delay = _initial_retry_delay()
+    for attempt in range(attempts):
         wait = _min_interval() - (time.monotonic() - _state["last_call"])
         if wait > 0:
             time.sleep(wait)  # stay under the free-tier request rate
         _state["last_call"] = time.monotonic()
         try:
-            response = _state["client"].models.generate_content(
-                model=_model(),
-                contents=prompt,
-                config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"),
-            )
-            return response.text
+            if use_sdk and types is not None:
+                response = _state["client"].models.generate_content(
+                    model=_model(),
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=0, response_mime_type="application/json"
+                    ),
+                )
+                return response.text
+            return _call_model_rest(prompt, key)
         except Exception as exc:  # noqa: BLE001 - quota, network and key errors all end the same way
             message = str(exc)
+            if isinstance(exc, urllib.error.HTTPError):
+                message = f"HTTP {exc.code}: {message}"
             retryable = any(c in message for c in ("429", "500", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE"))
             logger.warning("LLM call failed (attempt %d): %s", attempt + 1, message[:200])
-            if not retryable or attempt == 3:
+            if not retryable or attempt == attempts - 1:
                 return None
             time.sleep(delay)
             delay *= 2

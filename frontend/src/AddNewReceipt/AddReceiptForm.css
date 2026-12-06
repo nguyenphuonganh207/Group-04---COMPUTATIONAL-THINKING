@@ -43,6 +43,79 @@
   min-height: 320px;
 }
 
+.sr-cartoon .add-engine-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: var(--cream);
+  border: var(--border);
+  border-radius: 16px;
+}
+
+.sr-cartoon .add-engine-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  flex: 1 1 200px;
+}
+
+.sr-cartoon .add-engine-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sr-cartoon .add-engine-desc {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.sr-cartoon .add-engine-switch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 4px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sr-cartoon .add-engine-btn {
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.sr-cartoon .add-engine-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sr-cartoon .add-engine-btn.is-active-ai {
+  background: #dbeafe;
+  color: #1e3a8a;
+  border-color: var(--ink);
+}
+
+.sr-cartoon .add-engine-btn.is-active-offline {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
 .sr-cartoon .add-dropzone {
   display: flex;
   flex-direction: column;

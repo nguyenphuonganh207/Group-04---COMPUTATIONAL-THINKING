@@ -21,6 +21,9 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       SMART_RECEIPT_LLM: ${SMART_RECEIPT_LLM:-1}
+      SMART_RECEIPT_LLM_MIN_INTERVAL: ${SMART_RECEIPT_LLM_MIN_INTERVAL:-1}
+      SMART_RECEIPT_LLM_MAX_ATTEMPTS: ${SMART_RECEIPT_LLM_MAX_ATTEMPTS:-2}
+      SMART_RECEIPT_LLM_RETRY_DELAY: ${SMART_RECEIPT_LLM_RETRY_DELAY:-3}
       SMART_RECEIPT_LEARNED_RULES: /app/app_data/learned_rules.json
       APP_DATA_DIR: /app/app_data
     command: ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips=*"]

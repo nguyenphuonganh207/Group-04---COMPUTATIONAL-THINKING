@@ -20,7 +20,9 @@ import argparse
 import importlib
 import json
 import logging
+import os
 import sys
+import threading
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,6 +40,19 @@ from ..schema.schema import (
 )
 
 logger = logging.getLogger(__name__)
+_ITEM_LLM_LOCK = threading.Lock()
+
+
+def _should_use_item_llm() -> bool:
+    """True when hybrid LLM is enabled for item_parser (follows SMART_RECEIPT_LLM & llm_override)."""
+    explicit = os.environ.get("SMART_RECEIPT_ITEM_LLM", "").strip().lower()
+    if explicit in ("0", "false", "off", "no"):
+        return False
+    try:
+        from ..categorizer import llm_fallback
+        return bool(llm_fallback.is_enabled())
+    except Exception:  # noqa: BLE001
+        return False
 
 
 @dataclass(frozen=True)
@@ -227,11 +242,6 @@ class Pipeline:
             warnings.append(f"Date {rec['date']} is ambiguous (DD/MM/YY vs MM/DD/YY)")
         warnings.extend(hf.get("warnings", []))
 
-        body = [ln for ln in lines if ln.get("region") == "BODY"]
-        raw_items = self._call("item_parser", (body,), warnings) or []
-        items = [it for it in (self._complete_item(r, warnings, store=rec["store"]) for r in raw_items) if it]
-        rec["items"] = items
-
         cands = hf.get("total_candidates")
         totals = {
             "subtotal": _int_or(hf.get("subtotal"), None),
@@ -242,6 +252,26 @@ class Pipeline:
             "total_candidates": [c for c in (cands or []) if _is_int(c)],
             "calculated_total": 0,
         }
+
+        body = [ln for ln in lines if ln.get("region") == "BODY"]
+        raw_items = None
+        if "item_parser" not in self.overrides and _should_use_item_llm():
+            try:
+                from ..item_parser import llm_parser as _item_llm
+                arith_func, _ = self._resolve("arithmetic")
+                with _ITEM_LLM_LOCK:
+                    _item_llm.set_context(dict(totals), arith_func)
+                    try:
+                        raw_items = _item_llm.parse_items_hybrid(body) or []
+                    finally:
+                        _item_llm.set_context(None, None)
+            except Exception as exc:  # noqa: BLE001 - graceful fallback to rule parser
+                logger.warning("Hybrid item_parser LLM failed (%s); falling back to rule parser", exc)
+                raw_items = None
+        if raw_items is None:
+            raw_items = self._call("item_parser", (body,), warnings) or []
+        items = [it for it in (self._complete_item(r, warnings, store=rec["store"]) for r in raw_items) if it]
+        rec["items"] = items
 
         arith = self._call("arithmetic", (items, totals), warnings) or {}
         fallback_calc = sum(i["line_total"] for i in items) + totals["tax"] - totals["discount"]

@@ -676,16 +676,20 @@ _llm_module = None
 
 
 def _get_llm():
-    # Nạp llm_fallback theo đường dẫn file để chạy được cả khi categorizer.py được nạp như module rời
-    # (bench_categorizer.py, demo_thu.py) lẫn khi nạp như package (pipeline).
+    # Ưu tiên nạp chính module package để dùng chung ContextVar llm_override/cache;
+    # chỉ fallback sang spec_from_file_location khi chạy categorizer.py như module rời.
     global _llm_module
     if _llm_module is None:
-        import importlib.util
-        from pathlib import Path
-        path = Path(__file__).with_name("llm_fallback.py")
-        spec = importlib.util.spec_from_file_location("_smart_receipt_llm_fallback", path)
-        _llm_module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(_llm_module)
+        if __package__:
+            import importlib
+            _llm_module = importlib.import_module(".llm_fallback", __package__)
+        else:
+            import importlib.util
+            from pathlib import Path
+            path = Path(__file__).with_name("llm_fallback.py")
+            spec = importlib.util.spec_from_file_location("_smart_receipt_llm_fallback", path)
+            _llm_module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(_llm_module)
     return _llm_module
 
 
