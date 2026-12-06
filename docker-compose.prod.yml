@@ -1,0 +1,65 @@
+# ==============================================================================
+# Smart Receipt — Production Docker Compose Stack (Nginx SPA + FastAPI Uvicorn)
+# Usage:
+#   cp .env.prod.example .env.prod   # fill strong SECRET_KEY / Supabase / Gemini
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up --build -d
+# ==============================================================================
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Set a strong SECRET_KEY in .env.prod or shell}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-60}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      DATABASE_URL: ${DATABASE_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      APP_DATA_DIR: /app/app_data
+    command: ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips=*"]
+    volumes:
+      - smart_receipt_prod_data:/app/app_data
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 8s
+    networks:
+      - smart_receipt_prod_net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_BASE_URL: /api
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${PROD_PORT:-8080}:80"
+    networks:
+      - smart_receipt_prod_net
+    restart: unless-stopped
+
+volumes:
+  smart_receipt_prod_data:
+
+networks:
+  smart_receipt_prod_net:
+    driver: bridge

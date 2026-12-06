@@ -1,0 +1,28 @@
+# ==============================================================================
+# Render.com Blueprint — 1-Click Cloud Deployment for Smart Receipt
+# Deploy: Render Dashboard -> New -> Blueprint -> Connect this GitHub repo (main)
+# ==============================================================================
+services:
+  - type: web
+    name: smart-receipt-group04
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    branch: main
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ACCESS_TOKEN_MINUTES
+        value: "60"
+      - key: DEMO_MODE
+        value: "true"
+      - key: APP_DATA_DIR
+        value: /app/app_data
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

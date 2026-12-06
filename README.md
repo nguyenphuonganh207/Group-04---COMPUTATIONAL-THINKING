@@ -60,3 +60,26 @@ docker compose down
 docker compose down -v
 ```
 
+---
+
+## Hướng dẫn Deploy Production (Docker Prod & Cloud lên mạng)
+
+### Cách 1 — Deploy lên mạng miễn phí (1-Click trên Render.com / Railway)
+Dự án đã có sẵn `Dockerfile` (single-container multi-stage: build sẵn React/Vite + serve cả Web SPA lẫn FastAPI `/api` trên cùng một HTTPS URL) và `render.yaml`:
+1. Truy cập [Render Dashboard](https://dashboard.render.com/) → **New +** → **Blueprint** → chọn repo GitHub `Group-04---COMPUTATIONAL-THINKING` (nhánh `main`).
+2. Render tự đọc `render.yaml`, tự sinh `SECRET_KEY` ngẫu nhiên và build Docker image.
+3. *(Tùy chọn)* Nhập thêm biến môi trường trong bảng Render Environment:
+   - `DATABASE_URL`: URI PostgreSQL Session Pooler của Supabase (để trống vẫn chạy ổn bằng SQLite).
+   - `GOOGLE_CLIENT_ID`: Google OAuth Web Client ID (nếu dùng đăng nhập Google; nhớ thêm domain `https://<app>.onrender.com` vào Authorized JavaScript origins).
+   - `GEMINI_API_KEY`: API key Gemini để bật chế độ Hybrid LLM online (nếu để trống, hệ thống tự fallback mượt về Rule v8 + `learned_rules.json`).
+4. Sau ~2–3 phút build xong, mở trực tiếp link HTTPS của Render (healthcheck: `/api/health`).
+
+### Cách 2 — Chạy Docker Production 2-Container (Nginx + Uvicorn) trên VPS / máy cục bộ
+```bash
+cp .env.prod.example .env.prod
+# Điền SECRET_KEY mạnh (và DATABASE_URL / GOOGLE_CLIENT_ID / GEMINI_API_KEY nếu dùng)
+docker compose -f docker-compose.prod.yml --env-file .env.prod up --build -d
+```
+Truy cập ứng dụng production tại `http://localhost:8080` (Nginx tự serve React static nén gzip và reverse-proxy `/api/` sang FastAPI backend).
+
+

@@ -13,14 +13,16 @@ backend/.venv
 .ruff_cache
 .mypy_cache
 
-# Node / Frontend (built separately in ./frontend context)
+# Node / Frontend build artifacts (keep frontend source for single-container cloud builds)
 node_modules
-frontend
+frontend/node_modules
+frontend/dist
 
 # Environment & local secrets
 .env
 .env.*
 !.env.example
+!.env.prod.example
 backend/.env
 
 # Heavy output, evaluation, docs & temporary directories
@@ -58,4 +60,6 @@ raw/*
 raw/box/*
 !raw/box/X51005442361.txt
 !raw/box/X51005676535.txt
+!raw/box/X51005757346.txt
+!raw/box/X51007103641.txt
 !raw/box/X51008164992.txt
